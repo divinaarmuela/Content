@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clientsOfMine, startsOnMine } from '../app/lib/clients-filter-core'
+import { clientsOfMine, listedClients, startsOnMine } from '../app/lib/clients-filter-core'
 import { overviewTiles } from '../app/lib/board-view-core'
 
 /**
@@ -20,6 +20,18 @@ describe('which clients are mine', () => {
     expect(clientsOfMine(all, 'ed')).toEqual([])
     expect(clientsOfMine(all, null)).toEqual([])
     expect(clientsOfMine([{ managers: null }, {}], 'manal')).toEqual([])
+  })
+})
+
+describe('what is listed', () => {
+  it('mine, when I asked for mine and have some; everyone’s when I asked for everyone', () => {
+    expect(listedClients(all, 'manal', true).map(x => x.id)).toEqual(['bond', 'emerald'])
+    expect(listedClients(all, 'manal', false)).toHaveLength(4)
+  })
+  // caught on the live site, 26 Nov 2026: a super admin on no client followed "Your clients" to an empty page
+  it('everyone’s for somebody with no clients of their own, whatever the link asked for', () => {
+    expect(listedClients(all, 'akmal', true)).toHaveLength(4)
+    expect(listedClients(all, null, true)).toHaveLength(4)
   })
 })
 

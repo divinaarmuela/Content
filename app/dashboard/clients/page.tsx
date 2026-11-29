@@ -30,7 +30,7 @@ import SocialChannels from './SocialChannels'
 import { friendlyError } from '@/app/lib/support-core'
 import PageTitle from '../ui/PageTitle'
 import { useRole } from '../useRole'
-import { clientsOfMine, startsOnMine } from '../../lib/clients-filter-core'
+import { clientsOfMine, listedClients, startsOnMine } from '../../lib/clients-filter-core'
 
 type Client = {
   id: string
@@ -90,7 +90,7 @@ export default function ClientsPage() {
     setMine(me ? startsOnMine(me.role, window.location.search) : false)
   }, [me, findingMe, mine])
   const myClients = clientsOfMine(clients ?? [], me?.id)
-  const listed = mine ? myClients : (clients ?? [])
+  const listed = listedClients(clients ?? [], me?.id, mine === true)
 
   const q = search.trim().toLowerCase()
   // ACTIVE FIRST, ARCHIVED LAST (29 Oct 2026: "active clients on top in alphabetical order and archived clients below
