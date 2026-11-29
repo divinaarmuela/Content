@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { AlertTriangle, FileText, Film, ImageIcon, Link2, MapPin } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ChevronLeft, ChevronRight, FileText, Film, ImageIcon, Link2, MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import PlatformIcon from '../../dashboard/social/PlatformIcon'
 import { fitRange, fittedAspect, tabTone, type ClientPreview } from '../../lib/post-preview-core'
 import { CANNOT_PLAY_HERE } from '../../lib/playable-core'
+import { SWIPE_THRESHOLD_PX, counterLabel, nextIndex, prevIndex, swipeDecision } from '../../lib/slide-carousel-core'
 
 /**
  * THE POST, AS EACH NETWORK WILL SHOW IT.
@@ -131,6 +132,8 @@ function Frame({ media, aspect, label, playable, videoFor }: {
         <img
           src={media.url}
           alt={label}
+          // a native image-drag fires pointercancel mid-swipe and eats the swipe
+          draggable={false}
           loading="lazy"
           className="h-full w-full object-cover"
         />
@@ -175,6 +178,9 @@ export function PostPreviewFrame({ preview, className, playable, videoFor }: {
   // the set can shrink under the picked slide while somebody is editing
   useEffect(() => { setSlide(s => (s < preview.media.length ? s : 0)) }, [preview.media.length])
   const shown = preview.media[slide] ?? preview.media[0]
+  const total = preview.media.length
+  const many = total > 1
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null)
 
   const caption = <Caption caption={preview.caption} />
 
@@ -242,7 +248,42 @@ export function PostPreviewFrame({ preview, className, playable, videoFor }: {
 
       {preview.captionAbove && <div className="pb-3">{caption}</div>}
 
-      <Frame media={shown} aspect={aspect} label={preview.name} playable={playable} videoFor={videoFor} />
+      {/* SEVERAL PICTURES CAN BE MOVED THROUGH (Paula, a client, 30 Nov 2026, on a seven-picture post: "I cannot
+          see the next images, hold this post"). The frame only moved by its 6px dots — and not at all on a network
+          that draws none. Arrows, a swipe and a count, the same rules as the review page's carousel. */}
+      <div
+        className={cn('relative', many && 'touch-pan-y select-none')}
+        onPointerDown={e => {
+          if (!many || (e.target as HTMLElement | null)?.closest('video, audio, button, a')) return
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+        }}
+        onPointerUp={e => {
+          const d = drag.current
+          drag.current = null
+          if (!d || d.id !== e.pointerId) return
+          const way = swipeDecision(e.clientX - d.x, e.clientY - d.y, SWIPE_THRESHOLD_PX)
+          if (way === 'next') setSlide(nextIndex(slide, total))
+          if (way === 'prev') setSlide(prevIndex(slide, total))
+        }}
+        onPointerCancel={() => { drag.current = null }}
+      >
+        <Frame media={shown} aspect={aspect} label={preview.name} playable={playable} videoFor={videoFor} />
+        {many && (
+          <>
+            <button type="button" aria-label="Previous slide" onClick={() => setSlide(prevIndex(slide, total))}
+              className="absolute left-1.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75">
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+            <button type="button" aria-label="Next slide" onClick={() => setSlide(nextIndex(slide, total))}
+              className="absolute right-1.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75">
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+            <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[11px] tabular-nums text-white">
+              {counterLabel(slide, total)}
+            </span>
+          </>
+        )}
+      </div>
 
       {/* the dots under a carousel — and they move it */}
       {preview.dots && (
