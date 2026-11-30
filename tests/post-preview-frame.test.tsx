@@ -25,6 +25,12 @@ describe('a carousel in the preview frame', () => {
   it('on a network that draws no dots, the other pictures can still be reached', () => {
     expect(frame(3, false)).toContain('aria-label="Next slide"')
   })
+  // the same client, on her phone: each picture was a 4 to 8.5 MB file fetched only when the arrow was pressed
+  it('draws the small copy of a picture kept in our storage, not the full-size file', () => {
+    const html = frame(2, true)
+    expect(html).toContain('/api/img?u=' + encodeURIComponent('https://pub-x.r2.dev/1.png'))
+    expect(html).not.toContain('src="https://pub-x.r2.dev/1.png"')
+  })
   it('a single picture grows no arrows and no count', () => {
     const html = frame(1, false)
     expect(html).not.toContain('Next slide')

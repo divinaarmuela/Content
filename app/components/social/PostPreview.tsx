@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import PlatformIcon from '../../dashboard/social/PlatformIcon'
 import { fitRange, fittedAspect, tabTone, type ClientPreview } from '../../lib/post-preview-core'
 import { CANNOT_PLAY_HERE } from '../../lib/playable-core'
+import { boardThumb } from '../../lib/board-thumb-core'
 import { SWIPE_THRESHOLD_PX, counterLabel, nextIndex, prevIndex, swipeDecision } from '../../lib/slide-carousel-core'
 
 /**
@@ -78,6 +79,9 @@ export function PreviewTabs({ previews, active, onPick, className }: {
  *  and "Preview being made" — null to play the file as before (1 Oct 2026). Shown only; never published. */
 export type VideoFor = (url: string, label: string) => React.ReactNode | null
 
+/** the frame is at most 400px wide; the 1280 copy keeps a graphic's small print sharp on a phone's dense screen */
+const THUMB_FOR = 1280
+
 function Frame({ media, aspect, label, playable, videoFor }: {
   media: PreviewFrameData['media'][number] | undefined
   aspect: string
@@ -87,6 +91,8 @@ function Frame({ media, aspect, label, playable, videoFor }: {
   videoFor?: VideoFor
 }) {
   const [broken, setBroken] = useState(false)
+  // the small copy could not be had — draw the file itself
+  const [fullSize, setFullSize] = useState(false)
   const instead = media && media.type === 'video' && videoFor ? videoFor(media.url, label) : null
   return (
     <div
@@ -130,7 +136,11 @@ function Frame({ media, aspect, label, playable, videoFor }: {
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={media.url}
+          // a new element per picture, so the last one never lingers under the new count; and the SMALL copy —
+          // a client's phone was fetching a 4 to 8.5 MB file per press of the arrow (30 Nov 2026)
+          key={media.url}
+          src={fullSize ? media.url : boardThumb(media.url, THUMB_FOR)}
+          onError={() => setFullSize(true)}
           alt={label}
           // a native image-drag fires pointercancel mid-swipe and eats the swipe
           draggable={false}
@@ -168,8 +178,10 @@ function Caption({ caption }: { caption: PreviewFrameData['caption'] }) {
 
 /* ── one network's whole frame ──────────────────────────────────────────── */
 
-export function PostPreviewFrame({ preview, className, playable, videoFor }: {
+export function PostPreviewFrame({ preview, className, playable, videoFor, onSlide }: {
   preview: PreviewFrameData
+  /** told which picture is showing — the portal's sheet puts a comment on that picture (30 Nov 2026) */
+  onSlide?: (index: number) => void
   className?: string
   playable?: (url: string) => string
   videoFor?: VideoFor
@@ -178,9 +190,18 @@ export function PostPreviewFrame({ preview, className, playable, videoFor }: {
   // the set can shrink under the picked slide while somebody is editing
   useEffect(() => { setSlide(s => (s < preview.media.length ? s : 0)) }, [preview.media.length])
   const shown = preview.media[slide] ?? preview.media[0]
+  // the callback is usually an inline arrow — depending on it would loop
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onSlide?.(slide) }, [slide])
   const total = preview.media.length
   const many = total > 1
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
+  // the other pictures are fetched ahead (small copies), so an arrow shows the next one at once
+  const stills = preview.media.filter(m => m.type === 'image').map(m => m.url).join(' ')
+  useEffect(() => {
+    if (!many) return
+    for (const url of stills.split(' ')) if (url) { const img = new Image(); img.src = boardThumb(url, THUMB_FOR) }
+  }, [many, stills])
 
   const caption = <Caption caption={preview.caption} />
 
@@ -271,12 +292,12 @@ export function PostPreviewFrame({ preview, className, playable, videoFor }: {
         {many && (
           <>
             <button type="button" aria-label="Previous slide" onClick={() => setSlide(prevIndex(slide, total))}
-              className="absolute left-1.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75">
-              <ChevronLeft className="h-5 w-5" aria-hidden />
+              className="group absolute left-0 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white group-hover:bg-black/75"><ChevronLeft className="h-4 w-4" aria-hidden /></span>
             </button>
             <button type="button" aria-label="Next slide" onClick={() => setSlide(nextIndex(slide, total))}
-              className="absolute right-1.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75">
-              <ChevronRight className="h-5 w-5" aria-hidden />
+              className="group absolute right-0 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white group-hover:bg-black/75"><ChevronRight className="h-4 w-4" aria-hidden /></span>
             </button>
             <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[11px] tabular-nums text-white">
               {counterLabel(slide, total)}

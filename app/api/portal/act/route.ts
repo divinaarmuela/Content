@@ -24,6 +24,7 @@ import { clientActOnPost, clientManagers } from '../../../lib/post-stage'
 import { withClientAnswerInbox } from '../../../lib/client-answer-inbox'
 import { ANSWER_NOTE_NEEDED, onePortal } from '../../../lib/one-portal-core'
 import { splitCard } from '../../../lib/split'
+import { commentTarget, pictureLabel } from '../../../lib/picture-comment-core'
 
 
 /**
@@ -184,11 +185,23 @@ async function commentOnPost(body: PostBody, client: Client, scope: PortalScope)
   if (!['booked', 'ready', 'draft'].includes(post.stage)) {
     return NextResponse.json({ error: 'This post has gone out — tell your account manager if something needs fixing.' }, { status: 409 })
   }
+  // A COMMENT MAY BE ABOUT ONE PICTURE (the owner, 30 Nov 2026: "client can leave comments on each carousel … like
+  // each card … and reflect in post approval"). Only a picture this post's version really has — the address comes
+  // from a page with no login. Stored as the review page's per-file notes are, so the post window's Notes tab
+  // files it under that picture.
+  const seen = Number.isInteger(Number(body.version)) && Number(body.version) >= 1 ? Number(body.version) : post.sent_version
+  const frozen = body.file_url && seen != null
+    ? readFrozenPost(await table<PostVersion>('post_versions').get(postVersionId(post.id, seen)).catch(() => null) as Record<string, unknown> | null)
+    : null
+  const files = frozen ? reviewFiles(frozen) : []
+  const target = commentTarget(body.file_url, files)
+  if (!target.ok) return NextResponse.json({ error: 'That picture is not on this post any more — reload the page and try again.' }, { status: 409 })
+  const about = pictureLabel(target.file_url, files)
   const actor = await portalActor(client.id, client.name)
   const at = new Date().toISOString()
   const saved = await table<PostComment>('post_comments').insert({
     post_id: post.id, client_id: client.id, version: post.sent_version ?? null,
-    file_url: null, slide_index: null, visibility: 'client',
+    file_url: target.file_url, slide_index: target.slide_index, visibility: 'client',
     author_id: actor.id, author_name: name, author_role: 'client',
     body: note, assigned_to: null, resolved_at: null, resolved_by: null,
     created_at: at, updated_at: at,
@@ -205,8 +218,8 @@ async function commentOnPost(body: PostBody, client: Client, scope: PortalScope)
     await notify({
       eventType: 'one_portal_client_comment', entityType: 'social_post', entityId: `${post.id}#comment#${saved.id}`,
       recipientId: person.id, recipientEmail: person.email,
-      subject: `${name} commented on a post`,
-      bodyHtml: renderEmail(escapeHtml(`${name} commented`), `<p>${escapeHtml(`“${note}”`)}</p><p>${escapeHtml(`On ${client.name}'s post, from their portal.`)}</p>`, 'See the post', `${DASHBOARD_URL}/dashboard/scheduler?post=${encodeURIComponent(post.id)}`),
+      subject: about ? `${name} commented on ${about.toLowerCase()} of a post` : `${name} commented on a post`,
+      bodyHtml: renderEmail(escapeHtml(`${name} commented`), `<p>${escapeHtml(`“${note}”`)}</p><p>${escapeHtml(about ? `On ${about.toLowerCase()} of ${client.name}'s post, from their portal.` : `On ${client.name}'s post, from their portal.`)}</p>`, 'See the post', `${DASHBOARD_URL}/dashboard/scheduler?post=${encodeURIComponent(post.id)}`),
     }).catch(() => undefined)
   }
   return NextResponse.json({ ok: true, note_id: saved.id })

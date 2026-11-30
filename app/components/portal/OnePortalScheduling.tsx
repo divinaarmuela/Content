@@ -7,6 +7,7 @@ import { PostPreviewFrame } from '../social/PostPreview'
 import OwnCaptions from './OwnCaptions'
 import type { NetworkProfile, PostedTile, ScheduledTile, SchedulingNetwork } from '../../lib/one-portal-schedule'
 import { portalStateWords } from '../../lib/one-portal-core'
+import { pictureLabel, pictureWord } from '../../lib/picture-comment-core'
 
 /**
  * THE SCHEDULING TAB (docs/ONE_PORTAL_SPEC.md R10, R11) — each network as its own profile: Instagram a 3-column
@@ -273,6 +274,10 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
   /** what is typed in the comment box and not sent yet — an answer takes it along, so it is never lost
    *  (12 Nov 2026, Anthony typed "FUND to BROKER", pressed Approve, and the words were gone) */
   const [draft, setDraft] = useState('')
+  /** which picture of a carousel is showing — a comment can be about that one (30 Nov 2026) */
+  const [slide, setSlide] = useState(0)
+  const media = frame?.media ?? []
+  const picture = media.length > 1 && media[slide] ? { url: media[slide].url, index: slide, total: media.length, word: pictureWord(media[slide]) } : null
   useEffect(() => { try { setName(localStorage.getItem(NAME_KEY) ?? '') } catch { /* private window */ } }, [])
 
   const answer = async (action: 'client_ok' | 'client_not_approved') => {
@@ -306,7 +311,7 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
       </p>
       {/* smaller on a phone, so a tall reel leaves the answer close by */}
       <div className="mx-auto w-full max-w-[min(420px,30dvh)] sm:max-w-[420px]">
-        {frame ? <PostPreviewFrame preview={frame as never} /> : <Cover tile={tile} className="aspect-square w-full rounded" />}
+        {frame ? <PostPreviewFrame preview={frame as never} onSlide={setSlide} /> : <Cover tile={tile} className="aspect-square w-full rounded" />}
         <OwnCaptions captions={tile.own_captions} except={frame?.platform ?? null} />
       </div>
       {/* one name box for the answer and the comments alike */}
@@ -352,17 +357,22 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
         <p className="mt-4 rounded-inner bg-muted p-3 text-[14px]" data-no-approval>This post is scheduled. Nothing is needed from you.</p>
       ) : null}
 
-      <Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} />
+      <Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} />
     </Sheet>
   )
 }
 
 /** THE POST'S COMMENTS (the owner, 2 Oct 2026: "why can't [they] leave comments?") — the client thread, every
  *  version, and a box to add one while the post is still to go out. The team sees and answers it in the post window. */
-function Comments({ token, tile, name, text, setText }: { token: string; tile: ScheduledTile; name: string; text: string; setText: (v: string) => void }) {
+function Comments({ token, tile, name, text, setText, picture, files }: {
+  token: string; tile: ScheduledTile; name: string; text: string; setText: (v: string) => void
+  /** the picture showing in a carousel, or null for a post of one file */
+  picture: { url: string; index: number; total: number; word: string } | null
+  files: readonly { url: string; type?: string | null }[]
+}) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  const add = async () => {
+  const add = async (onPicture: boolean) => {
     if (!text.trim()) return
     if (!name.trim()) { toast.error('Add your name so the team knows who wrote it.'); return }
     setBusy(true)
@@ -370,7 +380,10 @@ function Comments({ token, tile, name, text, setText }: { token: string; tile: S
     try {
       const res = await fetch('/api/portal/act', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, post_id: tile.post_id, action: 'client_comment', note: text.trim(), author_name: name.trim() }),
+        body: JSON.stringify({
+          token, post_id: tile.post_id, version: tile.version, action: 'client_comment', note: text.trim(), author_name: name.trim(),
+          file_url: onPicture && picture ? picture.url : null,
+        }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error ?? 'Your comment did not go through — try again.')
@@ -395,17 +408,30 @@ function Comments({ token, tile, name, text, setText }: { token: string; tile: S
               {n.from_team ? ' · MD Media' : ''} · {new Date(n.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
               {n.version != null && n.version !== tile.version ? ` · on an earlier version` : ''}
             </p>
+            {pictureLabel(n.file_url, files) && (
+              <p className="mt-1 w-fit rounded-full bg-foreground px-2 py-0.5 text-[11px] font-semibold text-background">{pictureLabel(n.file_url, files)}</p>
+            )}
             <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px]">{n.body}</p>
           </div>
         ))}
       {tile.may_comment && (
         <>
-          <textarea value={text} onChange={e => setText(e.target.value)} rows={2} placeholder="Add a comment for the team"
+          <textarea value={text} onChange={e => setText(e.target.value)} rows={2}
+            placeholder={picture ? `A comment on ${picture.word} ${picture.index + 1} of ${picture.total}, or on the whole post` : 'Add a comment for the team'}
             aria-label="Add a comment" className="rounded-inner border border-border bg-background p-3 text-[14px]" />
-          <button type="button" disabled={busy || !text.trim()} onClick={() => void add()}
-            className="inline-flex min-h-10 w-fit items-center rounded-full border border-border px-4 text-[13px] font-semibold disabled:opacity-50">
-            {busy ? 'Sending…' : 'Send comment'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {picture && (
+              <button type="button" disabled={busy || !text.trim()} onClick={() => void add(true)} data-comment-picture={picture.index + 1}
+                className="inline-flex min-h-11 w-fit items-center rounded-full bg-foreground px-4 text-[13px] font-semibold text-background disabled:opacity-50">
+                {busy ? 'Sending…' : `Comment on ${picture.word} ${picture.index + 1}`}
+              </button>
+            )}
+            <button type="button" disabled={busy || !text.trim()} onClick={() => void add(false)}
+              className="inline-flex min-h-11 w-fit items-center rounded-full border border-border px-4 text-[13px] font-semibold disabled:opacity-50">
+              {busy ? 'Sending…' : picture ? 'Comment on the whole post' : 'Send comment'}
+            </button>
+          </div>
+          {picture && <p className="text-[12px] text-muted-foreground">Use the arrows on the post to pick the {picture.word} your comment is about.</p>}
         </>
       )}
     </div>

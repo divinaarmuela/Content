@@ -56,7 +56,7 @@ describe('the client comments on a post (2 Oct 2026: "why can\'t they leave comm
     expect(route).toMatch(/postOnPortal\(post, scope\)/)
   })
   it('the sheet shows the thread and one name box for the answer and the comment', () => {
-    expect(ui).toContain('<Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} />')
+    expect(ui).toContain('<Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} />')
     expect((ui.match(/placeholder="Your name"/g) ?? []).length).toBe(1)
   })
 })
