@@ -107,6 +107,36 @@ export function reviewState(post: { client_review?: unknown; review_asked?: unkn
   return 'approved'
 }
 
+/**
+ * THE VERSION THE CLIENT SAID NO TO, ONCE A NEWER ONE HAS BEEN SENT — else null (the owner, 30 Nov 2026: a client had
+ * not approved version 1, the team booked version 2, and the post window said "Not reviewed yet" in one place and
+ * "Client: not approved" in another: "make sure it says client didnt approve version 1 as soon as we waiting for
+ * approval … otherwise its confusing"). The no is history by then, and history is still worth saying.
+ */
+export function earlierNo(post: { client_review?: unknown; sent_version?: unknown }): number | null {
+  const r = readClientReview(post.client_review)
+  const sent = Number(post.sent_version)
+  return r && r.verdict === 'not_approved' && Number.isInteger(sent) && sent > r.version ? r.version : null
+}
+
+/**
+ * WHERE THE CLIENT STANDS, IN THE TEAM'S WORDS — one sentence for every place that says it, so two places on one
+ * screen cannot disagree. A no names its version; a newer version sent after a no says what is waited for AND what
+ * they said no to.
+ */
+export function clientStandingWords(post: { client_review?: unknown; review_asked?: unknown; sent_version?: unknown; if_no_answer?: unknown }): string {
+  const r = readClientReview(post.client_review)
+  const state = reviewState(post)
+  if (state === 'not_approved' && r) return `Client didn’t approve version ${r.version}`
+  if (state !== 'not_reviewed') return REVIEW_WORDS[state]
+  const choice = ifNoAnswerOf(post)
+  const before = earlierNo(post)
+  if (before == null) return choice === 'wait' ? 'Waiting for client' : choice === 'none' ? 'Client not asked' : REVIEW_WORDS.not_reviewed
+  const sent = Number(post.sent_version)
+  const now = choice === 'wait' ? `Waiting for client on version ${sent}` : choice === 'none' ? `Client not asked on version ${sent}` : `Version ${sent} not reviewed yet`
+  return `${now} — they didn’t approve version ${before}`
+}
+
 export const REVIEW_WORDS: Record<ReviewState, string> = {
   approved: 'Approved',
   asked_again: 'Updated — have another look',

@@ -20,6 +20,7 @@ import {
   type NowLike, type PostState,
 } from './post-stage-core'
 import { networkName } from './publish-core'
+import { earlierNo } from './one-portal-core'
 import { normaliseSlides, type Slide } from './version-files-core'
 
 // ── the five columns, in the client's words ─────────────────────────────────
@@ -779,10 +780,12 @@ export function instagramProfileGrid(
 export type FeedClientMark = 'approved' | 'not_approved' | 'waiting'
 
 /** The client's word on a post, for its feed tile. Null when they have not answered and it goes out anyway. */
-export function feedClientMark(p: { client_review?: unknown; if_no_answer?: unknown }): FeedClientMark | null {
+export function feedClientMark(p: { client_review?: unknown; if_no_answer?: unknown; sent_version?: unknown }): FeedClientMark | null {
   const verdict = (p.client_review as { verdict?: unknown } | null | undefined)?.verdict
   if (verdict === 'approved') return 'approved'
-  if (verdict === 'not_approved') return 'not_approved'
+  // A NO IS ABOUT THE VERSION IT WAS GIVEN ON (the owner, 30 Nov 2026: a booked version 2 still wore "Client: not
+  // approved" from version 1, beside a chip saying "Not reviewed yet"). A newer version sent since is unanswered.
+  if (verdict === 'not_approved' && earlierNo(p) == null) return 'not_approved'
   return p.if_no_answer === 'wait' ? 'waiting' : null
 }
 
@@ -797,6 +800,8 @@ export type FeedPreviewTile = {
   /** what the client has said about a post not out yet (the owner, 12 Nov 2026: "like the client's one — scheduled,
    *  approved, not approved"): their answer, or `waiting` when it will not go out unless they approve */
   client?: FeedClientMark | null
+  /** the version they said no to, when a newer one has been sent since — the tile says so beside its mark */
+  earlier_no?: number | null
   /** a live post opens where it really lives */
   permalink: string | null
 }
@@ -810,6 +815,7 @@ type FeedPost = GridPost & {
   per_channel: Record<string, { slides?: readonly { url: string; type?: string | null }[] | null; caption?: string | null } | undefined>
   client_review?: unknown
   if_no_answer?: unknown
+  sent_version?: unknown
 }
 
 /**
@@ -839,12 +845,12 @@ export function networkFeedPreview(
   const captionOf = (p: FeedPost) => String(p.per_channel[accountId]?.caption?.trim() || p.caption || '')
   const planned: FeedPreviewTile[] = []
   if (post.channels.includes(accountId)) {
-    planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post) })
+    planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post) })
   }
   for (const p of others) {
     if (p.id === post.id || p.stage !== 'booked' || !p.channels.includes(accountId)) continue
     const fp = p as unknown as FeedPost
-    planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p) })
+    planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p), earlier_no: earlierNo(p) })
   }
   const time = (t: FeedPreviewTile) => Date.parse(String(t.at ?? ''))
   const undated = planned.filter(t => !Number.isFinite(time(t)))

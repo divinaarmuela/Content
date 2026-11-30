@@ -9,7 +9,7 @@
  * One word per post that has not gone out yet, from the two things already on its row: what the client said
  * (`reviewState`) and what the team chose for a post they have not answered (`ifNoAnswerOf`).
  */
-import { ifNoAnswerOf, reviewState } from './one-portal-core'
+import { earlierNo, ifNoAnswerOf, reviewState } from './one-portal-core'
 
 export type ClientWord = 'waiting' | 'posts_anyway' | 'approved' | 'not_approved' | 'no_approval'
 
@@ -67,6 +67,17 @@ export function clientWord(row: Row): ClientWord | null {
   if (state === 'not_approved') return 'not_approved'
   const choice = ifNoAnswerOf(row)
   return choice === 'wait' ? 'waiting' : choice === 'none' ? 'no_approval' : 'posts_anyway'
+}
+
+/**
+ * The words on a tile. A newer version sent after a no keeps the no in view (the owner, 30 Nov 2026: "make sure it
+ * says client didnt approve version 1 as soon as we waiting for approval"): "Waiting for client · v1 not approved".
+ */
+export function clientWordLabel(row: Row): string | null {
+  const word = clientWord(row)
+  if (!word) return null
+  const before = earlierNo(row)
+  return before == null ? CLIENT_WORD_LABEL[word] : `${CLIENT_WORD_LABEL[word]} · v${before} not approved`
 }
 
 /** how many posts stand at each word — every word is there, at 0 when none do */

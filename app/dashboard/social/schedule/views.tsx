@@ -10,7 +10,7 @@ import { previewPosts, type NetworkLine } from '@/app/lib/schedule-stage-core'
 import type { LiveTile } from '@/app/lib/feed-preview-core'
 import { feedPreviewNote } from '@/app/lib/portal-core'
 import { networkName } from '@/app/lib/publish-core'
-import { CLIENT_WORD_LABEL, CLIENT_WORD_TONE, clientWord, previewAccount, previewAccounts, previewCaption, previewCover, previewShape } from '@/app/lib/schedule-client-word-core'
+import { CLIENT_WORD_LABEL, CLIENT_WORD_TONE, clientWord, clientWordLabel, previewAccount, previewAccounts, previewCaption, previewCover, previewShape } from '@/app/lib/schedule-client-word-core'
 import PlatformIcon from '../PlatformIcon'
 import Chip from '../../ui/Chip'
 import { AlertMark, NetworkLogos, STAGE_DIM, STAGE_RING, StageDot, Thumb, clockLabel } from './tiles'
@@ -459,7 +459,7 @@ function ClientWordMark({ post, className }: { post: SchedulePostRow; className?
   return (
     <span data-client-word={word}
       className={cn('rounded-lg px-2 py-0.5 text-[10px] font-semibold leading-tight sm:text-[11px]', CLIENT_MARK_CLS[CLIENT_WORD_TONE[word]], className)}>
-      {CLIENT_WORD_LABEL[word]}
+      {clientWordLabel(post)}
     </span>
   )
 }
@@ -525,7 +525,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
   const shape = previewShape(network)
   const note = feedPreviewNote(network, feed.length, live === null ? 'reading' : reason ? 'unreadable' : 'read')
   const when = (p: SchedulePostRow) => formatInZone(p.scheduled_for ?? '', tz, 'full') ?? 'No time yet'
-  const title = (p: SchedulePostRow) => `${p.item_title ?? 'Post'} · ${p.facts.label} · ${when(p)}${clientWord(p) ? ` · ${CLIENT_WORD_LABEL[clientWord(p)!]}` : ''}`
+  const title = (p: SchedulePostRow) => `${p.item_title ?? 'Post'} · ${p.facts.label} · ${when(p)}${clientWordLabel(p) ? ` · ${clientWordLabel(p)}` : ''}`
   const handleOf = (a: PreviewAccountRow) => a.username
     ? (a.platform === 'linkedin' || a.platform === 'facebook' ? a.username : `@${a.username}`)
     : a.name ?? networkName(a.platform)

@@ -112,9 +112,12 @@ const CLIENT_MARK = {
   waiting: { words: 'Waiting for client', cls: 'bg-amber-400 text-black' },
 } as const
 function ClientMark({ t, className }: { t: FeedPreviewTile; className?: string }) {
-  if (!t.client || t.kind === 'live') return null
+  if (t.kind === 'live') return null
+  // a newer version sent after a no keeps the no in view (30 Nov 2026) — also on a post that goes out anyway
+  const before = t.earlier_no != null ? `v${t.earlier_no} not approved` : null
+  if (!t.client) return before ? <span data-feed-client="earlier_no" className={cn('rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold leading-tight text-black', className)}>{before} · new version not reviewed</span> : null
   const m = CLIENT_MARK[t.client]
-  return <span data-feed-client={t.client} className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight', m.cls, className)}>{m.words}</span>
+  return <span data-feed-client={t.client} className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight', m.cls, className)}>{m.words}{before ? ` · ${before}` : ''}</span>
 }
 
 function Cover({ t, media, className }: { t: FeedPreviewTile; media: (tile: { url: string; type: 'image' | 'video' }, label: string) => ReactNode; className: string }) {

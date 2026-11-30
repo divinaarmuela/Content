@@ -7,7 +7,7 @@ import { postAct } from '@/app/lib/post-act-contract'
 import { NotifyClientButton } from '@/app/dashboard/board/NotifyClientDialog'
 import type { PostState } from '@/app/lib/post-stage-core'
 import {
-  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, REVIEW_WORDS, changedSinceApproval, ifNoAnswerOf, isAgencyClient, onePortal, postPortalPath, readClientReview, reviewState,
+  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, REVIEW_WORDS, changedSinceApproval, clientStandingWords, earlierNo, ifNoAnswerOf, isAgencyClient, onePortal, postPortalPath, readClientReview, reviewState,
   type IfNoAnswer,
 } from '@/app/lib/one-portal-core'
 
@@ -80,12 +80,15 @@ export default function OnePortalPostLine({ post, editable, onMoved, onOwnChange
 
   if (inline) {
     // a post that needs no approval is not "Not reviewed yet" — nobody was asked
-    const word = state === 'not_approved' && review ? 'Not approved' : choice === 'none' && state === 'not_reviewed' ? 'Client not asked' : REVIEW_WORDS[state]
+    // one sentence, the same as the feed tile's (30 Nov 2026): a no names its version, and a newer version sent
+    // after a no says both what is waited for and what they said no to
+    const word = clientStandingWords(post as never)
+    const before = earlierNo(post as never)
     return (
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[13px]" data-one-portal-line>
         {(post.stage === 'booked' || review) && (
-          <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${state === 'approved' ? 'bg-tint-green' : state === 'not_approved' ? 'bg-tint-red' : 'bg-foreground/[0.06]'}`}
-            title={(state === 'not_approved' || state === 'approved') && review?.note ? `“${review.note}”` : undefined}>
+          <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${state === 'approved' ? 'bg-tint-green' : state === 'not_approved' ? 'bg-tint-red' : before != null ? 'bg-tint-amber' : 'bg-foreground/[0.06]'}`}
+            title={(state === 'not_approved' || state === 'approved' || before != null) && review?.note ? `“${review.note}”` : undefined}>
             {word}{state === 'approved' && review?.by && review.by !== 'the client' ? ` by ${review.by}` : ''}{state === 'approved' && review?.note ? ', with a comment' : ''}
           </span>
         )}
