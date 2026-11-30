@@ -73,3 +73,12 @@ describe('wired in', () => {
     expect(views).toContain('clientWordLabel(post)')
   })
 })
+
+describe('the post window hands its feed tile the version that was sent', () => {
+  // caught on the live site, 30 Nov 2026: the window built the tile's post without sent_version, so the tile still
+  // read the old no while the chip beside it was right
+  it('so the tile can tell an old no from a standing one', () => {
+    const win = readFileSync('app/dashboard/social/schedule/PostWindow.tsx', 'utf8')
+    expect(win).toContain('sent_version: saved?.sent_version ?? null,')
+  })
+})
