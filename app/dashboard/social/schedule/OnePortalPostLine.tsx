@@ -7,7 +7,7 @@ import { postAct } from '@/app/lib/post-act-contract'
 import { NotifyClientButton } from '@/app/dashboard/board/NotifyClientDialog'
 import type { PostState } from '@/app/lib/post-stage-core'
 import {
-  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, REVIEW_WORDS, changedSinceApproval, clientStandingWords, earlierNo, ifNoAnswerOf, isAgencyClient, onePortal, postPortalPath, readClientReview, reviewState,
+  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, REVIEW_WORDS, changedSinceApproval, clientIsAsked, clientStandingWords, earlierNo, ifNoAnswerOf, isAgencyClient, onePortal, onePortalPath, postPortalPath, readClientReview, reviewState,
   type IfNoAnswer,
 } from '@/app/lib/one-portal-core'
 
@@ -67,9 +67,20 @@ export default function OnePortalPostLine({ post, editable, onMoved, onOwnChange
   const copyLink = () => {
     if (!portalLink) return
     void navigator.clipboard.writeText(portalLink)
-      .then(() => toast.success('Portal link copied — send it to the client'))
+      .then(() => toast.success('Link to this post copied — send it to the client'))
       .catch(() => toast.error('Could not copy — the link is: ' + portalLink))
   }
+  // …and the link to ALL their posts — their Scheduling tab (the owner, 1 Dec 2026: "also copy portal link for all
+  // posts which takes them to the scheduling page")
+  const allLink = client?.share_token && typeof window !== 'undefined' ? `${window.location.origin}${onePortalPath(client.share_token, 'scheduling')}` : null
+  const copyAll = () => {
+    if (!allLink) return
+    void navigator.clipboard.writeText(allLink)
+      .then(() => toast.success('Link to all their posts copied — send it to the client'))
+      .catch(() => toast.error('Could not copy — the link is: ' + allLink))
+  }
+  /** this post has a page of its own on the portal: booked, and the client is asked about it */
+  const ownPage = !!portalLink && clientIsAsked(post)
 
   const select = (
     <select value={choice} disabled={!editable || busy} onChange={e => void set(e.target.value as IfNoAnswer)}
@@ -101,9 +112,15 @@ export default function OnePortalPostLine({ post, editable, onMoved, onOwnChange
         </label>
         {portalLink && (
           <>
-            <button type="button" onClick={copyLink} data-copy-portal-link
+            {ownPage && (
+              <button type="button" onClick={copyLink} data-copy-portal-link title="The client's page for this post"
+                className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-muted">
+                Copy link · this post
+              </button>
+            )}
+            <button type="button" onClick={copyAll} data-copy-portal-link-all title="The client's Scheduling page, with every post"
               className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-muted">
-              Copy portal link
+              Copy link · all posts
             </button>
             <NotifyClientButton clientId={post.client_id} tab="scheduling" id={post.id} className="h-9 rounded-full px-3 text-[13px] font-semibold" />
           </>
@@ -136,9 +153,15 @@ export default function OnePortalPostLine({ post, editable, onMoved, onOwnChange
       </label>
       {portalLink && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={copyLink} data-copy-portal-link
+          {ownPage && (
+            <button type="button" onClick={copyLink} data-copy-portal-link title="The client's page for this post"
+              className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-semibold hover:bg-muted">
+              Copy portal link · this post
+            </button>
+          )}
+          <button type="button" onClick={copyAll} data-copy-portal-link-all title="The client's Scheduling page, with every post"
             className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-semibold hover:bg-muted">
-            Copy the client&apos;s portal link
+            Copy portal link · all posts
           </button>
           {/* the deliberate press that emails them this post's page — nothing is emailed until it is pressed */}
           <NotifyClientButton clientId={post.client_id} tab="scheduling" id={post.id} className="h-11 rounded-full px-4 text-[13px] font-semibold" />

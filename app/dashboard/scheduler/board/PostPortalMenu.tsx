@@ -7,7 +7,7 @@ import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/co
 import { postAct } from '@/app/lib/post-act-contract'
 import type { PostState } from '../../../lib/post-stage-core'
 import {
-  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, ifNoAnswerOf, postPortalPath, type IfNoAnswer,
+  IF_NO_ANSWER_CHOICES, IF_NO_ANSWER_SAID, IF_NO_ANSWER_WORDS, clientIsAsked, ifNoAnswerOf, onePortalPath, postPortalPath, type IfNoAnswer,
 } from '../../../lib/one-portal-core'
 
 /** the stages on which the choice may still be changed (post-stage-core: set_if_no_answer) */
@@ -45,14 +45,19 @@ export function PostPortalMenu({ post, portal, first }: {
     if (!r.ok) { toast.error(r.reason); return }
     toast.success(IF_NO_ANSWER_SAID[next])
   }
-  const link = portal.token && post.stage === 'booked' && typeof window !== 'undefined'
-    ? `${window.location.origin}${postPortalPath(portal.token, post)}`
+  // TWO LINKS, SAID APART (the owner, 1 Dec 2026: "it should give them option copy portal for this post and also copy
+  // portal link for all posts which takes them to the scheduling page"). This post's own page — only once it is
+  // booked and the client is asked about it, which is when they can open it — and their Scheduling tab, every post.
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const link = portal.token && origin && post.stage === 'booked' && clientIsAsked(post)
+    ? `${origin}${postPortalPath(portal.token, post)}`
     : null
-  const copy = () => {
-    if (!link) return
-    void navigator.clipboard.writeText(link)
-      .then(() => toast.success('Portal link copied — send it to the client'))
-      .catch(() => toast.error('Could not copy — the link is: ' + link))
+  const allLink = portal.token && origin ? `${origin}${onePortalPath(portal.token, 'scheduling')}` : null
+  const copyLink = (url: string | null, said: string) => {
+    if (!url) return
+    void navigator.clipboard.writeText(url)
+      .then(() => toast.success(said))
+      .catch(() => toast.error('Could not copy — the link is: ' + url))
   }
   return (
     <>
@@ -69,8 +74,17 @@ export function PostPortalMenu({ post, portal, first }: {
           ))}
         </>
       )}
-      {link && (
-        <DropdownMenuItem className="min-h-11" onClick={copy} data-copy-portal-link>Copy portal link</DropdownMenuItem>
+      {(link || allLink) && (
+        <>
+          {mayChoose && <DropdownMenuSeparator />}
+          <DropdownMenuLabel className="text-[12px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">Copy portal link</DropdownMenuLabel>
+          {link && (
+            <DropdownMenuItem className="min-h-11" onClick={() => copyLink(link, 'Link to this post copied — send it to the client')} data-copy-portal-link>For this post</DropdownMenuItem>
+          )}
+          {allLink && (
+            <DropdownMenuItem className="min-h-11" onClick={() => copyLink(allLink, 'Link to all their posts copied — send it to the client')} data-copy-portal-link-all>For all their posts</DropdownMenuItem>
+          )}
+        </>
       )}
     </>
   )
