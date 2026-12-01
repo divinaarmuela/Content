@@ -306,7 +306,9 @@ function LinkedInFeed({ profile, onOpen }: { profile: NetworkProfile; onOpen: (o
       {profile.posted.map(t => (
         <button key={t.id} type="button" onClick={() => onOpen({ posted: t })} className="rounded-card border border-border bg-card p-3 text-left hover:border-foreground/40" data-posted={t.id}>
           {t.caption && <p className="mb-2 line-clamp-3 whitespace-pre-wrap text-[14px]">{t.caption}</p>}
-          <Cover tile={t} className="aspect-[1.91/1] w-full rounded" />
+          {/* THE PICTURE AT ITS OWN SHAPE (the owner, 1 Dec 2026, Capila's Facebook feed on a phone: "again on phone its
+              cut"). A fixed wide box cut every 4:5 picture to a strip; no fixed shape now, so all of it shows. */}
+          <Cover tile={t} className="h-auto w-full rounded sm:max-w-[400px]" />
           <p className="mt-2 text-[12px] text-muted-foreground">{fmt(t.likes)} reactions · {fmt(t.comments)} comments</p>
         </button>
       ))}
