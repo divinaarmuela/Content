@@ -68,6 +68,12 @@ export type ScheduledTile = {
    * had never seen). What they asked for last time, so the page can say why it is in front of them again.
    */
   updated_after_no: { note: string | null } | null
+  /**
+   * THE PLATFORMS THAT LEFT THIS POST (1 Dec 2026): `changing` — the client asked for a change there, and the team is
+   * on it; `waiting` — it came off unanswered and still wants their answer. So the post's page can say where EVERY
+   * platform stands, not only the ones still on it.
+   */
+  siblings: { platform: string; state: 'changing' | 'waiting' }[]
 }
 
 export type PostedTile = LiveTile & {
@@ -173,6 +179,14 @@ export async function loadScheduling(
     : []
   const versionById = new Map(versions.map(v => [v.id, v]))
   const accountById = new Map(accounts.map(a => [a.id, a]))
+  const siblingsOf = new Map<string, { platform: string; state: 'changing' | 'waiting' }[]>()
+  for (const s of posts) {
+    const state = !s.split_from ? null : s.stage === 'draft' ? 'changing' as const : s.stage === 'ready' ? 'waiting' as const : null
+    if (!state || !s.split_from) continue
+    const list = siblingsOf.get(s.split_from) ?? []
+    for (const id of s.channels) { const a = accountById.get(id); if (a) list.push({ platform: String(a.platform), state }) }
+    siblingsOf.set(s.split_from, list)
+  }
   const postIds = new Set(posts.map(p => p.id))
   const noteRows = postIds.size
     ? await table<{ id: string; post_id: string; version?: number | null; visibility?: string | null; author_role?: string | null; author_name?: string | null; body?: string | null; created_at?: string | null; file_url?: string | null }>('post_comments')
@@ -241,6 +255,7 @@ export async function loadScheduling(
       notes: clientPostNotes(noteRows as never, p.id, null, 'You').map(n => ({ ...n, version: versionOfNote.get(n.id) ?? null })),
       may_comment: p.stage === 'booked' || p.stage === 'ready' || p.stage === 'draft',
       updated_after_no: p.stage !== 'draft' && earlierNo(p as never) != null ? { note: p.client_review?.note ?? null } : null,
+      siblings: siblingsOf.get(p.id) ?? [],
       // the frozen version's channels, in its order — the ones the client is looking at
       platforms: v.channels.flatMap(id => {
         const a = accountById.get(id)

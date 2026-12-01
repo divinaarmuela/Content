@@ -76,6 +76,14 @@ function StateMark({ t, network }: { t: ScheduledTile; network: string | null })
  *  the only sign was a 6px dot turning green). Nothing on a post still to review: the count above says how many. */
 function AnswerMark({ t, network }: { t: ScheduledTile; network: string | null }) {
   const state = stateOn(t, network)
+  // a post still to answer says so on its tile — a yellow dot beside a date said nothing (1 Dec 2026)
+  if (state === 'not_reviewed' && t.answerable && !t.no_approval && !t.updated_after_no) {
+    return (
+      <span data-answer-mark="needed" className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold text-black">
+        <span className="truncate">Needs your answer</span>
+      </span>
+    )
+  }
   if (state !== 'approved' && state !== 'asked_again') return null
   return (
     <span data-answer-mark={state}
@@ -150,22 +158,43 @@ export default function OnePortalScheduling({ token, profiles, openPostId }: {
             </div>
           </div>
 
-          {profile.booked.length > 0 && (() => {
+          {/* WHAT NEEDS THEM, SAID OUT LOUD (the owner, 1 Dec 2026, Cubiic's page: "why is this words there … didn't I tell
+              you to make it clear"). The page had three lines of small grey print and the one post to answer was a tile
+              with a yellow dot among 25 old ones. Now: a box that says how many posts need an answer, each with a
+              Review button — or one line saying nothing does. */}
+          {(() => {
             // only the posts they are asked about are counted — one that needs no approval is not theirs to review
             const asked = profile.booked.filter(t => !t.no_approval)
             if (asked.length === 0) return null
-            const done = asked.filter(t => stateOn(t, profile.network) === 'approved').length
-            const left = asked.length - done
+            const todo = asked.filter(t => t.answerable && stateOn(t, profile.network) !== 'approved')
+            const done = asked.length - todo.length
+            if (todo.length === 0) {
+              return <p className="rounded-2xl border border-border bg-card p-4 text-[15px] font-semibold" data-answer-count role="status">✓ All approved — nothing needs your answer.</p>
+            }
             return (
-              <p className="text-[14px] font-semibold" data-answer-count role="status">
-                {done} approved · {left === 0 ? 'nothing left to review' : `${left} still to review`}
-              </p>
+              <div className="flex flex-col gap-3 rounded-2xl border-2 border-amber-400 bg-amber-400/10 p-4" data-needs-answer={todo.length}>
+                <p className="text-[18px] font-semibold leading-snug" data-answer-count role="status">
+                  {todo.length === 1 ? '1 post needs your answer' : `${todo.length} posts need your answer`}
+                  {done > 0 && <span className="ml-2 text-[13px] font-normal text-muted-foreground">· {done} approved</span>}
+                </p>
+                {todo.map(t => (
+                  <button key={t.post_id} type="button" onClick={() => setOpen({ booked: t })} data-review={t.post_id}
+                    className="flex items-center gap-3 rounded-xl border border-border bg-card p-2 text-left hover:border-foreground/40">
+                    <Cover tile={t} className="h-16 w-16 shrink-0 rounded-lg" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{t.title}</span>
+                      <span className="block text-[13px] text-muted-foreground">{t.when ? `Goes out ${t.when}` : 'Booked'}{t.updated_after_no ? ' · Updated after your note' : ''}</span>
+                    </span>
+                    <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-foreground px-4 text-[14px] font-semibold text-background">Review</span>
+                  </button>
+                ))}
+              </div>
             )
           })()}
 
-          <p className="text-[13px] text-muted-foreground">
-            Tap a booked post to approve it, or tell us what to change. Posts go out at their time unless you say otherwise.
-          </p>
+          {(profile.booked.length > 0 || profile.posted.length > 0) && (
+            <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">How your {NETWORK_WORD[profile.network]} will look</p>
+          )}
 
           {/* ABOVE THE FEED (12 Nov 2026): under 25 posted tiles nobody found the post they had said no to */}
           {profile.off.length > 0 && (
@@ -317,6 +346,9 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
   const many = tile.platforms.length > 1
   const okCount = tile.platforms.filter(p => p.approved).length
   const left = tile.platforms.length - okCount
+  /** the list of platforms shows whenever there is more than one to speak of — on this post, or split off from it */
+  const showList = tile.platforms.length + tile.siblings.length > 1
+  const shownPf = tile.platforms.find(p => p.platform === frame?.platform) ?? null
   const picked = tile.platforms.filter(p => where.includes(p.channel_id))
   const everywhere = picked.length === 0 || picked.length === tile.platforms.length
   const others = tile.platforms.filter(p => !where.includes(p.channel_id))
@@ -419,7 +451,7 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
   return (
     <Sheet title={tile.title} onClose={onClose}>
       <p className="mb-3 text-[13px] text-muted-foreground">
-        {tile.when ? `Goes out ${tile.when}` : 'Booked'} · <span className="font-semibold text-foreground">{portalStateWords(tile)}</span>
+        {tile.when ? `Goes out ${tile.when}` : 'Booked'} · <span className="font-semibold text-foreground">{many && okCount > 0 && left > 0 ? `${okCount} of ${tile.platforms.length} approved` : portalStateWords(tile)}</span>
       </p>
       {tile.updated_after_no && tile.answerable && (
         <p className="mb-3 rounded-inner border border-amber-400/60 bg-amber-400/15 p-3 text-[14px]" data-updated-after-no>
@@ -428,10 +460,52 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
           This is the new version — approve it, or tell us what still needs changing.
         </p>
       )}
+      {/* WHERE EVERY PLATFORM STANDS, FIRST AND IN WORDS (the owner, 1 Dec 2026, Cubiic's post: "please explain better this
+          section … approve 1 instagram etc, easy for user to understand if not approved, being changed"). The other
+          platform's words used to sit under this platform's preview and the platform tabs were at the very bottom. Now
+          one line per platform — Approved, Needs your answer, Being changed after your note — and tapping a line shows
+          that platform, with its own words, below. */}
+      {showList && (
+        <div className="mb-3 overflow-hidden rounded-2xl border border-border bg-card" role="tablist" aria-label="Where this post goes" data-platform-list>
+          <p className="border-b border-border px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Where this post goes</p>
+          {tile.platforms.map(pf => {
+            const showing = frame?.platform === pf.platform
+            const todo = !pf.approved && tile.answerable && !tile.no_approval
+            return (
+              <button key={pf.channel_id} type="button" role="tab" aria-selected={showing} onClick={() => setShown(pf.platform)}
+                data-platform-row={pf.platform} data-platform-approved={pf.approved ? 'yes' : 'no'}
+                className={`flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-2 text-left last:border-b-0 ${showing ? 'bg-muted/70' : 'hover:bg-muted/40'}`}>
+                <PlatformIcon platform={pf.platform} size={26} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">{wordOf(pf.platform)}</span>
+                  <span className="block text-[12px] text-muted-foreground">{showing ? 'Showing below' : 'Tap to see it'}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${pf.approved ? 'bg-emerald-600 text-white' : todo ? 'bg-amber-400 text-black' : 'bg-foreground/10'}`}>
+                  {pf.approved ? '✓ Approved' : todo ? 'Needs your answer' : 'Scheduled'}
+                </span>
+              </button>
+            )
+          })}
+          {tile.siblings.map((sb, i) => (
+            <div key={`${sb.platform}-${i}`} className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-2 last:border-b-0" data-platform-sibling={sb.platform}>
+              <PlatformIcon platform={sb.platform} size={26} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold">{wordOf(sb.platform)}</span>
+                <span className="block text-[12px] text-muted-foreground">{sb.state === 'changing' ? 'It comes back here for you to look at' : 'Find it under “Off the schedule”'}</span>
+              </span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${sb.state === 'changing' ? 'bg-foreground/10' : 'bg-red-500 text-white'}`}>
+                {sb.state === 'changing' ? 'Being changed' : 'Needs your answer'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {/* smaller on a phone, so a tall reel leaves the answer close by */}
       <div className="mx-auto w-full max-w-[min(420px,30dvh)] sm:max-w-[420px]">
+        {showList && frame && <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">On {wordOf(frame.platform)}</p>}
         {frame ? <PostPreviewFrame preview={frame as never} onSlide={setSlide} /> : <Cover tile={tile} className="aspect-square w-full rounded" />}
-        <OwnCaptions captions={tile.own_captions} except={frame?.platform ?? null} />
+        {/* with the list above, each platform's own words are seen by tapping it — not stacked under another's preview */}
+        {!many && <OwnCaptions captions={tile.own_captions} except={frame?.platform ?? null} />}
       </div>
       {/* one name box for the answer and the comments alike */}
       {(tile.answerable || tile.may_comment) && !(tile.answerable && many && tile.state !== 'not_approved') && (
@@ -446,24 +520,6 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
         // confusing" — it had six buttons, a name box and two comment boxes at once). Approve is every platform in one
         // press. Ask for a change opens ONE box, and only then asks where: everywhere, or just some platforms.
         <div className="mt-4 flex flex-col gap-3" data-answer={tile.post_id} data-answer-platforms={tile.platforms.length}>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="See it on">
-              {tile.platforms.map(pf => {
-                const showing = frame?.platform === pf.platform
-                return (
-                  <button key={pf.channel_id} type="button" role="tab" aria-selected={showing} onClick={() => setShown(pf.platform)}
-                    data-platform-row={pf.platform} data-platform-approved={pf.approved ? 'yes' : 'no'}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold ${showing ? 'border-foreground bg-foreground text-background' : 'border-border hover:bg-muted'}`}>
-                    <PlatformIcon platform={pf.platform} size={18} />
-                    {wordOf(pf.platform)}
-                    {pf.approved && <span className="rounded-full bg-emerald-600 px-1.5 text-[11px] text-white" aria-label="approved">✓</span>}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-[12px] text-muted-foreground">This post goes to {tile.platforms.length} platforms. Tap one to see how it will look there.</p>
-          </div>
-
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
             <p className="text-[17px] font-semibold leading-snug" role="status" data-platform-count>
               {left === 0 ? 'You approved this post' : okCount > 0 ? `${okCount} of ${tile.platforms.length} approved — what about the rest?` : 'Happy with this post?'}
@@ -476,7 +532,14 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
                 {left > 0 && (
                   <button type="button" disabled={busy} onClick={() => void answer('client_ok')} data-approve-all
                     className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-foreground px-5 text-[15px] font-semibold text-background disabled:opacity-50">
-                    {okCount === 0 ? 'Approve' : 'Approve the rest'}
+                    {okCount === 0 ? `Approve all ${tile.platforms.length}` : 'Approve the rest'}
+                  </button>
+                )}
+                {/* …or only the platform they are looking at (the owner, 1 Dec 2026: "approve 1 instagram etc") */}
+                {left > 1 && shownPf && !shownPf.approved && (
+                  <button type="button" disabled={busy} onClick={() => void answer('client_ok', shownPf)} data-approve-one={shownPf.platform}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border px-5 text-[15px] font-semibold disabled:opacity-50">
+                    <PlatformIcon platform={shownPf.platform} size={18} />Approve {wordOf(shownPf.platform)} only
                   </button>
                 )}
                 <button type="button" disabled={busy} onClick={() => { setNote(''); setWhere([]); setSaying('change') }} data-ask-change
