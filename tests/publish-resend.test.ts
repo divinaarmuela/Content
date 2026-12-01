@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  RESEND_GAP_MINUTES, childJobFor, isTransientPublishError, resendPlanFor, resendWords,
+  RESEND_GAP_MINUTES, childJobFor, isResendableFailure, isTransientPublishError, resendPlanFor, resendWords,
 } from '../app/lib/publish-core'
 import { foldResends, keepLive, outcomesForJob } from '../app/lib/post-outcome-core'
 
@@ -68,6 +68,19 @@ describe('which networks get re-sent', () => {
     expect(isTransientPublishError('Video download timed out')).toBe(true)
     expect(isTransientPublishError(null)).toBe(false)
     expect(resendPlanFor(job, [{ platform: 'tiktok', status: 'failed', reason: 'Unsupported image format: webp' }], NOW)).toEqual([])
+  })
+
+  it('Instagram "still processing the media" is re-sent — TikTok "still processing… do not repost" never is (Intersign, 1 Dec 2026)', () => {
+    const notReady = 'Instagram is still processing the media. Please retry in a moment.'
+    expect(isResendableFailure('instagram', notReady)).toBe(true)
+    expect(resendPlanFor({ ...job, targets: [{ platform: 'instagram' }] }, [{ platform: 'instagram', status: 'failed', reason: notReady }], NOW)).toEqual(['instagram'])
+    // TikTok says the same words about a post that IS going out: re-sending it posts twice
+    const tiktok = 'TikTok is still processing this upload. It may take a while; do not repost it.'
+    expect(isResendableFailure('tiktok', tiktok)).toBe(false)
+    expect(isResendableFailure('tiktok', notReady)).toBe(false)
+    expect(resendPlanFor(job, [{ platform: 'tiktok', status: 'failed', reason: tiktok }], NOW)).toEqual([])
+    // and still once only: the re-send itself failing the same way comes back to a person
+    expect(resendPlanFor({ ...job, resend_of: 'job-0', targets: [{ platform: 'instagram' }] }, [{ platform: 'instagram', status: 'failed', reason: notReady }], NOW)).toEqual([])
   })
 
   it('once per network, and never for a re-send itself', () => {

@@ -33,6 +33,8 @@ not ignored, it is a post that never happens.
 | Instagram | **Trial Reel is a post TYPE** in the header menu ("Trial Reel — we decide" / "— Instagram decides"), not a More options row; `trial-reel-core.ts` holds the rule and the words | `trialGraduation` (+ `kind: 'reel'`) | `trialParams.graduationStrategy` (Reels only) |
 | Instagram | `audioName` — "Name the sound" | `audioName` | `audioName` (Reels only) |
 | Instagram | `igCover` — "Cover frame" (seconds) | `thumbOffset` | `thumbOffset` (ms; the editor's cover picture travels as `instagramThumbnail` and wins) |
+| Facebook | `fbCollaborators` — "Invite collaborator Pages" (Reels only) | `fbCollaborators` | `collaborators` on the Facebook entry: numeric Page ids, max 10 (`cleanPageIds`) |
+| LinkedIn | `liMentions` — "Mention people or companies" | `liMentions` | not a field: each link is written as `@[link]` on the end of LinkedIn's `customContent` (`withLinkedInMentions`); Zernio REFUSES the post if one cannot be found |
 | Instagram | `igTagPeople` — "Tag people" | `userTags` | `userTags` (username; centre point on pictures, none on Reels) |
 | Instagram | `igComments` — "Allow comments" (on by default) | `commentsEnabled` | `commentsEnabled: false` only when off |
 | Instagram | `igMute` — "Mute the sound" | `muteAudio` | `muteAudio` |

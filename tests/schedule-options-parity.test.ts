@@ -63,7 +63,9 @@ const EVERY_EXTRA: Required<Omit<ChannelExtras, 'slides'>> = {
   documentTitle: 'The deck',
   poll: { question: 'Which one next?', options: ['Webhooks', 'SDKs'], duration: 'THREE_DAYS' },
   reshareUrl: 'https://www.linkedin.com/posts/someone_a-post-id',
+  liMentions: ['https://www.linkedin.com/company/acme'],
   pageId: '456789',
+  fbCollaborators: ['123456789012345'],
   facebookDraft: true,
   carouselCards: [
     { link: 'https://example.invalid/one', name: 'The first', description: 'One' },

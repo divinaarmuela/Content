@@ -697,8 +697,18 @@ export type PostOptions = {
    * Cannot carry media of its own.
    */
   reshareUrl?: string
+  /**
+   * People and companies MENTIONED on LinkedIn — their profile or company links (the owner, 1 Dec 2026: "add this").
+   * Zernio turns `@[link]` in a LinkedIn caption into LinkedIn's own clickable name. The links are kept OUT of the
+   * shared caption and written onto the end of LinkedIn's caption only at send time (`withLinkedInMentions`), so the
+   * markup never reaches Instagram, the feed preview or the client's portal.
+   */
+  liMentions?: string[]
 
   /* ── Facebook ──────────────────────────────────────────────────────── */
+
+  /** Other Pages invited onto a Facebook REEL as collaborators — their numeric Page ids, up to ten. */
+  fbCollaborators?: string[]
 
   /** Which Page it goes to, when the account has more than one. */
   pageId?: string
@@ -962,6 +972,52 @@ export type UserTag = { username: string; x?: number; y?: number }
  *  caught by the shape. */
 export function isPageId(v: string | null | undefined): boolean {
   return /^\d{5,25}$/.test(String(v ?? '').trim())
+}
+
+/** Facebook lets a Reel invite up to ten other Pages (docs.zernio.com/platforms/facebook, read 1 Dec 2026). */
+export const FB_COLLABORATORS_MAX = 10
+/** LinkedIn mentions on one post — our own ceiling, so a pasted list cannot turn a caption into a wall of names. */
+export const LI_MENTIONS_MAX = 10
+
+/** The Page ids a Facebook Reel invites: digits only, no repeats, ten at most. A name is not an id and is dropped —
+ *  Zernio ignores a non-numeric value with a warning, so it would be a collaborator nobody was ever asked. */
+export function cleanPageIds(list: readonly unknown[] | null | undefined): string[] {
+  const out: string[] = []
+  for (const raw of Array.isArray(list) ? list : []) {
+    const id = String(raw ?? '').trim()
+    if (isPageId(id) && !out.includes(id)) out.push(id)
+  }
+  return out.slice(0, FB_COLLABORATORS_MAX)
+}
+
+/**
+ * A LinkedIn profile or company link, in the one spelling that is sent: `https://www.linkedin.com/in/<name>` or
+ * `…/company/<name>`. Null for anything else — a name, a post link, another site. Zernio REFUSES a post whose mention
+ * cannot be found (`linkedin_mentions_invalid`), so what is not plainly a profile or a company is never sent.
+ */
+export function asLinkedInMentionUrl(v: unknown): string | null {
+  const s = String(v ?? '').trim().replace(/^@\[?/, '').replace(/\]$/, '')
+  const m = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/(in|company)\/([^\s/?#]+)\/?(?:[?#].*)?$/i.exec(s)
+  if (!m) return null
+  return `https://www.linkedin.com/${m[1].toLowerCase()}/${m[2]}`
+}
+
+/** the mentions that will be sent: real profile or company links, no repeats, ten at most */
+export function cleanLinkedInMentions(list: readonly unknown[] | null | undefined): string[] {
+  const out: string[] = []
+  for (const raw of Array.isArray(list) ? list : []) {
+    const url = asLinkedInMentionUrl(raw)
+    if (url && !out.includes(url)) out.push(url)
+  }
+  return out.slice(0, LI_MENTIONS_MAX)
+}
+
+/** LinkedIn's caption with its mentions on the end, each as `@[link]` — the markup Zernio resolves to a name. */
+export function withLinkedInMentions(caption: string, mentions: readonly unknown[] | null | undefined): string {
+  const list = cleanLinkedInMentions(mentions)
+  if (list.length === 0) return caption
+  const words = String(caption ?? '').trimEnd()
+  return `${words}${words ? '\n\n' : ''}${list.map(u => `@[${u}]`).join(' ')}`
 }
 
 /** Is `v` a LinkedIn company page — `urn:li:organization:<digits>`?
@@ -1274,6 +1330,13 @@ export function toPlatformData(
 
   /* ── Facebook ── */
   if (o.pageId) put('pageId', String(o.pageId))
+  // A REEL'S COLLABORATORS (1 Dec 2026): other Pages, by numeric id, on a Reel only (Zernio itself leaves them off
+  // a draft). The field shares its name with Instagram's, which takes usernames, so it is written here by platform
+  // and not through the table.
+  if (platform === 'facebook' && o.kind === 'reel') {
+    const pages = cleanPageIds(o.fbCollaborators)
+    if (pages.length) out.collaborators = pages
+  }
   /**
    * FACEBOOK'S OWN BLOCK IS ONE OBJECT, NOT THREE.
    *
@@ -1514,7 +1577,10 @@ export function buildPostBody(input: {
         accountId: t.accountId,
         ...(data && Object.keys(data).length > 0 ? { platformSpecificData: data } : {}),
         ...(customMedia ? { customMedia } : {}),
-        ...(t.options?.caption?.trim() ? { customContent: t.options.caption } : {}),
+        // LinkedIn's mentions ride on the end of LinkedIn's OWN caption, never the shared one (liMentions)
+        ...(t.platform === 'linkedin' && cleanLinkedInMentions(t.options?.liMentions).length > 0
+          ? { customContent: withLinkedInMentions(t.options?.caption?.trim() ? t.options.caption : input.caption, t.options?.liMentions) }
+          : t.options?.caption?.trim() ? { customContent: t.options.caption } : {}),
       }
     }),
   }
@@ -1754,6 +1820,21 @@ export function isTransientPublishError(reason: string | null | undefined): bool
   return TRANSIENT_PUBLISH_ERROR.test(String(reason ?? ''))
 }
 
+/**
+ * INSTAGRAM HAD NOT FINISHED WITH THE VIDEO (Intersign's 4:45 pm reel, 1 Dec 2026). A 100 MB reel — under the
+ * 300 MB line, so sent as the master — came back one minute after its slot as "Instagram is still processing the
+ * media. Please retry in a moment." Nothing is wrong with the post and nothing went out, so it is re-sent like a
+ * timeout. INSTAGRAM ONLY: TikTok's "still processing this upload… do not repost it" is a post that IS going out
+ * (isStillProcessing), and re-sending that one posts it twice.
+ */
+export const INSTAGRAM_NOT_READY = /still processing the media|retry in a moment/i
+
+/** is this network's failure one the app re-sends by itself? */
+export function isResendableFailure(platform: string, reason: string | null | undefined): boolean {
+  if (isTransientPublishError(reason)) return true
+  return String(platform).toLowerCase() === 'instagram' && INSTAGRAM_NOT_READY.test(String(reason ?? ''))
+}
+
 /** the networks a settled job should be re-sent to: failed for a transient reason, targeted by the job, not
  *  already re-sent — and none at all when the job is itself a re-send */
 export function resendPlanFor(
@@ -1772,7 +1853,7 @@ export function resendPlanFor(
   const out: string[] = []
   for (const o of outcomes) {
     const p = String(o.platform ?? '').toLowerCase()
-    if (o.status !== 'failed' || !isTransientPublishError(o.reason) || !targeted.has(p) || done.has(p) || out.includes(p)) continue
+    if (o.status !== 'failed' || !isResendableFailure(p, o.reason) || !targeted.has(p) || done.has(p) || out.includes(p)) continue
     out.push(p)
   }
   return out

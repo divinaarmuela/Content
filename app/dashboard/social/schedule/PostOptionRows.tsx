@@ -9,7 +9,7 @@ import {
   type ChannelExtras, type ComposerState, type MoreOption, type OptionChoice, type SavedLocation,
 } from '@/app/lib/schedule-compose-core'
 import {
-  isOrganizationUrn, isPageId, networkName,
+  isOrganizationUrn, isPageId, networkName, asLinkedInMentionUrl, FB_COLLABORATORS_MAX, LI_MENTIONS_MAX,
   DEFAULT_POLL_DURATION, POLL_DURATION_LABELS, POLL_DURATIONS, POLL_OPTIONS_MAX,
   POLL_OPTIONS_MIN, POLL_QUESTION_MAX, POLL_OPTION_MAX,
   TIKTOK_CONSENT_LINE, type FacebookCarouselCard, type InstagramAudio, type PollDuration,
@@ -777,19 +777,45 @@ function ListRow({ option, value, open, onToggle, onChange }: {
   onToggle: () => void
   onChange: (list: string[]) => void
 }) {
-  const [raw, setRaw] = useState<string | null>(null)
-  const shown = raw ?? value.join(', ')
-  const max = option.control === 'collaborators' ? 3 : 50
+  /**
+   * THE BOX HOLDS ONLY THE NAME BEING TYPED (the owner, 1 Dec 2026: "currently we can only tag one but should be able
+   * to tag more"). It used to show the whole list back in the box after Enter, so the second name was typed onto the
+   * end of the first — "anna" then "ben" made one tag, "annaben". Now each finished name becomes a chip, the box
+   * empties, and the next name starts clean.
+   */
+  const [raw, setRaw] = useState('')
+  const max = option.field === 'fbCollaborators' ? FB_COLLABORATORS_MAX : option.field === 'liMentions' ? LI_MENTIONS_MAX
+    : option.control === 'collaborators' ? 3 : option.control === 'people' ? 20 : 50
+  /** what was typed that this list cannot take — said under the box, and left in it to be fixed */
+  const [refused, setRefused] = useState<string | null>(null)
+  // a username has no spaces, so a space finishes one too; a YouTube tag may be two words
+  const names = option.control !== 'tags'
+  const full = value.length >= max
 
-  const commit = (text: string) => {
-    const list: string[] = []
-    for (const part of text.split(',')) {
-      const word = part.trim().replace(/^@/, '')
-      if (word && !list.includes(word)) list.push(word)
+  const add = (text: string) => {
+    const list = [...value]
+    const bad: string[] = []
+    for (const part of text.split(names ? /[,\s]+/ : /,/)) {
+      let word = part.trim().replace(/^@/, '')
+      if (!word) continue
+      // A Facebook Reel takes Page ID numbers and LinkedIn takes profile or company links: anything else would be
+      // dropped at send time, so it is refused here, in words, while the person is still looking at it
+      if (option.field === 'fbCollaborators' && !isPageId(word)) { bad.push(word); continue }
+      if (option.field === 'liMentions') { const url = asLinkedInMentionUrl(word); if (!url) { bad.push(word); continue } word = url }
+      if (!list.includes(word)) list.push(word)
     }
     const capped = list.slice(0, max)
-    setRaw(null)
-    onChange(capped)
+    if (bad.length > 0) {
+      setRefused(option.field === 'fbCollaborators'
+        ? `“${bad[0]}” is not a Page ID. It is a number, found on their Page under About → Page transparency.`
+        : `“${bad[0]}” is not a LinkedIn profile or company link. It looks like linkedin.com/in/name or linkedin.com/company/name.`)
+      setRaw(bad.join(' '))
+      if (capped.length !== value.length) onChange(capped)
+      return
+    }
+    setRefused(null)
+    setRaw('')
+    if (capped.length !== value.length) onChange(capped)
   }
 
   return (
@@ -830,22 +856,29 @@ function ListRow({ option, value, open, onToggle, onChange }: {
             </div>
           )}
           <input
-            value={shown}
+            value={raw}
+            disabled={full}
+            data-list-input={option.key}
+            aria-label={option.label}
             onChange={e => {
-              // a comma is what finishes a word, so it commits rather than
-              // waiting for the box to be left
-              if (e.target.value.endsWith(',')) { commit(e.target.value); return }
-              setRaw(e.target.value)
+              const v = e.target.value
+              // a comma (or, for a username, a space) finishes a name; several pasted at once all go in
+              if (names ? /[,\s]/.test(v) && (/[,\s]$/.test(v) || v.trim().split(/[,\s]+/).length > 1) : v.includes(',')) { add(v); return }
+              setRaw(v)
             }}
             onKeyDown={e => {
+              // Backspace in an empty box takes the last one off, as every tag box does
+              if (e.key === 'Backspace' && raw === '' && value.length > 0) { onChange(value.slice(0, -1)); return }
               if (e.key !== 'Enter') return
               e.preventDefault()
-              commit(shown)
+              add(raw)
             }}
-            onBlur={() => commit(shown)}
-            placeholder={option.placeholder}
-            className="min-h-11 w-full rounded-full border border-border bg-surface px-3 text-[13px]"
+            onBlur={() => { if (raw.trim()) add(raw) }}
+            placeholder={full ? `That is the most allowed (${max})` : value.length > 0 ? 'Add another, then press Enter' : option.placeholder}
+            className="min-h-11 w-full rounded-full border border-border bg-surface px-3 text-[13px] disabled:opacity-60"
           />
+          {refused && <p className="text-[12px] font-medium text-accent-red" role="alert" data-list-refused={option.key}>{refused}</p>}
+          {value.length > 0 && <p className="text-[12px] text-muted-foreground" data-list-count={option.key}>{value.length} of {max} added</p>}
           {option.help && <p className="text-[12px] text-muted-foreground">{option.help}</p>}
         </>
       )}

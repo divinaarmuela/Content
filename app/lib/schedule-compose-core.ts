@@ -23,7 +23,7 @@
 
 import {
   asOrganizationUrn, cleanPollOptions, cleanVolume, COMMERCIAL_CONTENT_LABELS,
-  DEFAULT_YOUTUBE_CATEGORY, isPageId, isOrganizationUrn, kindTakesLocation,
+  DEFAULT_YOUTUBE_CATEGORY, isPageId, isOrganizationUrn, kindTakesLocation, cleanPageIds, cleanLinkedInMentions,
   networkName, PLATFORM_RULES, POLL_DURATIONS, POLL_OPTIONS_MAX, POLL_QUESTION_MAX,
   POLL_OPTION_MAX, CARD_TEXT_MAX, CAROUSEL_CARDS_MAX,
   TIKTOK_CONSENT_LINE, TIKTOK_CONSENT_TICK,
@@ -95,8 +95,12 @@ export type ChannelExtras = {
   poll?: LinkedInPoll
   /** somebody else's LinkedIn post, with our caption on top of it */
   reshareUrl?: string
+  /** profile or company links mentioned at the end of LinkedIn's caption */
+  liMentions?: string[]
   /* Facebook */
   pageId?: string
+  /** other Pages invited onto a Facebook Reel — numeric Page ids */
+  fbCollaborators?: string[]
   facebookDraft?: boolean
   /** a link under each picture — Facebook's clickable carousel */
   carouselCards?: FacebookCarouselCard[]
@@ -143,8 +147,8 @@ const EXTRA_KEY_MAP: Record<keyof ChannelExtras, true> = {
   title: true, visibility: true, madeForKids: true, tags: true,
   categoryId: true, playlistId: true, containsSyntheticMedia: true, thumbnailUrl: true,
   organizationUrn: true, disableLinkPreview: true, documentTitle: true,
-  poll: true, reshareUrl: true,
-  pageId: true, facebookDraft: true,
+  poll: true, reshareUrl: true, liMentions: true,
+  pageId: true, facebookDraft: true, fbCollaborators: true,
   carouselCards: true, carouselLink: true, textFormatPresetId: true,
   privacyLevel: true, allowComment: true, allowDuet: true, allowStitch: true,
   commercialContentType: true, videoMadeWithAi: true, tiktokDraft: true,
@@ -290,8 +294,8 @@ const EXTRA_SHAPE: Record<
   categoryId: 'text', playlistId: 'text', containsSyntheticMedia: 'flag',
   thumbnailUrl: 'text',
   organizationUrn: 'text', disableLinkPreview: 'flag', documentTitle: 'text',
-  poll: 'poll', reshareUrl: 'text',
-  pageId: 'text', facebookDraft: 'flag',
+  poll: 'poll', reshareUrl: 'text', liMentions: 'list',
+  pageId: 'text', facebookDraft: 'flag', fbCollaborators: 'list',
   carouselCards: 'cards', carouselLink: 'text', textFormatPresetId: 'text',
   privacyLevel: 'text', allowComment: 'flag', allowDuet: 'flag', allowStitch: 'flag',
   commercialContentType: 'text', videoMadeWithAi: 'flag', tiktokDraft: 'flag',
@@ -444,6 +448,9 @@ export function readChannelExtras(raw: unknown): ChannelExtras {
         // length, which the checks report on
         const capped = key === 'collaborators' ? list.slice(0, 3)
           : key === 'brandedContentSponsors' ? list.slice(0, 2)
+          // only what will really be sent is kept: Page ids for a Facebook Reel, profile or company links for LinkedIn
+          : key === 'fbCollaborators' ? cleanPageIds(list)
+          : key === 'liMentions' ? cleanLinkedInMentions(list)
           : list.slice(0, 50)
         if (capped.length > 0) out[key] = capped
         break
@@ -620,8 +627,8 @@ export type MoreOptionKey =
   | 'geo'
   | 'ytTitle' | 'ytVisibility' | 'ytCategory' | 'ytPlaylist' | 'ytTags'
   | 'ytKids' | 'ytSynthetic' | 'ytThumbnail'
-  | 'liOrganization' | 'liLinkPreview' | 'liDocumentTitle' | 'liPoll' | 'liRepost'
-  | 'fbPage' | 'fbTitle' | 'fbDraft' | 'fbCards' | 'fbCardsLink' | 'fbTextBackground'
+  | 'liOrganization' | 'liLinkPreview' | 'liDocumentTitle' | 'liPoll' | 'liRepost' | 'liMentions'
+  | 'fbPage' | 'fbTitle' | 'fbDraft' | 'fbCards' | 'fbCardsLink' | 'fbTextBackground' | 'fbCollaborators'
   | 'ttPrivacy' | 'ttComments' | 'ttDuet' | 'ttStitch' | 'ttCommercial'
   | 'ttAi' | 'ttDraft' | 'ttMusic' | 'ttCover' | 'ttDescription' | 'ttConsent'
 
@@ -707,7 +714,7 @@ const OPTION_SPECS: OptionSpec[] = [
     label: 'Invite collaborator', on: ['instagram'],
     // a Story has no collaborators: Instagram answers the field with a 400
     kinds: ['feed', 'reel', 'carousel'],
-    placeholder: 'Up to three usernames, separated by commas',
+    placeholder: 'Type a username, then press Enter — up to three',
   },
   {
     key: 'shareToFeed', field: 'shareToFeed', control: 'toggle',
@@ -742,8 +749,8 @@ const OPTION_SPECS: OptionSpec[] = [
   {
     key: 'igTagPeople', field: 'userTags', control: 'people', label: 'Tag people',
     on: ['instagram'], kinds: ['feed', 'reel', 'carousel'],
-    placeholder: 'Instagram usernames, separated by commas',
-    help: 'On a picture the tag sits in the middle; on a Reel it is a name under the post.',
+    placeholder: 'Type an Instagram username, then press Enter',
+    help: 'Add up to 20 people, one at a time. On a picture the tag sits in the middle; on a Reel it is a name under the post.',
   },
   {
     key: 'igComments', field: 'commentsEnabled', control: 'toggle',
@@ -839,6 +846,13 @@ const OPTION_SPECS: OptionSpec[] = [
     label: 'Post as a company page', on: ['linkedin'], source: 'organizations',
   },
   {
+    key: 'liMentions', field: 'liMentions', control: 'collaborators',
+    label: 'Mention people or companies', on: ['linkedin'],
+    placeholder: 'Paste a LinkedIn profile or company link, then press Enter',
+    help: 'Each one is added at the end of the LinkedIn caption as a clickable name. Paste the link to their '
+      + 'LinkedIn profile or company page. LinkedIn will not post if it cannot find one of them, so check each link opens.',
+  },
+  {
     key: 'liLinkPreview', field: 'disableLinkPreview', control: 'toggle',
     label: 'Hide the link preview', on: ['linkedin'],
   },
@@ -869,6 +883,13 @@ const OPTION_SPECS: OptionSpec[] = [
   {
     key: 'fbTitle', field: 'title', control: 'text', label: 'Reel title',
     on: ['facebook'], kinds: ['reel'],
+  },
+  {
+    key: 'fbCollaborators', field: 'fbCollaborators', control: 'collaborators',
+    label: 'Invite collaborator Pages', on: ['facebook'], kinds: ['reel'],
+    placeholder: 'Type the other Page’s ID number, then press Enter — up to ten',
+    help: 'Reels only. Facebook needs the other Page’s ID number, not its name: open their Page → About → '
+      + 'Page transparency → Page ID. They get an invitation to accept.',
   },
   {
     key: 'fbDraft', field: 'facebookDraft', control: 'toggle',
