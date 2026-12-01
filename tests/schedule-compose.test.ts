@@ -184,7 +184,7 @@ describe('More options never offers what the provider cannot do', () => {
     // document name — and none of Instagram's
     expect(moreOptionsFor(['linkedin']).map(o => o.key))
       .toEqual([
-        'firstComment', 'geo', 'liOrganization', 'liLinkPreview', 'liDocumentTitle',
+        'firstComment', 'geo', 'liOrganization', 'liMentions', 'liLinkPreview', 'liDocumentTitle',
         // a poll and a repost: posts made of words, offered while nothing is
         // attached and gone the moment something is
         'liPoll', 'liRepost',
