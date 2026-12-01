@@ -21,7 +21,7 @@ import type { Slide } from './version-files-core'
 import { CANCELLED_REASON, TAKEN_OFF_REASON, readPostAutomation, type PostAutomation } from './comment-automation-core'
 import { META_PROVIDER } from './meta-route-core'
 import { META_FB_PROVIDER } from './meta-fb-core'
-import { insideLastSlot, nextFreeSlot, onePortal } from './one-portal-core'
+import { ifNoAnswerOf, insideLastSlot, nextFreeSlot, onePortal, type ClientReview } from './one-portal-core'
 
 /**
  * THE ONE WRITER OF A POST'S STAGE (the posting rebuild, 29 Sep 2026 — SPEC §3.1, §5).
@@ -341,6 +341,8 @@ type FreezeFor = FrozenFor
  */
 export async function freezeVersion(
   post: PostState, frozenFor: FreezeFor, frozenBy: string | null, time: string | null | undefined, at: string,
+  /** one answer per platform: the channels that leave this post — the copy is the same version without them */
+  drop: readonly string[] = [],
 ): Promise<{ ok: true; n: number } | { ok: false; skipped: boolean }> {
   const n = post.draft_version
   const when = time === undefined ? post.scheduled_for : time
@@ -350,7 +352,13 @@ export async function freezeVersion(
   const base = frozenFor === 'retime' && post.sent_version != null
     ? copyOfVersion(await loadFrozenVersion(post.id, post.sent_version))
     : null
-  const copy: FrozenCopy = base ? { ...base, n: null, scheduled_for: when } : copyOfPost(post, when)
+  const whole: FrozenCopy = base ? { ...base, n: null, scheduled_for: when } : copyOfPost(post, when)
+  const gone = new Set(drop)
+  const copy: FrozenCopy = gone.size === 0 ? whole : {
+    ...whole,
+    channels: whole.channels.filter(id => !gone.has(id)),
+    per_channel: Object.fromEntries(Object.entries(whole.per_channel).filter(([id]) => !gone.has(id))),
+  }
   const next: PostVersion = {
     id: postVersionId(post.id, n),
     post_id: post.id,
@@ -454,6 +462,8 @@ const CLIENT_SENDS: readonly PostAction[] = ['pass_send_client', 'send_to_client
 
 /** Moves that take a booked post off the provider — refused once any network went out (audit V11, S5). */
 const TAKES_OFF: readonly PostAction[] = ['unbook', 'edit_booked', 'cancel', 'client_not_approved', 'hold_for_client']
+/** one answer per platform: an answer for some platforms must never land on a post that has already gone out */
+const PER_PLATFORM: readonly PostAction[] = ['client_ok_some', 'client_no_some', 'hold_split']
 
 /**
  * How long a claimed client send holds the post (review fix, 29 Sep 2026). The email goes while the
@@ -598,7 +608,7 @@ async function attemptMove(
   const ctx: TransitionContext = contextOf(loaded, now, 'email')
   // a booked post live somewhere, by its jobs, even before the recorder has written it (audit V11, S5) — and
   // before the client's answer on a booked post, which must never land on one already gone (one portal L4)
-  if (TAKES_OFF.includes(action) || action === 'client_ok') ctx.liveOnJobs = await liveOnBooking(post)
+  if (TAKES_OFF.includes(action) || action === 'client_ok' || PER_PLATFORM.includes(action)) ctx.liveOnJobs = await liveOnBooking(post)
   const bump = await bumpSlotFor(post, action, loaded, now)
   if (bump !== undefined) ctx.bumpTo = bump
 
@@ -672,7 +682,7 @@ async function runFreezes(
     if (effect.when !== 'before' || effect.kind !== 'freeze') continue
     // Schedule it names its time on the effect: the frozen copy carries the time it is booked at
     const time = effect.time ?? (effect.frozen_for === 'retime' ? (input.scheduled_for ?? post.scheduled_for) : post.scheduled_for)
-    const f = await freezeVersion(post, effect.frozen_for, actor.id, time, at)
+    const f = await freezeVersion(post, effect.frozen_for, actor.id, time, at, effect.drop_channels ?? [])
     if (!f.ok) return f.skipped ? 'again' : { ok: false }
     frozenN = f.n
   }
@@ -840,6 +850,14 @@ async function afterLanded(
       bookingProblem = booked.problem
     } else if (effect.when === 'after' && effect.kind === 'create_post') {
       const made = await createFollowUp(landed, effect, actor, loaded, at)
+      if (made) { createdIds.push(made); createdId = createdId ?? made }
+    } else if (effect.when === 'after' && effect.kind === 'split_off') {
+      // the platforms that left this post, as a post of their own — made before the re-booking below, so a booking
+      // that fails cannot leave them nowhere
+      const made = await createSplit(landed, effect, done.event, actor, at).catch(e => {
+        console.error('[per platform] the split post was not made', landed.id, effect.channels, e instanceof Error ? e.message : e)
+        return null
+      })
       if (made) { createdIds.push(made); createdId = createdId ?? made }
     }
   }
@@ -1141,6 +1159,102 @@ async function createFollowUp(
   return id
 }
 
+/** The split post's id: one per move of the post it left, so a retried move can never make it twice (trap 11). */
+export const splitPostId = (sourceId: string, rev: number) => `${sourceId}_s${rev}`
+
+/**
+ * SOME PLATFORMS OF A POST, AS A POST OF THEIR OWN (one answer per platform, the owner, 1 Dec 2026).
+ *
+ *   not_approved — the client said no to these platforms: a DRAFT, off the schedule, with their note at the top
+ *                  and assigned to whoever held the post, exactly as a whole post the client refuses lands.
+ *   held         — a "wait" post's platforms the client has not answered: READY TO POST, still waiting on them
+ *                  ("Taken off — client has not approved"); their yes books it for the next free slot.
+ *
+ * Version 1 is the version the client was looking at, limited to these channels, so the portal can still draw it
+ * and the team sees what was refused. The same card, maker and time as the post it left. Claimed against "nothing
+ * there yet", then the people are told — about THIS post, the one they have to act on.
+ */
+async function createSplit(
+  source: PostState,
+  effect: { channels: string[]; as: 'not_approved' | 'held'; from_version: number; note: string | null; by: string },
+  sourceEvent: PostEventRow,
+  actor: EngineActor,
+  at: string,
+): Promise<string | null> {
+  const frozen = copyOfVersion(await loadFrozenVersion(source.id, effect.from_version))
+  if (!frozen) return null
+  const channels = frozen.channels.filter(id => effect.channels.includes(id))
+  if (channels.length === 0) return null
+  const perChannel = Object.fromEntries(Object.entries(frozen.per_channel).filter(([id]) => channels.includes(id)))
+  const id = splitPostId(source.id, sourceEvent.rev)
+  const holder = source.assigned_to ?? source.created_by
+  const timezone = frozen.timezone ?? source.timezone ?? 'Australia/Melbourne'
+  const when = frozen.scheduled_for ?? source.scheduled_for
+  const v1: PostVersion = {
+    id: postVersionId(id, 1), post_id: id, client_id: source.client_id, n: 1,
+    slides: frozen.slides, per_channel: perChannel, channels, caption: frozen.caption,
+    scheduled_for: when, timezone, frozen_for: 'retime', frozen_by: actor.id,
+    frozen_at: at, from_migration: false, automation: frozen.automation ?? null,
+  }
+  const no: ClientReview | null = effect.as === 'not_approved'
+    ? { version: 1, verdict: 'not_approved', note: effect.note, by: effect.by, at }
+    : null
+  const row: Record<string, unknown> = {
+    id,
+    client_id: source.client_id,
+    item_id: source.source_item_id ?? '',
+    source_item_id: source.source_item_id,
+    split_from: source.id,
+    slides: frozen.slides,
+    caption: frozen.caption,
+    channels,
+    per_channel: perChannel,
+    scheduled_for: when,
+    timezone,
+    ...(frozen.automation ? { automation: frozen.automation } : {}),
+    created_by: source.created_by,
+    created_at: at,
+    updated_at: at,
+    rev: 0,
+    stage_at: at,
+    sent_version: 1,
+    draft_version: 2,
+    ...(holder ? { assigned_to: holder } : {}),
+    ...(no ? {
+      stage: 'draft',
+      if_no_answer: ifNoAnswerOf(source),
+      client_review: no,
+      client_reviews: [no],
+      changes_asked: { version: 1, by: null, who: 'client', to: holder, note: effect.note ?? '', at },
+    } : {
+      stage: 'ready',
+      if_no_answer: 'wait',
+      ...(source.approval ? { approval: { ...source.approval, version: 1 } } : {}),
+      ...(source.qc_pass ? { qc_pass: { ...source.qc_pass, version: 1 } } : {}),
+    }),
+  }
+  await versionsT().claim(v1.id, cur => (cur ? null : v1))
+  const made = await posts().claim(id, cur => (cur ? null : row as unknown as SocialPost))
+  if (!made.claimed) return id
+  const action: PostAction = no ? 'client_not_approved' : 'hold_for_client'
+  const event: PostEventRow = {
+    id: `${id}_r0`, post_id: id, client_id: source.client_id, rev: 0,
+    from: sourceEvent.from, to: no ? 'draft' : 'ready', action,
+    actor_id: actor.id, hat: sourceEvent.hat, on_behalf_of_client: false, version: 1,
+    note: no ? effect.note : `Split from post ${source.id}: these platforms were not approved in time`, at,
+  }
+  await writeEvent(event)
+  const state = readPostState(made.row as unknown as Record<string, unknown>)
+  if (state) {
+    // told as the whole-post move tells them: the maker, the holder, the client's account managers
+    if (state.created_by) await sendNotice('person', action, state.created_by, state, actor, event)
+    if (holder && holder !== state.created_by) await sendNotice('person', action, holder, state, actor, event)
+    await sendNotice('account_managers', action, null, state, actor, event)
+    deps.announce(state, action)
+  }
+  return id
+}
+
 /** A never-sent draft goes for good (T23, audit S1): its row, its notes, and the item's open-post lock. */
 async function deleteDraftRow(post: PostState): Promise<void> {
   try {
@@ -1244,10 +1358,12 @@ export async function clientActOnPost(
   clientId: string,
   postId: string,
   request: {
-    action: 'client_approve' | 'client_ask_change' | 'client_ok' | 'client_not_approved' | 'client_ok_book'
+    action: 'client_approve' | 'client_ask_change' | 'client_ok' | 'client_not_approved' | 'client_ok_book' | 'client_ok_some' | 'client_no_some'
     version: number; note?: string | null
     /** the one portal: the name the client typed, kept with the answer (L2) */
     answered_by?: string | null
+    /** one answer per platform: the channels the answer is for */
+    channels?: readonly string[] | null
   },
 ): Promise<PostActResult> {
   const { row, post } = await loadPostState(postId)
@@ -1256,6 +1372,7 @@ export async function clientActOnPost(
   return performPostTransition(postId, request.action, { id: null, hats: ['client'], name: 'the client' }, {
     version: request.version, note: request.note ?? null,
     ...(request.answered_by ? { answered_by: request.answered_by } : {}),
+    ...(request.channels?.length ? { channels: request.channels } : {}),
   })
 }
 

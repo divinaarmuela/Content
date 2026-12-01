@@ -139,6 +139,31 @@ What shows on the Scheduling tab: booked — until posted, taken off or cancelle
 (about 25, Zernio's depth, as the Schedule page's Preview); not approved — under "Not approved" with the note
 until re-sent or cancelled; cancelled — never.
 
+## 6b. One answer per platform (the owner, 1 Dec 2026) — CHANGES L5
+
+L5 said "one answer for the post; Not approved takes every network off". The owner, 1 Dec 2026: "a card will contain
+multiple social platforms … now we have to make sure they approve per platform … approve all three and leave comment
+on the whole 3 post, or approve 2 and not approve 1". Rules: `app/lib/one-portal-core.ts` ("one answer per platform").
+
+- A post is still ONE post and ONE booking (one publish job, one Zernio post, for all its platforms).
+- **Approve** on the portal is every platform, in one press, with an optional note. **Ask for a change** asks what, then
+  where: Everywhere (the whole post's no, as before) or only some platforms.
+- A change asked for some platforms takes only those off: they become a post of their own, in Draft, with the client's
+  note (`split_from`, id `<post>_s<rev>`); the rest are frozen again without them and booked again (`client_no_some`).
+  The rest may be approved in the same press.
+- An approval of some platforms is kept by channel (`client_review_by`, `client_ok_some`); every platform approved is
+  the post approved (`client_review`), exactly as before.
+- "Wait for the client", approved on some platforms only: ONE yellow card ("Waiting for client · 2 of 3 approved")
+  until 30 minutes before its time, then the approved platforms go out and the unanswered ones come off as a post of
+  their own that keeps waiting (`hold_split`, run by the same sweep). Inside the last 15 minutes the ordinary hold
+  takes the whole post off.
+- A split-off Draft follows every draft's rule: Send for quality check, or Schedule it.
+- A post the client refused, changed and booked again says "Updated after your note" on their portal.
+
+Not built: a manager recording a per-platform answer for the client; a plain comment tagged to one platform.
+Not proven live at release: a real Zernio re-booking after a split (proved with the provider faked, and with a real
+queued job on the test client that was cancelled before it reached Zernio).
+
 ## 7. Who does what (every role, with the switch on)
 
 | Role | Their part | What is new for them |

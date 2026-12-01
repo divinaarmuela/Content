@@ -124,11 +124,16 @@ export function earlierNo(post: { client_review?: unknown; sent_version?: unknow
  * screen cannot disagree. A no names its version; a newer version sent after a no says what is waited for AND what
  * they said no to.
  */
-export function clientStandingWords(post: { client_review?: unknown; review_asked?: unknown; sent_version?: unknown; if_no_answer?: unknown }): string {
+export function clientStandingWords(post: { client_review?: unknown; review_asked?: unknown; sent_version?: unknown; if_no_answer?: unknown; channels?: readonly string[]; client_review_by?: unknown }): string {
   const r = readClientReview(post.client_review)
   const state = reviewState(post)
   if (state === 'not_approved' && r) return `Client didn’t approve version ${r.version}`
   if (state !== 'not_reviewed') return REVIEW_WORDS[state]
+  // one answer per platform (1 Dec 2026): approved on some, the others still to answer
+  if (Array.isArray(post.channels)) {
+    const ok = approvedChannels({ channels: post.channels, client_review: post.client_review, client_review_by: post.client_review_by }).length
+    if (ok > 0 && ok < post.channels.length) return `Client approved ${ok} of ${post.channels.length} platforms`
+  }
   const choice = ifNoAnswerOf(post)
   const before = earlierNo(post)
   if (before == null) return choice === 'wait' ? 'Waiting for client' : choice === 'none' ? 'Client not asked' : REVIEW_WORDS.not_reviewed
@@ -204,6 +209,100 @@ export function clientAnswerProblem(
   if (post.sent_version == null || input.version !== post.sent_version) return ANSWER_STALE
   if (input.verdict === 'not_approved' && !String(input.note ?? '').trim()) return ANSWER_NOTE_NEEDED
   return null
+}
+
+/* ── one answer per platform ────────────────────────────────────────────── */
+
+/**
+ * ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026: "a card will contain multiple social platforms … currently it
+ * approves all three when we click approve, now we have to make sure they approve per platform … approve 2 and not
+ * approve 1"). A post going to Instagram, Facebook and LinkedIn is still ONE post and one booking, so:
+ *
+ *   - an APPROVAL of some platforms is kept on the post, by channel (`client_review_by`). Once every platform is
+ *     approved the post is approved as a whole (`client_review`), exactly as one press of Approve does today.
+ *   - a NO on some platforms takes only those off: they become a post of their own, in Draft, with the client's
+ *     note. The rest stay booked. A no is therefore never kept by channel — it is always the whole of some post.
+ *   - a "Wait for the client" post with some platforms approved and some unanswered stays one card until 30 minutes
+ *     before its time (`partialHoldDue`): the approved platforms go out, the unanswered ones come off as a post of
+ *     their own that keeps waiting.
+ */
+export type ChannelReviews = Record<string, ClientReview>
+
+export function readChannelReviews(v: unknown): ChannelReviews {
+  const out: ChannelReviews = {}
+  if (!isObj(v)) return out
+  for (const [id, raw] of Object.entries(v)) {
+    const r = readClientReview(raw)
+    if (r && r.verdict === 'approved') out[id] = r
+  }
+  return out
+}
+
+type PlatformPost = { channels: readonly string[]; client_review?: unknown; client_review_by?: unknown }
+
+/** The channels of this post the client has approved: all of them once the post is approved as a whole; otherwise
+ *  the ones approved by name — unless the client has since said no to the whole post (a later no ends them). */
+export function approvedChannels(post: PlatformPost): string[] {
+  const whole = readClientReview(post.client_review)
+  if (whole?.verdict === 'approved') return [...post.channels]
+  const by = readChannelReviews(post.client_review_by)
+  return post.channels.filter(id => !!by[id] && !(whole?.verdict === 'not_approved' && whole.at >= by[id].at))
+}
+
+/** The channels still without the client's yes. */
+export function unapprovedChannels(post: PlatformPost): string[] {
+  const ok = new Set(approvedChannels(post))
+  return post.channels.filter(id => !ok.has(id))
+}
+
+/** Approved on some platforms and not (yet) on others. */
+export function partlyApproved(post: PlatformPost): boolean {
+  const ok = approvedChannels(post).length
+  return ok > 0 && ok < post.channels.length
+}
+
+export const ANSWER_PLATFORMS = 'Choose which platforms your answer is for.'
+export const ANSWER_ALL_PLATFORMS = 'That is every platform of this post — use the answer for the whole post.'
+
+/** The channels an answer names, cleaned: only this post's, each once. */
+export function answerChannels(post: { channels: readonly string[] }, channels: readonly string[] | null | undefined): string[] {
+  const mine = new Set(post.channels)
+  return [...new Set((channels ?? []).filter(id => typeof id === 'string' && mine.has(id)))]
+}
+
+/**
+ * May the client answer for SOME of this post's platforms now? null = yes. The same door as an answer for the
+ * whole post (`clientAnswerProblem`), plus: the platforms are this post's, and they are not all of them — an
+ * answer for every platform is the whole post's answer, which has its own move.
+ */
+export function channelAnswerProblem(
+  post: { stage: string; sent_version: number | null; channels: readonly string[]; if_no_answer?: unknown; client_review?: unknown },
+  input: { version: number; verdict: ClientVerdict; note?: string | null; channels: readonly string[] | null | undefined },
+  liveOn: readonly string[],
+): string | null {
+  const base = clientAnswerProblem(post, input, liveOn)
+  if (base) return base
+  const named = answerChannels(post, input.channels)
+  if (named.length === 0) return ANSWER_PLATFORMS
+  if (named.length >= post.channels.length) return ANSWER_ALL_PLATFORMS
+  return null
+}
+
+/** How long before its time a partly approved "wait" post is settled: long enough to book the approved platforms
+ *  again at the SAME time (the sweep runs every 10 minutes; a booking needs 15 minutes' notice). */
+export const PARTIAL_HOLD_LEAD_MS = 30 * 60 * 1000
+
+/** A "wait" post approved on some platforms only, 30 minutes from its time: the approved ones go, the rest come off. */
+export function partialHoldDue(
+  post: { stage: string; scheduled_for: string | null; channels: readonly string[]; if_no_answer?: unknown; client_review?: unknown; client_review_by?: unknown; client_id?: unknown },
+  nowMs: number,
+): boolean {
+  if (post.stage !== 'booked' || ifNoAnswerOf(post) !== 'wait') return false
+  if (isAgencyClient(post.client_id)) return false
+  if (!partlyApproved(post)) return false
+  const t = Date.parse(String(post.scheduled_for ?? ''))
+  // …and still far enough out to book again: inside the last 15 minutes the ordinary hold takes the whole post off
+  return Number.isFinite(t) && t - nowMs <= PARTIAL_HOLD_LEAD_MS && t - nowMs > MIN_LEAD_MS
 }
 
 /* ── the sweep: reminders and holds ─────────────────────────────────────── */

@@ -26,7 +26,7 @@ export function inboxAddress(env: string | null | undefined): string | null {
 }
 
 /** the post moves that are the client's own word (post-stage-core, one portal R3, R4, R8) */
-export const CLIENT_ANSWER_ACTIONS: readonly string[] = ['client_ok', 'client_ok_book', 'client_not_approved']
+export const CLIENT_ANSWER_ACTIONS: readonly string[] = ['client_ok', 'client_ok_book', 'client_not_approved', 'client_ok_some']
 
 type Person = { id: string; email?: string | null; role?: string | null; active_status?: boolean | null }
 

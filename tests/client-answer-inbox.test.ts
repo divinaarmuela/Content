@@ -66,7 +66,8 @@ describe('a client’s word on a post', () => {
     const no = post({ stage: 'draft', booking: null, client_review: { version: 2, verdict: 'not_approved', note: 'Change the cover', by: 'Paula', at: '2026-11-27T05:00:00.000Z' } })
     const r = plan('client_not_approved', no, [KARLY, CONTACT])
     expect(r.ok && r.emails.map(e => e.person.id)).toEqual(['karly', 'contact'])
-    expect(CLIENT_ANSWER_ACTIONS).toEqual(['client_ok', 'client_ok_book', 'client_not_approved'])
+    // …and an approval of some platforms only (one answer per platform, 1 Dec 2026)
+    expect(CLIENT_ANSWER_ACTIONS).toEqual(['client_ok', 'client_ok_book', 'client_not_approved', 'client_ok_some'])
   })
 
   it('it is not told twice when it is already on the client, and not at all when switched off or missing', () => {

@@ -63,7 +63,7 @@ const actorFor = (hat: PostHat): PostActor => ({ id: hat === 'creator' ? 'u-make
 
 /** The one portal's context (docs/ONE_PORTAL_SPEC.md): the switch on, and a free slot to bump to. */
 const PORTAL_CTX: TransitionContext = { ...CTX, client: { portal_one: true }, bumpTo: at(1) }
-const ONE_PORTAL_ROWS: readonly PostAction[] = ['client_ok', 'client_not_approved', 'client_ok_book', 'hold_for_client', 'set_if_no_answer']
+const ONE_PORTAL_ROWS: readonly PostAction[] = ['client_ok', 'client_not_approved', 'client_ok_book', 'hold_for_client', 'set_if_no_answer', 'client_ok_some', 'client_no_some', 'hold_split']
 
 /** The post and input that make `action` legal from `stage`. */
 function goodCase(action: PostAction, stage: PostStage): { p: PostState; input: TransitionInput; ctx: TransitionContext } {
@@ -79,6 +79,15 @@ function goodCase(action: PostAction, stage: PostStage): { p: PostState; input: 
       input.agreed_via = 'call'; p = post('ready', { if_no_answer: 'wait' }); break
     case 'hold_for_client':
       p = post('booked', { if_no_answer: 'wait', scheduled_for: at(0.1) }); break
+    // one answer per platform (1 Dec 2026): some of the post's two channels
+    case 'client_ok_some':
+      input.channels = ['acc-ig']; break
+    case 'client_no_some':
+      input.channels = ['acc-li']; input.note = 'Not for LinkedIn'
+      if (stage === 'ready') p = post('ready', { if_no_answer: 'wait' })
+      break
+    case 'hold_split':
+      p = post('booked', { if_no_answer: 'wait', scheduled_for: at(0.4), client_review_by: { 'acc-ig': { version: 1, verdict: 'approved', note: null, by: 'Jordan', at: at(-1) } } }); break
     case 'set_if_no_answer':
       input.if_no_answer = 'wait'; break
     case 'pass_send_client': case 'send_to_client':

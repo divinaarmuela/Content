@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { PostPreviewFrame } from '../social/PostPreview'
 import OwnCaptions from './OwnCaptions'
+import PlatformIcon from '../../dashboard/social/PlatformIcon'
 import type { NetworkProfile, PostedTile, ScheduledTile, SchedulingNetwork } from '../../lib/one-portal-schedule'
 import { portalStateWords } from '../../lib/one-portal-core'
 import { pictureLabel, pictureWord } from '../../lib/picture-comment-core'
@@ -26,9 +27,20 @@ const STATE_TONE: Record<ScheduledTile['state'], string> = {
   not_approved: 'bg-red-500',
 }
 
+/**
+ * WHERE THE CLIENT'S WORD STANDS ON ONE NETWORK'S PROFILE (the owner, 1 Dec 2026: "approve per platform"). A post
+ * approved on Instagram and not yet on TikTok is approved on the Instagram profile and still to review on TikTok's.
+ */
+function stateOn(t: Pick<ScheduledTile, 'state' | 'platforms'>, network: string | null): ScheduledTile['state'] {
+  if (t.state === 'approved' || t.state === 'not_approved') return t.state
+  return network && t.platforms.some(p => p.platform === network && p.approved) ? 'approved' : t.state
+}
+
 /** a post that needs no approval is scheduled, not waiting: a quiet dot, never the amber "look at this" one */
-const toneOf = (t: Pick<ScheduledTile, 'state' | 'no_approval'>) =>
-  t.no_approval && (t.state === 'not_reviewed' || t.state === 'asked_again') ? 'bg-foreground/30' : STATE_TONE[t.state]
+const toneOf = (t: Pick<ScheduledTile, 'state' | 'no_approval' | 'platforms'>, network: string | null = null) => {
+  const state = stateOn(t, network)
+  return t.no_approval && (state === 'not_reviewed' || state === 'asked_again') ? 'bg-foreground/30' : STATE_TONE[state]
+}
 
 function Cover({ tile, className }: { tile: { cover?: ScheduledTile['cover']; thumbnail?: string | null; mediaType?: string | null }; className?: string }) {
   const url = 'cover' in tile && tile.cover ? tile.cover.url : (tile as PostedTile).thumbnail ?? null
@@ -51,10 +63,10 @@ function Cover({ tile, className }: { tile: { cover?: ScheduledTile['cover']; th
     : <img src={url} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" className={`object-cover ${className ?? ''}`} />
 }
 
-function StateMark({ t }: { t: ScheduledTile }) {
+function StateMark({ t, network }: { t: ScheduledTile; network: string | null }) {
   return (
     <span className="absolute left-1.5 top-1.5 inline-flex max-w-[calc(100%-12px)] items-center gap-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${toneOf(t)}`} aria-hidden />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${toneOf(t, network)}`} aria-hidden />
       <span className="truncate">{t.when ? t.when.split(',').slice(0, 1).join('') : 'Booked'}</span>
     </span>
   )
@@ -62,12 +74,23 @@ function StateMark({ t }: { t: ScheduledTile }) {
 
 /** THE ANSWER, IN A WORD, ON THE TILE (12 Nov 2026 — Anthony could not tell which posts he had already answered:
  *  the only sign was a 6px dot turning green). Nothing on a post still to review: the count above says how many. */
-function AnswerMark({ t }: { t: ScheduledTile }) {
-  if (t.state !== 'approved' && t.state !== 'asked_again') return null
+function AnswerMark({ t, network }: { t: ScheduledTile; network: string | null }) {
+  const state = stateOn(t, network)
+  if (state !== 'approved' && state !== 'asked_again') return null
   return (
-    <span data-answer-mark={t.state}
-      className={`absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${t.state === 'approved' ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-black'}`}>
-      <span className="truncate">{t.state === 'approved' ? '✓ Approved' : 'Updated — look again'}</span>
+    <span data-answer-mark={state}
+      className={`absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${state === 'approved' ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-black'}`}>
+      <span className="truncate">{state === 'approved' ? '✓ Approved' : 'Updated — look again'}</span>
+    </span>
+  )
+}
+
+/** a post they refused, changed and booked again: it says so on the tile, so it is not taken for a new post */
+function UpdatedMark({ t, network }: { t: ScheduledTile; network: string | null }) {
+  if (!t.updated_after_no || stateOn(t, network) === 'approved') return null
+  return (
+    <span data-updated-mark className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-12px)] items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold text-black">
+      <span className="truncate">Updated for you</span>
     </span>
   )
 }
@@ -81,11 +104,19 @@ export default function OnePortalScheduling({ token, profiles, openPostId }: {
 }) {
   const [net, setNet] = useState<SchedulingNetwork | null>(() =>
     (openPostId ? profiles.find(p => [...p.booked, ...p.off].some(t => t.post_id === openPostId))?.network : null) ?? profiles[0]?.network ?? null)
-  const [open, setOpen] = useState<{ booked: ScheduledTile } | { posted: PostedTile } | null>(() => {
+  // THE OPEN POST IS HELD BY ITS ID, NOT AS A COPY (1 Dec 2026): an answer for one platform keeps the sheet open, and
+  // the sheet has to show what the server now says — a copy taken when it opened would go on showing the old answer
+  const [openState, setOpen] = useState<{ booked: ScheduledTile } | { posted: PostedTile } | null>(() => {
     if (!openPostId) return null
     for (const p of profiles) { const t = [...p.booked, ...p.off].find(x => x.post_id === openPostId); if (t) return { booked: t } }
     return null
   })
+  const freshTile = (id: string): ScheduledTile | null => {
+    const own = profiles.find(p => p.network === net)
+    for (const p of [...(own ? [own] : []), ...profiles]) { const t = [...p.booked, ...p.off].find(x => x.post_id === id); if (t) return t }
+    return null
+  }
+  const open = openState && 'booked' in openState ? { booked: freshTile(openState.booked.post_id) ?? openState.booked } : openState
   const profile = profiles.find(p => p.network === net) ?? null
 
   if (profiles.length === 0) {
@@ -123,7 +154,7 @@ export default function OnePortalScheduling({ token, profiles, openPostId }: {
             // only the posts they are asked about are counted — one that needs no approval is not theirs to review
             const asked = profile.booked.filter(t => !t.no_approval)
             if (asked.length === 0) return null
-            const done = asked.filter(t => t.state === 'approved').length
+            const done = asked.filter(t => stateOn(t, profile.network) === 'approved').length
             const left = asked.length - done
             return (
               <p className="text-[14px] font-semibold" data-answer-count role="status">
@@ -191,8 +222,9 @@ function Grid({ profile, tall, onOpen }: { profile: NetworkProfile; tall: boolea
         <button key={t.post_id} type="button" onClick={() => onOpen({ booked: t })} className={`relative ${aspect} overflow-hidden bg-muted`}
           aria-label={`${t.title}, ${t.when ?? 'booked'} — ${portalStateWords(t)}`} data-booked={t.post_id}>
           <Cover tile={t} className="h-full w-full" />
-          <StateMark t={t} />
-          <AnswerMark t={t} />
+          <StateMark t={t} network={profile.network} />
+          <AnswerMark t={t} network={profile.network} />
+          <UpdatedMark t={t} network={profile.network} />
         </button>
       ))}
       {profile.posted.map(t => (
@@ -216,7 +248,7 @@ function LinkedInFeed({ profile, onOpen }: { profile: NetworkProfile; onOpen: (o
         return (
           <button key={t.post_id} type="button" onClick={() => onOpen({ booked: t })} className="relative rounded-card border border-border bg-card p-3 text-left hover:border-foreground/40" data-booked={t.post_id}>
             <span className="mb-2 inline-flex items-center gap-1.5 text-[12px] font-semibold">
-              <span className={`h-2 w-2 rounded-full ${toneOf(t)}`} aria-hidden />{t.when ?? 'Booked'} · {portalStateWords(t)}
+              <span className={`h-2 w-2 rounded-full ${toneOf(t, profile.network)}`} aria-hidden />{t.when ?? 'Booked'} · {portalStateWords({ ...t, state: stateOn(t, profile.network) })}
             </span>
             {frame ? <div className="pointer-events-none"><PostPreviewFrame preview={frame as never} /></div> : <Cover tile={t} className="aspect-[1.91/1] w-full rounded" />}
           </button>
@@ -266,11 +298,32 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 function BookedSheet({ token, tile, network, onClose }: { token: string; tile: ScheduledTile; network: SchedulingNetwork | null; onClose: () => void }) {
   const router = useRouter()
-  const frame = tile.preview.find(p => p.platform === network) ?? tile.preview[0] ?? null
+  /** which platform's look is showing — the profile it was opened from, until a platform's row is tapped */
+  const [shown, setShown] = useState<string | null>(network)
+  const frame = tile.preview.find(p => p.platform === shown) ?? tile.preview.find(p => p.platform === network) ?? tile.preview[0] ?? null
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
-  const [saying, setSaying] = useState<'no' | null>(null)
+  /** whose "what should change" box is open: 'no' = the whole post, or one platform's channel id */
+  const [saying, setSaying] = useState<string | null>(null)
+  /** a note that goes with Approve — for every platform at once (the owner, 1 Dec 2026) */
+  const [allNote, setAllNote] = useState('')
+  const [addNote, setAddNote] = useState(false)
+  /** Ask for a change → "Where?": the platforms picked; none picked is everywhere */
+  const [where, setWhere] = useState<string[]>([])
+  const [approveRest, setApproveRest] = useState(true)
   const [busy, setBusy] = useState(false)
+  // ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026): a post going to several platforms is answered for all of them
+  // in one press, or one by one
+  const many = tile.platforms.length > 1
+  const okCount = tile.platforms.filter(p => p.approved).length
+  const left = tile.platforms.length - okCount
+  const picked = tile.platforms.filter(p => where.includes(p.channel_id))
+  const everywhere = picked.length === 0 || picked.length === tile.platforms.length
+  const others = tile.platforms.filter(p => !where.includes(p.channel_id))
+  /** the platforms a change is NOT asked for, and not approved yet — offered as approved in the same press */
+  const toApprove = others.filter(p => !p.approved)
+  const listWords = (w: string[]) => (w.length <= 1 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`)
+  const wordOf = (platform: string) => NETWORK_WORD[platform as SchedulingNetwork] ?? platform.slice(0, 1).toUpperCase() + platform.slice(1)
   /** what is typed in the comment box and not sent yet — an answer takes it along, so it is never lost
    *  (12 Nov 2026, Anthony typed "FUND to BROKER", pressed Approve, and the words were gone) */
   const [draft, setDraft] = useState('')
@@ -280,22 +333,81 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
   const picture = media.length > 1 && media[slide] ? { url: media[slide].url, index: slide, total: media.length, word: pictureWord(media[slide]) } : null
   useEffect(() => { try { setName(localStorage.getItem(NAME_KEY) ?? '') } catch { /* private window */ } }, [])
 
-  const answer = async (action: 'client_ok' | 'client_not_approved') => {
+  /** `one`: the answer is for this platform only; without it, for the whole post (every platform) */
+  const answer = async (action: 'client_ok' | 'client_not_approved', one?: ScheduledTile['platforms'][number]) => {
     if (!name.trim()) { toast.error('Add your name so the team knows who answered.'); return }
-    const words = [note.trim(), draft.trim()].filter(Boolean).join(' — ')
+    // an approval of one platform does not take the comment box's words along: they may be about another platform
+    const words = one && action === 'client_ok' ? '' : [note.trim(), one ? '' : allNote.trim(), draft.trim()].filter(Boolean).join(' — ')
     if (action === 'client_not_approved' && !words) { toast.error('Say what should change, so the team can fix it.'); return }
     setBusy(true)
     try { localStorage.setItem(NAME_KEY, name.trim()) } catch { /* private window */ }
     try {
       const res = await fetch('/api/portal/act', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, post_id: tile.post_id, version: tile.version, action, note: words || null, author_name: name.trim() }),
+        body: JSON.stringify({ token, post_id: tile.post_id, version: tile.version, action, note: words || null, author_name: name.trim(), ...(one ? { channels: [one.channel_id] } : {}) }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error ?? 'That did not go through — reload the page and try again.')
-      setDraft('')
-      toast.success(action === 'client_ok' ? (words ? 'Approved — and the team has your comment.' : 'Approved — thank you.') : 'Thanks — it is off the schedule and the team has your note.')
+      if (words) { setDraft(''); setNote(''); if (!one) setAllNote('') }
+      setSaying(null)
+      if (one) {
+        // the sheet stays open: the other platforms are still theirs to answer, and it redraws from the server
+        toast.success(action === 'client_ok'
+          ? `Approved on ${wordOf(one.platform)} — thank you.`
+          : `Thanks — ${wordOf(one.platform)} is off the schedule and the team has your note. The other platforms stay as they are.`)
+        router.refresh()
+        return
+      }
+      toast.success(action === 'client_ok' ? (words ? 'Approved — and the team has your comment.' : many ? `Approved on all ${tile.platforms.length} platforms — thank you.` : 'Approved — thank you.') : 'Thanks — it is off the schedule and the team has your note.')
       onClose()
+      router.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'That did not go through.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /**
+   * ASK FOR A CHANGE, SENT (1 Dec 2026): everywhere is the whole post's no, as it always was. For some platforms only,
+   * those come off — and, when the box is ticked, the rest are approved in the same press, on the version the first
+   * answer left behind (the post is frozen again without the platforms that came off).
+   */
+  const sendChange = async () => {
+    if (!name.trim()) { toast.error('Add your name so the team knows who answered.'); return }
+    const words = note.trim()
+    if (!words) { toast.error('Say what should change, so the team can fix it.'); return }
+    setBusy(true)
+    try { localStorage.setItem(NAME_KEY, name.trim()) } catch { /* private window */ }
+    const post = async (body: Record<string, unknown>) => {
+      const res = await fetch('/api/portal/act', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, post_id: tile.post_id, author_name: name.trim(), ...body }),
+      })
+      const json = await res.json().catch(() => ({})) as { error?: string; version?: number }
+      if (!res.ok) throw new Error(json.error ?? 'That did not go through — reload the page and try again.')
+      return json
+    }
+    try {
+      if (everywhere) {
+        await post({ version: tile.version, action: 'client_not_approved', note: words })
+        toast.success('Thanks — it is off the schedule and the team has your note.')
+        setNote(''); setSaying(null)
+        onClose()
+        router.refresh()
+        return
+      }
+      const off = listWords(picked.map(p => wordOf(p.platform)))
+      const first = await post({ version: tile.version, action: 'client_not_approved', note: words, channels: picked.map(p => p.channel_id) })
+      let approved = false
+      if (approveRest && toApprove.length > 0) {
+        try { await post({ version: first.version ?? tile.version, action: 'client_ok', note: null }); approved = true }
+        catch { toast.error('Your change was sent, but the approval did not go through — press Approve once the page has reloaded.') }
+      }
+      toast.success(approved
+        ? `Thanks — the team has your note for ${off}, and the rest is approved.`
+        : `Thanks — ${off} ${picked.length === 1 ? 'is' : 'are'} off the schedule and the team has your note. The rest stays booked.`)
+      setNote(''); setSaying(null); setWhere([])
       router.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'That did not go through.')
@@ -309,19 +421,123 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
       <p className="mb-3 text-[13px] text-muted-foreground">
         {tile.when ? `Goes out ${tile.when}` : 'Booked'} · <span className="font-semibold text-foreground">{portalStateWords(tile)}</span>
       </p>
+      {tile.updated_after_no && tile.answerable && (
+        <p className="mb-3 rounded-inner border border-amber-400/60 bg-amber-400/15 p-3 text-[14px]" data-updated-after-no>
+          <span className="font-semibold">Updated after your note.</span>{' '}
+          {tile.updated_after_no.note ? <>You asked: “{tile.updated_after_no.note}”. </> : null}
+          This is the new version — approve it, or tell us what still needs changing.
+        </p>
+      )}
       {/* smaller on a phone, so a tall reel leaves the answer close by */}
       <div className="mx-auto w-full max-w-[min(420px,30dvh)] sm:max-w-[420px]">
         {frame ? <PostPreviewFrame preview={frame as never} onSlide={setSlide} /> : <Cover tile={tile} className="aspect-square w-full rounded" />}
         <OwnCaptions captions={tile.own_captions} except={frame?.platform ?? null} />
       </div>
       {/* one name box for the answer and the comments alike */}
-      {(tile.answerable || tile.may_comment) && (
+      {(tile.answerable || tile.may_comment) && !(tile.answerable && many && tile.state !== 'not_approved') && (
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" aria-label="Your name"
           className="mt-4 h-11 w-full rounded-full border border-border bg-background px-4 text-[14px]" />
       )}
 
       {tile.state === 'not_approved' ? (
         <p className="mt-4 rounded-inner bg-muted p-3 text-[14px]">You asked for a change{tile.note ? `: “${tile.note}”` : ''}. The team is on it — the new version will show here.</p>
+      ) : tile.answerable && many ? (
+        // ONE QUESTION, TWO BUTTONS (the owner, 1 Dec 2026, looking at the first build: "don't you think it still looks
+        // confusing" — it had six buttons, a name box and two comment boxes at once). Approve is every platform in one
+        // press. Ask for a change opens ONE box, and only then asks where: everywhere, or just some platforms.
+        <div className="mt-4 flex flex-col gap-3" data-answer={tile.post_id} data-answer-platforms={tile.platforms.length}>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="See it on">
+              {tile.platforms.map(pf => {
+                const showing = frame?.platform === pf.platform
+                return (
+                  <button key={pf.channel_id} type="button" role="tab" aria-selected={showing} onClick={() => setShown(pf.platform)}
+                    data-platform-row={pf.platform} data-platform-approved={pf.approved ? 'yes' : 'no'}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold ${showing ? 'border-foreground bg-foreground text-background' : 'border-border hover:bg-muted'}`}>
+                    <PlatformIcon platform={pf.platform} size={18} />
+                    {wordOf(pf.platform)}
+                    {pf.approved && <span className="rounded-full bg-emerald-600 px-1.5 text-[11px] text-white" aria-label="approved">✓</span>}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[12px] text-muted-foreground">This post goes to {tile.platforms.length} platforms. Tap one to see how it will look there.</p>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <p className="text-[17px] font-semibold leading-snug" role="status" data-platform-count>
+              {left === 0 ? 'You approved this post' : okCount > 0 ? `${okCount} of ${tile.platforms.length} approved — what about the rest?` : 'Happy with this post?'}
+            </p>
+            {tile.last_slot && <p className="text-[13px] text-muted-foreground">This goes out in under 15 minutes, so your answer moves it to the next free time first.</p>}
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" aria-label="Your name"
+              className="h-11 w-full rounded-full border border-border bg-background px-4 text-[14px]" />
+            {saying === null ? (
+              <>
+                {left > 0 && (
+                  <button type="button" disabled={busy} onClick={() => void answer('client_ok')} data-approve-all
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-foreground px-5 text-[15px] font-semibold text-background disabled:opacity-50">
+                    {okCount === 0 ? 'Approve' : 'Approve the rest'}
+                  </button>
+                )}
+                <button type="button" disabled={busy} onClick={() => { setNote(''); setWhere([]); setSaying('change') }} data-ask-change
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-border px-5 text-[15px] font-semibold">
+                  Ask for a change
+                </button>
+                {left > 0 && (addNote ? (
+                  <input value={allNote} onChange={e => setAllNote(e.target.value)} autoFocus data-approve-all-comment
+                    placeholder="Your note — sent when you press Approve" aria-label="A note sent with your approval"
+                    className="h-11 w-full rounded-full border border-border bg-background px-4 text-[14px]" />
+                ) : (
+                  <button type="button" onClick={() => setAddNote(true)} data-add-note
+                    className="min-h-11 w-fit self-center text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground">Add a note with your approval</button>
+                ))}
+              </>
+            ) : (
+              <>
+                <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} autoFocus
+                  placeholder="What should change?" aria-label="What should change"
+                  className="rounded-inner border border-border bg-background p-3 text-[14px]" />
+                <div className="flex flex-col gap-2">
+                  <p className="text-[13px] font-semibold">Where?</p>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Where should it change">
+                    <button type="button" aria-pressed={everywhere} onClick={() => setWhere([])} data-where="everywhere"
+                      className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[13px] font-semibold ${everywhere ? 'border-foreground bg-foreground text-background' : 'border-border'}`}>Everywhere</button>
+                    {tile.platforms.map(pf => {
+                      const on = !everywhere && where.includes(pf.channel_id)
+                      return (
+                        <button key={pf.channel_id} type="button" aria-pressed={on} data-where={pf.platform}
+                          onClick={() => setWhere(w => (w.includes(pf.channel_id) ? w.filter(x => x !== pf.channel_id) : [...w, pf.channel_id]))}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold ${on ? 'border-foreground bg-foreground text-background' : 'border-border'}`}>
+                          <PlatformIcon platform={pf.platform} size={18} />Only {wordOf(pf.platform)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-[13px] text-muted-foreground" data-where-says>
+                    {everywhere
+                      ? 'The whole post comes off the schedule until the team has changed it.'
+                      : `Only ${listWords(picked.map(p => wordOf(p.platform)))} ${picked.length === 1 ? 'comes' : 'come'} off the schedule. ${listWords(others.map(p => wordOf(p.platform)))} ${others.length === 1 ? 'stays' : 'stay'} booked.`}
+                  </p>
+                  {!everywhere && toApprove.length > 0 && (
+                    <label className="flex min-h-11 items-center gap-2 text-[14px]">
+                      <input type="checkbox" className="h-5 w-5" checked={approveRest} onChange={e => setApproveRest(e.target.checked)} data-approve-rest />
+                      <span>I approve it on {listWords(toApprove.map(p => wordOf(p.platform)))}</span>
+                    </label>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => void sendChange()} data-send-change
+                    className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-5 text-[15px] font-semibold text-background disabled:opacity-50">{busy ? 'Sending…' : 'Send'}</button>
+                  <button type="button" disabled={busy} onClick={() => setSaying(null)}
+                    className="inline-flex min-h-12 items-center rounded-full border border-border px-5 text-[14px]">Back</button>
+                </div>
+              </>
+            )}
+          </div>
+          {tile.waiting_for_them && left > 0 && (
+            <p className="text-[12px] text-muted-foreground">This post waits for your approval — only the platforms you approve go out.</p>
+          )}
+        </div>
       ) : tile.answerable ? (
         <div className="mt-4 flex flex-col gap-3" data-answer={tile.post_id}>
           {tile.last_slot && <p className="text-[13px] text-muted-foreground">This goes out in under 15 minutes, so your answer moves it to the next free time first.</p>}
@@ -357,21 +573,29 @@ function BookedSheet({ token, tile, network, onClose }: { token: string; tile: S
         <p className="mt-4 rounded-inner bg-muted p-3 text-[14px]" data-no-approval>This post is scheduled. Nothing is needed from you.</p>
       ) : null}
 
-      <Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} />
+      {/* ONE BOX AT A TIME (Paula, 29 Nov 2026: "I've sent through my comments. I don't know why it's not going through
+          altogether with this post" — a comment box and a "what should change" box were both open): while they are
+          saying what should change, the comment box steps aside */}
+      <Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} boxHidden={saying !== null} />
     </Sheet>
   )
 }
 
 /** THE POST'S COMMENTS (the owner, 2 Oct 2026: "why can't [they] leave comments?") — the client thread, every
  *  version, and a box to add one while the post is still to go out. The team sees and answers it in the post window. */
-function Comments({ token, tile, name, text, setText, picture, files }: {
+function Comments({ token, tile, name, text, setText, picture, files, boxHidden = false }: {
   token: string; tile: ScheduledTile; name: string; text: string; setText: (v: string) => void
   /** the picture showing in a carousel, or null for a post of one file */
   picture: { url: string; index: number; total: number; word: string } | null
   files: readonly { url: string; type?: string | null }[]
+  /** the answer's own "what should change" box is open — one box at a time */
+  boxHidden?: boolean
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  /** the box is one tap away while the post still wants an answer — the answer is the thing to do (1 Dec 2026) */
+  const [opened, setOpened] = useState(false)
+  const boxOpen = opened || text.trim().length > 0 || !tile.answerable
   const add = async (onPicture: boolean) => {
     if (!text.trim()) return
     if (!name.trim()) { toast.error('Add your name so the team knows who wrote it.'); return }
@@ -414,8 +638,13 @@ function Comments({ token, tile, name, text, setText, picture, files }: {
             <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px]">{n.body}</p>
           </div>
         ))}
-      {tile.may_comment && (
+      {tile.may_comment && !boxHidden && !boxOpen && (
+        <button type="button" onClick={() => setOpened(true)} data-open-comment
+          className="min-h-11 w-fit text-[13px] font-semibold underline underline-offset-4">Add a comment for the team</button>
+      )}
+      {tile.may_comment && !boxHidden && boxOpen && (
         <>
+          {tile.answerable && <p className="text-[12px] text-muted-foreground">A comment is a note for the team. It does not approve the post or take it off the schedule.</p>}
           <textarea value={text} onChange={e => setText(e.target.value)} rows={2}
             placeholder={picture ? `A comment on ${picture.word} ${picture.index + 1} of ${picture.total}, or on the whole post` : 'Add a comment for the team'}
             aria-label="Add a comment" className="rounded-inner border border-border bg-background p-3 text-[14px]" />

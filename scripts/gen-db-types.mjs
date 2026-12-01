@@ -268,6 +268,12 @@ const GHOST_TABLES = {
     ['client_review', col('unknown', true, true)],
     ['review_asked', col('unknown', true, true)],
     ['client_reviews', col('unknown', true, true, true)],
+    // ── ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026; app/lib/one-portal-core.ts) ──
+    //   client_review_by  {<channel id>: {version, verdict: 'approved', note, by, at}} — the platforms the client
+    //                     has approved one by one. Every platform approved = `client_review` approved, as before.
+    //   split_from        the post this one left, when the client's answer for some platforms made it its own post
+    ['client_review_by', col('unknown', true, true)],
+    ['split_from', col('string', true)],
   ],
   // post_versions — A FROZEN POST (SPEC §2.2). Written once, never changed:
   //   id `<post_id>_v<n>`, claimed against a null current so the first writer

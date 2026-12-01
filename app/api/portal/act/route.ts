@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import { attachOne } from '@/lib/db-join'
 import type {
-  Batch, Client, PostComment, PostVersion, TeamUser as TeamUserRow, TeamUserClient, ContentItem as ContentItemRow, WorkKind,
+  Batch, Client, PostComment, PostVersion, SocialAccount, TeamUser as TeamUserRow, TeamUserClient, ContentItem as ContentItemRow, WorkKind,
 } from '@/lib/db-types'
 import { performTransition, logActivity, type ContentItem } from '../../../lib/workflow'
 import { itemPath, type ItemStatus } from '../../../lib/workflow-core'
@@ -22,7 +22,8 @@ import { postVersionId, readPostState, type PostState } from '../../../lib/post-
 import { refusalStatus, type PostActRefused } from '../../../lib/post-act-contract'
 import { clientActOnPost, clientManagers } from '../../../lib/post-stage'
 import { withClientAnswerInbox } from '../../../lib/client-answer-inbox'
-import { ANSWER_NOTE_NEEDED, onePortal } from '../../../lib/one-portal-core'
+import { ANSWER_NOTE_NEEDED, answerChannels, approvedChannels, onePortal } from '../../../lib/one-portal-core'
+import { networkName } from '../../../lib/publish-core'
 import { splitCard } from '../../../lib/split'
 import { commentTarget, pictureLabel } from '../../../lib/picture-comment-core'
 
@@ -143,27 +144,48 @@ async function answerBookedPost(body: PostBody, client: Client, scope: PortalSco
   if (!post || post.client_id !== client.id || !(await postOnPortal(post, scope))) {
     return NextResponse.json({ error: NOT_WITH_YOU }, { status: 404 })
   }
-  const action = verdict === 'not_approved' ? 'client_not_approved' : post.stage === 'ready' ? 'client_ok_book' : 'client_ok'
-  const result = await clientActOnPost(client.id, post.id, { action, version, note: note || null, answered_by: name })
+  // ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026): `channels` names the platforms the answer is for. Every
+  // platform (or none named) is the whole post's answer, as it always was. Some of them: an approval is kept by
+  // platform — and is the whole post's approval once it is the last one missing; a no takes only those off.
+  const named = Array.isArray(body.channels) ? answerChannels(post, body.channels.map(String)) : []
+  const some = named.length > 0 && named.length < post.channels.length
+  // every platform with a yes once this answer lands: the ones approved before, and these
+  const yes = verdict === 'approved' ? [...new Set([...approvedChannels(post), ...named])] : []
+  const lastOnes = some && verdict === 'approved' && post.channels.every(id => yes.includes(id))
+  const partial = some && !lastOnes
+  const action = !partial
+    ? (verdict === 'not_approved' ? 'client_not_approved' : post.stage === 'ready' ? 'client_ok_book' : 'client_ok')
+    : verdict === 'not_approved' ? 'client_no_some' : post.stage === 'ready' ? 'client_ok_book' : 'client_ok_some'
+  // a held post goes out on every platform approved so far; the rest keep waiting as a post of their own
+  const channels = !partial ? null : action === 'client_ok_book' ? yes : named
+  const result = await clientActOnPost(client.id, post.id, { action, version, note: note || null, answered_by: name, ...(channels ? { channels } : {}) })
   if (!result.ok) {
     // the engine's refusals for this path are written for the client already (one-portal-core ANSWER_*)
     const plain = ['live', 'note', 'version', 'time', 'wrong_stage', 'invalid', 'jobs'].includes(result.code)
     return NextResponse.json({ error: plain ? result.reason : 'That did not go through — reload the page and try again.', code: result.code }, { status: refusalStatus(result.code) })
   }
-  // their words also sit in the post's Client thread, for this version
+  // their words also sit in the post's Client thread, for this version — a no for some platforms sits on the post
+  // those platforms became (the one the team has to change), and says which platforms it was about
   if (note) {
     const actor = await portalActor(client.id, client.name)
     const at = new Date().toISOString()
+    const split = action === 'client_no_some' ? (result as { created_post_id?: string }).created_post_id ?? null : null
+    const about = partial
+      ? (await table<SocialAccount>('social_accounts').list({ by: { client_id: client.id } }).catch(() => [] as SocialAccount[]))
+        .filter(a => named.includes(a.id)).map(a => networkName(String(a.platform)))
+      : []
     await table<PostComment>('post_comments').insert({
       id: `${post.id}_r${result.post.rev}_client`,
-      post_id: post.id, client_id: client.id, version,
+      post_id: split ?? post.id, client_id: client.id, version: split ? 1 : version,
       file_url: null, slide_index: null, visibility: 'client',
       author_id: actor.id, author_name: name, author_role: 'client',
-      body: note, assigned_to: null, resolved_at: null, resolved_by: null,
+      body: about.length ? `${verdict === 'approved' ? 'Approved on' : 'Not approved on'} ${about.join(', ')}: ${note}` : note, assigned_to: null, resolved_at: null, resolved_by: null,
       created_at: at, updated_at: at,
     } as PostComment).catch(e => console.error('one portal answer note:', e))
   }
-  return NextResponse.json({ ok: true, stage: result.stage, scheduled_for: result.post.scheduled_for })
+  // `version`: the version the post now shows — an answer for some platforms freezes it again without them, and the
+  // page's next answer (approving the rest, in the same press) has to name that one
+  return NextResponse.json({ ok: true, stage: result.stage, scheduled_for: result.post.scheduled_for, version: result.post.sent_version })
 }
 
 /**

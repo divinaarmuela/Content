@@ -1,7 +1,7 @@
 import 'server-only'
 import { table } from '@/lib/db'
 import type { Client, SocialPost } from '@/lib/db-types'
-import { holdDue, onePortal } from './one-portal-core'
+import { holdDue, onePortal, partialHoldDue } from './one-portal-core'
 import { performSystemTransition } from './post-stage'
 
 /**
@@ -19,6 +19,16 @@ export async function sweepOnePortal(now = new Date()): Promise<{ held: number }
   })
   let held = 0
   for (const row of booked) {
+    // ONE ANSWER PER PLATFORM (1 Dec 2026): approved on some platforms only, 30 minutes out — the approved ones go at
+    // their time, the unanswered ones come off as a post of their own that keeps waiting
+    if (partialHoldDue(row as never, now.getTime())) {
+      const s = await performSystemTransition(row.id, 'hold_split').catch(e => {
+        console.error('[one portal] partial hold failed', row.id, e instanceof Error ? e.message : e)
+        return null
+      })
+      if (s?.ok) held += 1
+      continue
+    }
     if (!holdDue(row as never, now.getTime())) continue
     const r = await performSystemTransition(row.id, 'hold_for_client').catch(e => {
       console.error('[one portal] hold failed', row.id, e instanceof Error ? e.message : e)

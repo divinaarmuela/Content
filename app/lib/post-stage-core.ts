@@ -58,8 +58,8 @@ import { readPostAutomation, type PostAutomation } from './comment-automation-co
 import { isTestClient } from './test-clients-core'
 import { readPostBatch, type PostBatch } from './post-batch-core'
 import {
-  ANSWER_LIVE, ANSWER_NOTE_NEEDED, IF_NO_ANSWER_REFUSAL, clientAnswerProblem, holdDue, ifNoAnswerOf, insideLastSlot, isAgencyClient, isIfNoAnswer, onePortal, readClientReview, readReviewAsked,
-  type ClientReview, type ClientVerdict, type IfNoAnswer, type ReviewAsked,
+  ANSWER_LIVE, ANSWER_NOTE_NEEDED, ANSWER_ALL_PLATFORMS, ANSWER_PLATFORMS, IF_NO_ANSWER_REFUSAL, answerChannels, approvedChannels, channelAnswerProblem, clientAnswerProblem, holdDue, ifNoAnswerOf, insideLastSlot, isAgencyClient, isIfNoAnswer, onePortal, partialHoldDue, readChannelReviews, readClientReview, readReviewAsked, unapprovedChannels,
+  type ChannelReviews, type ClientReview, type ClientVerdict, type IfNoAnswer, type ReviewAsked,
 } from './one-portal-core'
 
 /* ── stages ─────────────────────────────────────────────────────────────── */
@@ -123,6 +123,18 @@ export const WAITING_FOR_CLIENT = {
   label: 'Waiting for client',
   meaning: 'Will not go out unless the client approves — it comes off 15 minutes before its time.',
   tone: 'amber' as StageTone,
+}
+/**
+ * THE SAME CARD, APPROVED ON SOME PLATFORMS ONLY (the owner, 1 Dec 2026: "one yellow card"): it stays where it is and
+ * says how far the client has got — and that only what they approve goes out.
+ */
+export function waitingForClientWords(post: Pick<PostState, 'channels' | 'client_review' | 'client_review_by'>): { label: string; meaning: string } {
+  const ok = approvedChannels(post).length
+  if (ok === 0 || ok >= post.channels.length) return { label: WAITING_FOR_CLIENT.label, meaning: WAITING_FOR_CLIENT.meaning }
+  return {
+    label: `Waiting for client · ${ok} of ${post.channels.length} approved`,
+    meaning: `The client approved ${ok} of ${post.channels.length} platforms. Only those go out — the rest come off 30 minutes before its time and keep waiting.`,
+  }
 }
 export function waitingForClient(post: Pick<PostState, 'stage' | 'if_no_answer' | 'client_review'> & { client_id?: string | null }): boolean {
   if (post.stage !== 'booked' || ifNoAnswerOf(post) !== 'wait') return false
@@ -430,6 +442,10 @@ export type PostState = {
   client_review?: ClientReview | null
   review_asked?: ReviewAsked | null
   client_reviews?: ClientReview[]
+  /** the platforms the client has approved one by one, by channel (one-portal-core "one answer per platform") */
+  client_review_by?: ChannelReviews | null
+  /** the post this one was split from, when a client's answer for some platforms made it a post of its own */
+  split_from?: string | null
 }
 
 /* ── reading a raw row ──────────────────────────────────────────────────── */
@@ -547,6 +563,8 @@ export function readPostState(row: Record<string, unknown> | null | undefined): 
     ...(readReviewAsked(row.review_asked) ? { review_asked: readReviewAsked(row.review_asked) } : {}),
     ...(list(row.client_reviews).map(readClientReview).some(Boolean)
       ? { client_reviews: list(row.client_reviews).map(readClientReview).filter((r): r is ClientReview => !!r) } : {}),
+    ...(Object.keys(readChannelReviews(row.client_review_by)).length ? { client_review_by: readChannelReviews(row.client_review_by) } : {}),
+    ...(str(row.split_from) ? { split_from: str(row.split_from) } : {}),
   }
 }
 
@@ -798,6 +816,8 @@ export const POST_ACTIONS = [
   'chain_post',
   // ONE PORTAL (docs/ONE_PORTAL_SPEC.md) — refused unless the client is on it
   'client_ok', 'client_not_approved', 'client_ok_book', 'hold_for_client', 'set_if_no_answer',
+  // …one answer per platform (the owner, 1 Dec 2026; one-portal-core)
+  'client_ok_some', 'client_no_some', 'hold_split',
 ] as const
 export type PostAction = (typeof POST_ACTIONS)[number]
 export function isPostAction(v: unknown): v is PostAction {
@@ -902,6 +922,11 @@ export const POST_TRANSITIONS: readonly TransitionRow[] = [
   // a "wait" post that came off unanswered, approved late: booked for the next free 15-minute slot (R8)
   { action: 'client_ok_book', spec: 'one portal R8', from: ['ready'], to: 'booked', who: ['client', 'am', 'sa'], label: 'Approve', versioned: true },
   { action: 'hold_for_client', spec: 'one portal R7', from: ['booked'], to: 'ready', who: ['system'], label: 'Waiting for the client' },
+  // ── ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026). The post stays where it is; a no, or an unanswered platform
+  //    of a "wait" post, leaves as a post of its own (the split_off effect). Not buttons: the portal makes them. ──
+  { action: 'client_ok_some', spec: 'per platform', from: ['booked'], to: 'same', who: ['client'], label: 'Approve on some platforms', versioned: true },
+  { action: 'client_no_some', spec: 'per platform', from: ['booked', 'ready'], to: 'same', who: ['client'], label: 'Not approved on some platforms', versioned: true, needs: ['note'] },
+  { action: 'hold_split', spec: 'per platform', from: ['booked'], to: 'same', who: ['system'], label: 'Approved platforms go out, the rest wait' },
   { action: 'set_if_no_answer', spec: 'one portal R5', from: ['draft', 'quality_check', 'ready', 'booked'], to: 'same', who: TEAM_BUILD, label: "If the client hasn't approved", needs: ['if_no_answer'] },
 ]
 
@@ -957,6 +982,8 @@ export type TransitionInput = {
   /** the networks the booking targeted, by platform */
   platforms?: readonly string[] | null
   reason?: string | null
+  /** one answer per platform: the channels (account ids) the client's answer is for */
+  channels?: readonly string[] | null
   /** Duplicate: the posting time of each copy, one copy each; none = one copy with no time */
   copies?: readonly string[] | null
   /** Duplicate: the copies keep the original's approval and are booked in, instead of starting as drafts */
@@ -1052,7 +1079,7 @@ export const MISSED_FOR_CLIENT = 'The time for this post has passed — the team
 export const REMIND_MISSED = 'Its time has passed, so the client can no longer answer — set a new time and resend instead.'
 
 /** The one portal's own moves (docs/ONE_PORTAL_SPEC.md) — refused for every client not on it. */
-export const ONE_PORTAL_ACTIONS: readonly PostAction[] = ['client_ok', 'client_not_approved', 'client_ok_book', 'hold_for_client', 'set_if_no_answer']
+export const ONE_PORTAL_ACTIONS: readonly PostAction[] = ['client_ok', 'client_not_approved', 'client_ok_book', 'hold_for_client', 'set_if_no_answer', 'client_ok_some', 'client_no_some', 'hold_split']
 export const NOT_ON_ONE_PORTAL = 'This client is not on the one portal yet.'
 export const BOOKED_FIRST = 'This client answers on their portal once the post is booked — pass it and it is booked.'
 
@@ -1141,6 +1168,10 @@ export function checkPostTransition(
         if (!isAgreedVia(input.agreed_via)) return refuse('agreed_via', 'Say how the client answered — on a call, by email, on WhatsApp, in person, or another way.')
         if (input.agreed_via === 'other' && !note) return refuse('note', 'Say how the client answered.')
       }
+      // a held post approved on SOME platforms: those are booked, the rest go on waiting as a post of their own
+      if (action === 'client_ok_book' && input.channels != null && answerChannels(post, input.channels).length === 0) {
+        return refuse('invalid', ANSWER_PLATFORMS)
+      }
       if (bumping) {
         if (!ctx.bumpTo) return refuse('time', 'There is no free time in the next while to move it to — the team has been told.')
         if (action === 'client_ok_book') {
@@ -1149,6 +1180,30 @@ export function checkPostTransition(
           if (c) return c
         }
       }
+      break
+    }
+
+    case 'client_ok_some':
+    case 'client_no_some': {
+      const verdict: ClientVerdict = action === 'client_no_some' ? 'not_approved' : 'approved'
+      const problem = channelAnswerProblem(post, { version: input.version ?? -1, verdict, note: input.note, channels: input.channels }, liveNow())
+      if (problem) {
+        const code: RefusalCode = problem === ANSWER_LIVE ? 'live' : problem === ANSWER_NOTE_NEEDED ? 'note'
+          : problem === ANSWER_PLATFORMS || problem === ANSWER_ALL_PLATFORMS ? 'invalid' : 'wrong_stage'
+        return refuse(code, problem)
+      }
+      if (action === 'client_ok_some') {
+        // approving the last unapproved platform is approving the post: that is the whole post's own move
+        const after = new Set([...approvedChannels(post), ...answerChannels(post, input.channels)])
+        if (post.channels.every(id => after.has(id))) return refuse('invalid', ANSWER_ALL_PLATFORMS)
+      }
+      break
+    }
+
+    case 'hold_split': {
+      if (!partialHoldDue(post, ms(now))) return refuse('time', 'It is not time to settle it yet, or it is not approved on some platforms only.')
+      const live = liveNow()
+      if (live.length > 0) return refuse('live', `It has already gone out on ${joinNames(live.map(networkName))}.`)
       break
     }
 
@@ -1353,7 +1408,7 @@ export function checkPostTransition(
  */
 export type PostEffect =
   /** `time`: the posting time the frozen copy carries, when the move sets one (Schedule it) */
-  | { when: 'before'; kind: 'freeze'; n: number; frozen_for: FrozenFor; time?: string }
+  | { when: 'before'; kind: 'freeze'; n: number; frozen_for: FrozenFor; time?: string; drop_channels?: string[] }
   | { when: 'before'; kind: 'cancel_jobs'; job_ids: string[] }
   | { when: 'before'; kind: 'reschedule_jobs'; job_ids: string[]; for_time: string }
   | { when: 'after'; kind: 'queue_publish'; for_time: string; now: boolean }
@@ -1361,6 +1416,12 @@ export type PostEffect =
   /** `scheduled_for` and `copy`: a Duplicate's copy, at its own time (23 Nov 2026); without them, Post the missing networks */
   | { when: 'after'; kind: 'create_post'; stage: 'ready' | 'draft'; platforms: string[] | null; carry_approval: boolean; scheduled_for?: string | null; copy?: boolean }
   | { when: 'instead'; kind: 'delete_post' }
+  /**
+   * SOME PLATFORMS LEAVE AS A POST OF THEIR OWN (one answer per platform): `not_approved` — the client said no to
+   * them: a Draft with their note; `held` — a "wait" post's unanswered platforms: Ready to post, still waiting on the
+   * client. Copied from `from_version`, the version that still had those channels.
+   */
+  | { when: 'after'; kind: 'split_off'; channels: string[]; as: 'not_approved' | 'held'; from_version: number; note: string | null; by: string }
 
 /** Why a version was frozen. 'schedule': a super admin's Schedule it froze a Draft's working copy. */
 export type FrozenFor = 'quality_check' | 'client' | 'retime' | 'schedule'
@@ -1373,7 +1434,9 @@ export type StagePatch = Partial<Pick<PostState,
   'stage' | 'rev' | 'stage_at' | 'draft_version' | 'sent_version' | 'scheduled_for' | 'approval_steps'
   | 'approval' | 'qc_pass' | 'changes_asked' | 'client_send' | 'last_client_send' | 'booking'
   | 'outcomes' | 'problem' | 'cancelled' | 'assigned_to'
-  | 'if_no_answer' | 'client_review' | 'client_reviews' | 'review_asked'>>
+  | 'if_no_answer' | 'client_review' | 'client_reviews' | 'review_asked'
+  // one answer per platform: a split takes channels off this post
+  | 'client_review_by' | 'channels' | 'per_channel'>>
 
 export type PostEventRow = {
   id: string
@@ -1458,9 +1521,9 @@ export function planPostTransition(
   let version: number | null = post.sent_version
   const notify = (t: NotifyTarget, person_id?: string | null) =>
     effects.push({ when: 'after', kind: 'notify', to: t, action: act, ...(person_id !== undefined ? { person_id } : {}) })
-  const freeze = (frozen_for: FrozenFor, time?: string) => {
+  const freeze = (frozen_for: FrozenFor, time?: string, drop?: readonly string[]) => {
     const n = post.draft_version
-    effects.push({ when: 'before', kind: 'freeze', n, frozen_for, ...(time !== undefined ? { time } : {}) })
+    effects.push({ when: 'before', kind: 'freeze', n, frozen_for, ...(time !== undefined ? { time } : {}), ...(drop && drop.length ? { drop_channels: [...drop] } : {}) })
     patch.sent_version = n
     patch.draft_version = n + 1
     version = n
@@ -1488,10 +1551,10 @@ export function planPostTransition(
     return r
   }
   /** move the post to the bump slot: a new time is not new content (as Change time) */
-  const bumpTime = () => {
+  const bumpTime = (drop?: readonly string[]) => {
     const when = ctx.bumpTo!
     patch.scheduled_for = when
-    const n = freeze('retime', when)
+    const n = freeze('retime', when, drop)
     if (post.approval) patch.approval = { ...post.approval, version: n }
     if (post.qc_pass && post.qc_pass.version === post.sent_version) patch.qc_pass = { ...post.qc_pass, version: n }
     return when
@@ -1500,6 +1563,28 @@ export function planPostTransition(
     const holder = post.assigned_to ?? post.created_by
     if (post.created_by) notify('person', post.created_by)
     if (holder && holder !== post.created_by) notify('person', holder)
+  }
+  const answeredBy = () => String(input.answered_by ?? '').trim() || (hat === 'client' ? 'the client' : String(actor.name ?? actor.id ?? ''))
+  /**
+   * THESE CHANNELS LEAVE THIS POST (one answer per platform): the version is frozen again without them — same
+   * files, words and time, so the team's approval and the quality check carry to it, as a new time's do — and a
+   * booked post is booked again for the platforms that stay (the old booking is pulled before the claim).
+   * Returns the new version's number.
+   */
+  const dropChannels = (drop: readonly string[]) => {
+    const gone = new Set(drop)
+    const n = freeze('retime', undefined, drop)
+    patch.channels = post.channels.filter(id => !gone.has(id))
+    patch.per_channel = Object.fromEntries(Object.entries(post.per_channel).filter(([id]) => !gone.has(id)))
+    if (post.approval) patch.approval = { ...post.approval, version: n }
+    if (post.qc_pass && post.qc_pass.version === post.sent_version) patch.qc_pass = { ...post.qc_pass, version: n }
+    const kept = Object.fromEntries(Object.entries(post.client_review_by ?? {}).filter(([id]) => !gone.has(id)))
+    patch.client_review_by = Object.keys(kept).length ? kept : null
+    if (post.stage === 'booked') {
+      effects.unshift({ when: 'before', kind: 'reschedule_jobs', job_ids: jobs, for_time: post.scheduled_for! })
+      patch.booking = { job_ids: [], pending: true, at, for_time: post.scheduled_for }
+    }
+    return n
   }
 
   switch (act) {
@@ -1529,7 +1614,63 @@ export function planPostTransition(
       notify('account_managers')
       break
     }
+    case 'client_ok_some': {
+      const named = answerChannels(post, input.channels)
+      const r: ClientReview = { version: post.sent_version!, verdict: 'approved', note, by: answeredBy(), at }
+      patch.client_review_by = { ...(post.client_review_by ?? {}), ...Object.fromEntries(named.map(id => [id, r])) }
+      notify('account_managers')
+      if (note) tellMakerAndHolder()
+      break
+    }
+    case 'client_no_some': {
+      // only these platforms come off: they become a Draft of their own with the client's note; the rest stay
+      const named = answerChannels(post, input.channels)
+      const from = post.sent_version!
+      const n = dropChannels(named)
+      effects.push({ when: 'after', kind: 'split_off', channels: named, as: 'not_approved', from_version: from, note, by: answeredBy() })
+      // every platform that stays was already approved one by one: the post is now approved as a whole
+      const left = post.channels.filter(id => !named.includes(id))
+      const ok = new Set(approvedChannels(post))
+      if (left.length > 0 && left.every(id => ok.has(id)) && post.client_review?.verdict !== 'approved') {
+        const whole: ClientReview = { version: n, verdict: 'approved', note: null, by: answeredBy(), at }
+        patch.client_review = whole
+        patch.client_reviews = [...(post.client_reviews ?? []), whole]
+      }
+      break
+    }
+    case 'hold_split': {
+      // 30 minutes out: the approved platforms go at their time, the unanswered ones come off and keep waiting
+      const waiting = unapprovedChannels(post)
+      const from = post.sent_version!
+      const by = Object.values(post.client_review_by ?? {}).sort((a, b) => b.at.localeCompare(a.at))[0]?.by ?? 'the client'
+      const n = dropChannels(waiting)
+      const whole: ClientReview = { version: n, verdict: 'approved', note: null, by, at }
+      patch.client_review = whole
+      patch.client_reviews = [...(post.client_reviews ?? []), whole]
+      effects.push({ when: 'after', kind: 'split_off', channels: waiting, as: 'held', from_version: from, note: null, by })
+      break
+    }
     case 'client_ok_book': {
+      // approved on SOME platforms of a held post: those are booked now; the rest go on waiting as their own post
+      const some = input.channels != null ? answerChannels(post, input.channels) : []
+      const rest = some.length > 0 && some.length < post.channels.length ? post.channels.filter(id => !some.includes(id)) : []
+      if (rest.length > 0) {
+        const from = post.sent_version!
+        const gone = new Set(rest)
+        answer('approved')
+        const when = bumpTime(rest)
+        patch.channels = post.channels.filter(id => !gone.has(id))
+        patch.per_channel = Object.fromEntries(Object.entries(post.per_channel).filter(([id]) => !gone.has(id)))
+        patch.client_review_by = null
+        patch.booking = { job_ids: [], pending: true, at, for_time: when }
+        patch.problem = null
+        effects.push({ when: 'after', kind: 'split_off', channels: rest, as: 'held', from_version: from, note: null, by: answeredBy() })
+        effects.push({ when: 'after', kind: 'queue_publish', for_time: when, now: false })
+        notify('schedulers')
+        notify('account_managers')
+        if (note) tellMakerAndHolder()
+        break
+      }
       answer('approved')
       const when = bumpTime()
       patch.booking = { job_ids: [], pending: true, at, for_time: when }

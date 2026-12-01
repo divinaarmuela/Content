@@ -33,7 +33,8 @@ describe('the tab', () => {
     expect(loader).toMatch(/postOnPortal\(contactOf\(p\), scope\)/)
   })
   it('the client answers the frozen version they saw, with their name, and a note for Not approved', () => {
-    expect(ui).toContain("body: JSON.stringify({ token, post_id: tile.post_id, version: tile.version, action, note: words || null, author_name: name.trim() })")
+    // …and, for an answer about one platform only, that platform's channel (one answer per platform, 1 Dec 2026)
+    expect(ui).toContain("body: JSON.stringify({ token, post_id: tile.post_id, version: tile.version, action, note: words || null, author_name: name.trim(), ...(one ? { channels: [one.channel_id] } : {}) })")
     expect(ui).toContain("if (!name.trim()) { toast.error('Add your name so the team knows who answered.'); return }")
     expect(ui).toContain("if (action === 'client_not_approved' && !words)")
   })
@@ -56,8 +57,13 @@ describe('the client comments on a post (2 Oct 2026: "why can\'t they leave comm
     expect(route).toMatch(/postOnPortal\(post, scope\)/)
   })
   it('the sheet shows the thread and one name box for the answer and the comment', () => {
-    expect(ui).toContain('<Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} />')
-    expect((ui.match(/placeholder="Your name"/g) ?? []).length).toBe(1)
+    // …and the comment box steps aside while "what should change" is open: one box at a time (Paula, 29 Nov 2026)
+    expect(ui).toContain('<Comments token={token} tile={tile} name={name} text={draft} setText={setDraft} picture={picture} files={media} boxHidden={saying !== null} />')
+    expect(ui).toContain('{tile.may_comment && !boxHidden && boxOpen && (')
+    // one name box ON SCREEN: a post going to several platforms draws it inside its answer card, and the shared one
+    // above steps aside for it (1 Dec 2026) — never both
+    expect((ui.match(/placeholder="Your name"/g) ?? []).length).toBe(2)
+    expect(ui).toContain("{(tile.answerable || tile.may_comment) && !(tile.answerable && many && tile.state !== 'not_approved') && (")
   })
 })
 

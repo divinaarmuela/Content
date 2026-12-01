@@ -120,6 +120,8 @@ describe('db-types (generated)', () => {
       'batch',
       // the one portal: the team's choice, the client's word on a booked post, the ask, the history (2 Oct 2026)
       'if_no_answer', 'client_review', 'review_asked', 'client_reviews',
+      // one answer per platform: the platforms approved one by one, and the post a split post left (1 Dec 2026)
+      'client_review_by', 'split_from',
     ])
     // a post always belongs to a client and an item; a draft may not have
     // picked its version, its time or its words yet
@@ -136,7 +138,7 @@ describe('db-types (generated)', () => {
     expect(JSON_COLUMNS.social_posts)
       .toEqual(['slides', 'per_channel', 'channels', 'publish_job_ids',
         'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'cancelled', 'sending', 'automation', 'batch',
-        'client_review', 'review_asked', 'client_reviews'])
+        'client_review', 'review_asked', 'client_reviews', 'client_review_by'])
     expect(JSON_ARRAY_COLUMNS.social_posts)
       .toEqual(['slides', 'channels', 'publish_job_ids', 'client_reviews'])
     expect(JSON_ARRAY_COLUMNS.social_posts).not.toContain('per_channel')

@@ -28,7 +28,7 @@
 import {
   APPROVAL_STEPS_LABEL, MISSED_LABEL, POST_APPROVAL_LANES, POST_TRANSITIONS, ROW_OF, STAGE_LABEL, approveByOf,
   STAGE_WORDS, approvalLine, approvalStepsOf, changesAskedLine, checkPostTransition, clientSendLine, reminderWords,
-  HELD_FOR_CLIENT, heldForClient, STAGE_PAGE, WAITING_FOR_CLIENT, waitingForClient, laneOf, mayWorkOnPost, pageLaneOf, postLaneOf, postActions, postTitle, postTone, postedWords, slotMissed, waitingOn,
+  HELD_FOR_CLIENT, heldForClient, STAGE_PAGE, WAITING_FOR_CLIENT, waitingForClient, waitingForClientWords, laneOf, mayWorkOnPost, pageLaneOf, postLaneOf, postActions, postTitle, postTone, postedWords, slotMissed, waitingOn,
   type Lane, type NowLike, type OfferedAction, type PostAction, type PostActionList, type PostHat,
   type PostStage, type PostState, type StageTone, type TransitionContext, type Waiting,
 } from './post-stage-core'
@@ -489,13 +489,13 @@ export function postCardFace(
     client: String(opts.clientName ?? '').trim() || 'This client',
     clientId: post.client_id,
     stage: waitingForClient(post)
-      ? { label: WAITING_FOR_CLIENT.label, tone: WAITING_FOR_CLIENT.tone }
+      ? { label: waitingForClientWords(post).label, tone: WAITING_FOR_CLIENT.tone }
       : heldForClient(post) ? { label: HELD_FOR_CLIENT.label, tone: HELD_FOR_CLIENT.tone }
       : { label: STAGE_WORDS[post.stage].label, tone: STAGE_WORDS[post.stage].tone },
     tone: postTone(post, opts.now),
     networks: opts.platformOf ? faceNetworks(post, opts.platformOf) : [],
     // "Waiting for client" on the chip, so not "Booked in — it goes out at its time" under it (20 Oct 2026)
-    waiting: { ...wait, ...(waitingForClient(post) ? { line: WAITING_FOR_CLIENT.meaning } : heldForClient(post) ? { line: HELD_FOR_CLIENT.meaning } : {}), sinceWords: sinceDay ? sinceWords(sinceDay, opts.today) : null },
+    waiting: { ...wait, ...(waitingForClient(post) ? { line: waitingForClientWords(post).meaning } : heldForClient(post) ? { line: HELD_FOR_CLIENT.meaning } : {}), sinceWords: sinceDay ? sinceWords(sinceDay, opts.today) : null },
     missed: slotMissed(post, opts.now) ? MISSED_LABEL : null,
     changes: asked && post.stage === 'draft' ? (ca?.note.trim() ? `${asked}: ${ca.note.trim()}` : asked)
       : approvedWithComment(post),

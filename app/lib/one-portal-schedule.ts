@@ -11,7 +11,7 @@ import { optionsFromExtras, readPerChannel } from './schedule-compose-core'
 import { buildPostPreview, clientPreviews, type ClientPreview } from './post-preview-core'
 import { postVersionId, readPostState, type PostState } from './post-stage-core'
 import { scheduledWhen } from './portal-words'
-import { clientIsAsked, ifNoAnswerOf, insideLastSlot, postOnPortal, reviewState, type ReviewState } from './one-portal-core'
+import { approvedChannels, clientIsAsked, earlierNo, ifNoAnswerOf, insideLastSlot, postOnPortal, reviewState, type ReviewState } from './one-portal-core'
 import type { PortalScope } from './portal-owner-core'
 import { pickPoster, type PreviewRow } from './stream-core'
 
@@ -57,6 +57,17 @@ export type ScheduledTile = {
   notes: (PortalPostNote & { version: number | null })[]
   /** the client may add a comment now (anything still to go out) */
   may_comment: boolean
+  /**
+   * ONE ANSWER PER PLATFORM (the owner, 1 Dec 2026): each platform this post goes to, and whether the client has
+   * approved it there. One entry for a post on one platform — the page then asks one question, as it always did.
+   */
+  platforms: { channel_id: string; platform: string; handle: string | null; approved: boolean }[]
+  /**
+   * THIS IS THE POST THEY SAID NO TO, CHANGED (Paula, Senorita, via the owner, 1 Dec 2026: "she approved but it keeps
+   * on coming back" — the posts she had refused were fixed and booked again, and came back looking like new posts she
+   * had never seen). What they asked for last time, so the page can say why it is in front of them again.
+   */
+  updated_after_no: { note: string | null } | null
 }
 
 export type PostedTile = LiveTile & {
@@ -203,6 +214,7 @@ export async function loadScheduling(
     } catch { preview = [] }
     const item = p.source_item_id ? itemById.get(p.source_item_id) : null
     const state = reviewState(p as never)
+    const okChannels = new Set(state === 'not_approved' ? [] : approvedChannels(p))
     // NO APPROVAL NEEDED (25 Nov 2026): the post is in their feed as scheduled and there is nothing to answer
     const answerable = clientIsAsked(p) && (p.stage === 'booked' || (p.stage === 'ready' && ifNoAnswerOf(p) === 'wait' && unanswered(p)))
     return {
@@ -228,6 +240,12 @@ export async function loadScheduling(
       preview,
       notes: clientPostNotes(noteRows as never, p.id, null, 'You').map(n => ({ ...n, version: versionOfNote.get(n.id) ?? null })),
       may_comment: p.stage === 'booked' || p.stage === 'ready' || p.stage === 'draft',
+      updated_after_no: p.stage !== 'draft' && earlierNo(p as never) != null ? { note: p.client_review?.note ?? null } : null,
+      // the frozen version's channels, in its order — the ones the client is looking at
+      platforms: v.channels.flatMap(id => {
+        const a = accountById.get(id)
+        return a ? [{ channel_id: a.id, platform: String(a.platform), handle: a.username ?? a.name ?? null, approved: okChannels.has(a.id) }] : []
+      }),
     }
   }
 

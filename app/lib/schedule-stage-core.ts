@@ -20,7 +20,7 @@
  */
 
 import {
-  MISSED_LABEL, MISSED_TONE, STAGE_LABEL, STAGE_TONE, SCHEDULE_LANES, WAITING_FOR_CLIENT, waitingForClient, HELD_FOR_CLIENT, heldForClient,
+  MISSED_LABEL, MISSED_TONE, STAGE_LABEL, STAGE_TONE, SCHEDULE_LANES, WAITING_FOR_CLIENT, waitingForClient, waitingForClientWords, HELD_FOR_CLIENT, heldForClient,
   failedNetworks, liveNetworks, lostChannels, postActions, postedWords, slotMissed, waitingOn,
   type AccountRef, type NowLike, type OfferedAction, type PostHat, type PostStage, type PostState, type StageTone,
 } from './post-stage-core'
@@ -143,7 +143,7 @@ export function scheduleFacts(post: PostState, accounts: readonly AccountRef[], 
   const holding = waitingForClient(post)
   const label = missed ? MISSED_LABEL
     : post.stage === 'posted' ? postedWords(post)
-      : holding ? WAITING_FOR_CLIENT.label
+      : holding ? waitingForClientWords(post).label
         : heldForClient(post) ? HELD_FOR_CLIENT.label
         : STAGE_LABEL[post.stage]
 
@@ -158,7 +158,7 @@ export function scheduleFacts(post: PostState, accounts: readonly AccountRef[], 
     label,
     tone,
     missed,
-    line: holding && !missed ? WAITING_FOR_CLIENT.meaning : waitingOn(post, now).line,
+    line: holding && !missed ? waitingForClientWords(post).meaning : waitingOn(post, now).line,
     alert: alerts.length > 0 ? alerts.join(' ') : null,
     networks: networkLines(post, accounts),
     partial,

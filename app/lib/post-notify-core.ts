@@ -422,6 +422,21 @@ export function moveWords(action: PostAction | string, target: MoveEmail['target
         cta: 'See the post',
       }
     }
+    case 'client_ok_some': {
+      // one answer per platform (1 Dec 2026): approved on some, the others still to answer
+      const by = Object.values(post.client_review_by ?? {}).sort((a, b) => b.at.localeCompare(a.at))[0]
+      const who = by?.by && by.by !== 'the client' ? by.by : 'The client'
+      const done = Object.keys(post.client_review_by ?? {}).filter(id => post.channels.includes(id)).length
+      const said = quoted(w.note ?? null)
+      return {
+        subject: `The client approved ${done} of ${post.channels.length} platforms: ${title}`,
+        lines: [
+          `${who} approved ${title} on ${done} of its ${post.channels.length} platforms on their portal${said ? `, and left a comment: ${said}` : '.'}`,
+          'The other platforms are still waiting for their answer. Open the post to see which.',
+        ],
+        cta: 'See the post',
+      }
+    }
     case 'client_not_approved': {
       const who = post.client_review?.by && post.client_review.by !== 'the client' ? post.client_review.by : 'The client'
       const said = quoted(post.client_review?.note ?? null)
