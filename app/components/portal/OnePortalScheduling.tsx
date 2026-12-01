@@ -274,13 +274,33 @@ function LinkedInFeed({ profile, onOpen }: { profile: NetworkProfile; onOpen: (o
     <div className="flex flex-col gap-3" data-feed>
       {profile.booked.map(t => {
         const frame = t.preview.find(p => p.platform === profile.network)
+        const needs = t.answerable && !t.no_approval && stateOn(t, profile.network) !== 'approved'
+        const pictures = frame?.media?.length ?? 0
         return (
-          <button key={t.post_id} type="button" onClick={() => onOpen({ booked: t })} className="relative rounded-card border border-border bg-card p-3 text-left hover:border-foreground/40" data-booked={t.post_id}>
-            <span className="mb-2 inline-flex items-center gap-1.5 text-[12px] font-semibold">
-              <span className={`h-2 w-2 rounded-full ${toneOf(t, profile.network)}`} aria-hidden />{t.when ?? 'Booked'} · {portalStateWords({ ...t, state: stateOn(t, profile.network) })}
-            </span>
-            {frame ? <div className="pointer-events-none"><PostPreviewFrame preview={frame as never} /></div> : <Cover tile={t} className="aspect-[1.91/1] w-full rounded" />}
-          </button>
+          // THE ARROWS MOVE THE PICTURES; ONE BUTTON OPENS THE POST (the owner, 1 Dec 2026, Capila's Facebook feed on a
+          // desktop: "what's the point of clicking the arrows or dots and it opens another popup … and there's space
+          // on big screen"). The whole card was one button with a dead preview inside it, so an arrow opened the popup,
+          // and on a wide screen the 400px preview left half the card empty. Now the preview works where it sits, and
+          // beside it (above it on a phone) the card says when it goes out, where it stands, and has the one button.
+          <div key={t.post_id} className="rounded-card border border-border bg-card p-3 sm:p-4" data-booked={t.post_id}>
+            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+              <div className="w-full sm:w-[400px] sm:shrink-0" data-feed-preview>
+                {frame ? <PostPreviewFrame preview={frame as never} /> : <Cover tile={t} className="aspect-[1.91/1] w-full rounded" />}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-3 sm:pt-1">
+                <p className="text-[17px] font-semibold leading-snug">{t.title}</p>
+                <p className="flex items-center gap-2 text-[14px]">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${toneOf(t, profile.network)}`} aria-hidden />
+                  <span><span className="font-semibold">{portalStateWords({ ...t, state: stateOn(t, profile.network) })}</span>{t.when ? ` · goes out ${t.when}` : ''}</span>
+                </p>
+                {pictures > 1 && <p className="text-[13px] text-muted-foreground">{pictures} pictures — use the arrows on the post to see each one.</p>}
+                <button type="button" onClick={() => onOpen({ booked: t })} data-open-post={t.post_id}
+                  className={`inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 text-[15px] font-semibold sm:w-fit ${needs ? 'bg-foreground text-background' : 'border border-border hover:border-foreground/40'}`}>
+                  {needs ? 'Review and answer' : 'Open this post'}
+                </button>
+              </div>
+            </div>
+          </div>
         )
       })}
       {profile.posted.map(t => (

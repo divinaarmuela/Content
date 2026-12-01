@@ -479,6 +479,10 @@ export function tabTone(n: { problems?: readonly string[] }): 'ok' | 'problem' {
  */
 export function fitRange(platform: string, kind: string): readonly [number, number] | null {
   if (platform === 'instagram' && (kind === 'feed' || kind === 'carousel')) return [4 / 5, 1.91]
+  // FACEBOOK, LINKEDIN AND THREADS TOO (1 Dec 2026 — the same Capila carousel, on its Facebook frame: every 4:5 slide
+  // was cut top and bottom by a fixed square, and the logo at the top went with it). The fix of 12 Nov covered
+  // Instagram only. These three also show a picture at its own shape; a client approving a post must see all of it.
+  if ((platform === 'facebook' || platform === 'linkedin' || platform === 'threads') && (kind === 'feed' || kind === 'carousel')) return [4 / 5, 1.91]
   return null
 }
 
