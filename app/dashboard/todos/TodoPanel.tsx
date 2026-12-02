@@ -18,6 +18,7 @@ import { uploadFiles } from '../uploadQueue'
 import { UploadRows, useUploadGroup } from '../UploadRows'
 import { activityWords, assigneesOf, isAssignee, continueList, dependableIds, formatNote, idsOf, mayCommentOnTodo, mayEditTodo, openBlockers, parseNote, todoFilesOf, type NoteSpan, type TodoFile, linkParts } from '../../lib/todo-core'
 import { dueTone, shortDue } from './todo-words'
+import PersonSearch from './PersonSearch'
 import DuePicker from './DuePicker'
 import { normaliseRepeat } from '../../lib/todo-repeat-core'
 
@@ -313,17 +314,11 @@ export default function TodoPanel({
                     )}
                   </span>
                 ))}
-                {/* the + IS the picker: it stays mounted, so the choice is never lost when the menu closes (2 Dec 2026 —
-                    a picker that unmounted on close dropped the pick, and "the assignee is broke"); keyed on the list
-                    so it is empty again after each pick */}
+                {/* the + searches (2 Dec 2026: "instead of scroll can we have a search"): type a name, Enter picks */}
                 {editable && (
-                  <Select key={assignees.join(',')} value="" onValueChange={v => { if (v && !assignees.includes(v)) setAssignees([...assignees, v], 'Assigned') }}>
-                    <SelectTrigger aria-label="Add an assignee"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border p-0 hover:bg-muted [&>svg:last-child]:hidden">
-                      <Plus className="h-3.5 w-3.5" aria-hidden />
-                    </SelectTrigger>
-                    <SelectContent>{people.filter(p => !assignees.includes(p.id)).map(p => <SelectItem key={p.id} value={p.id}>{p.id === viewer.id ? 'Me' : p.name}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <PersonSearch
+                    people={people.filter(p => !assignees.includes(p.id)).map(p => ({ id: p.id, name: p.id === viewer.id ? `${p.name} (me)` : p.name }))}
+                    onPick={id => { if (!assignees.includes(id)) setAssignees([...assignees, id], 'Assigned') }} />
                 )}
                 {!editable && assignees.length === 0 && <span className="text-[14px] text-muted-foreground">No one</span>}
               </dd>
