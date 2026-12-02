@@ -27,12 +27,12 @@ export const TRIAL_CHOICES: readonly { value: '' | TrialStrategy; label: string;
   {
     value: 'MANUAL',
     label: 'Non-followers first — we decide',
-    help: 'Only people who do not follow the account see it. It reaches the followers when somebody graduates it in the Instagram app.',
+    help: 'Non-followers see it first. You share it to followers from the Instagram app when ready.',
   },
   {
     value: 'SS_PERFORMANCE',
     label: 'Non-followers first — Instagram decides',
-    help: 'Only non-followers see it. Instagram moves it to the followers on its own when it performs well.',
+    help: 'Non-followers see it first. Instagram shares it to followers if it does well.',
   },
 ]
 

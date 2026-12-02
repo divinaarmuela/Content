@@ -1425,7 +1425,7 @@ export default function PostWindow({
               {trial && (
                 <p className="rounded-inner border border-accent-blue/40 bg-accent-blue/10 px-3 py-2 text-[12px] leading-snug">
                   <strong>Trial Reel.</strong>{' '}
-                  {`${TRIAL_SENTENCE} ${trial === 'MANUAL' ? 'Somebody graduates it by hand in the Instagram app.' : 'Instagram graduates it on its own if it performs well.'}`}
+                  {`${TRIAL_SENTENCE} ${trial === 'MANUAL' ? 'You share it to followers from the Instagram app when ready.' : 'Instagram shares it to followers if it does well.'}`}
                 </p>
               )}
               {editable && (copiesLine

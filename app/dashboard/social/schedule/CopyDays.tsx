@@ -64,9 +64,9 @@ export default function CopyDays({ tz, copy, chosen, trial = '', onChange }: {
           </div>
           {trial && (
             <p className="text-[12px] text-muted-foreground">
-              {`Each copy goes on Instagram only, shown first to people who don't follow the account. ${trial === 'MANUAL'
-                ? 'It reaches the followers when somebody graduates it in the Instagram app.'
-                : 'Instagram moves it to the followers on its own if it does well.'} This post keeps its own channels.${copy.igOnPost ? '' : ' Instagram was not on this post, so the copies start as drafts for a check.'}`}
+              {`Instagram only. Non-followers see it first; ${trial === 'MANUAL'
+                ? 'you share it to followers from the Instagram app when ready.'
+                : 'Instagram shares it to followers if it does well.'}${copy.igOnPost ? '' : ' Starts as a draft.'}`}
             </p>
           )}
         </div>
