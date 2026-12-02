@@ -115,7 +115,6 @@ export default function TodoPanel({
   const onIt = isAssignee(t, viewer.id) || t.created_by === viewer.id || followers.includes(viewer.id)
   // SEVERAL ASSIGNEES (the owner, 2 Dec 2026: "assigned allow more than one")
   const assignees = assigneesOf(t)
-  const [addingAssignee, setAddingAssignee] = useState(false)
   const setAssignees = (ids: string[], said: string) => void patch({ assignee_ids: ids } as never, said)
 
   const send = useCallback(async (path: string, init: RequestInit, said?: string) => {
@@ -314,15 +313,18 @@ export default function TodoPanel({
                     )}
                   </span>
                 ))}
-                {editable && (addingAssignee ? (
-                  <Select open onOpenChange={o => { if (!o) setAddingAssignee(false) }} onValueChange={v => { setAddingAssignee(false); setAssignees([...assignees, v], 'Assigned') }}>
-                    <SelectTrigger className="h-8 w-48 rounded-md text-[13px]" aria-label="Add an assignee"><SelectValue placeholder="Pick a person" /></SelectTrigger>
+                {/* the + IS the picker: it stays mounted, so the choice is never lost when the menu closes (2 Dec 2026 —
+                    a picker that unmounted on close dropped the pick, and "the assignee is broke"); keyed on the list
+                    so it is empty again after each pick */}
+                {editable && (
+                  <Select key={assignees.join(',')} value="" onValueChange={v => { if (v && !assignees.includes(v)) setAssignees([...assignees, v], 'Assigned') }}>
+                    <SelectTrigger aria-label="Add an assignee"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border p-0 hover:bg-muted [&>svg:last-child]:hidden">
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                    </SelectTrigger>
                     <SelectContent>{people.filter(p => !assignees.includes(p.id)).map(p => <SelectItem key={p.id} value={p.id}>{p.id === viewer.id ? 'Me' : p.name}</SelectItem>)}</SelectContent>
                   </Select>
-                ) : (
-                  <button type="button" aria-label="Add an assignee" onClick={() => setAddingAssignee(true)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border hover:bg-muted"><Plus className="h-3.5 w-3.5" aria-hidden /></button>
-                ))}
+                )}
                 {!editable && assignees.length === 0 && <span className="text-[14px] text-muted-foreground">No one</span>}
               </dd>
             </div>
