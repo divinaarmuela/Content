@@ -1868,6 +1868,9 @@ export default function PostWindow({
                   at: post?.scheduled_for ?? null,
                   nowMs,
                   mayKeep: !!post && ['ready', 'booked', 'posted'].includes(post.stage) && (!!post.approval || !!post.qc_pass),
+                  // a Trial Reel copy (2 Dec 2026): one video, and an Instagram on the client to put it on
+                  trialOk: media.length === 1 && media[0].type === 'video' && accounts.some(x => String(x.platform) === 'instagram'),
+                  igOnPost: chosen.some(x => String(x.platform) === 'instagram'),
                 }}
                 tz={tz}
                 recipients={recipients}
@@ -1955,7 +1958,7 @@ function QuestionPanel({ asking, busy, tz, recipients, team, makerId, now, onNow
   asking: { q: Question; answers: Answers; problem: string | null }
   busy: boolean
   /** Duplicate: the original's time, the clock, and whether its approval may be kept */
-  copy?: { at: string | null; nowMs: number; mayKeep: boolean }
+  copy?: { at: string | null; nowMs: number; mayKeep: boolean; trialOk?: boolean; igOnPost?: boolean }
   tz: string
   recipients: { email: string; name: string }[]
   team: { id: string; name: string }[]
@@ -1977,7 +1980,7 @@ function QuestionPanel({ asking, busy, tz, recipients, team, makerId, now, onNow
     <div role="group" aria-label={q.label} data-question={q.action} className="flex flex-col gap-2 rounded-inner border border-accent-blue/50 bg-tint-blue/40 p-3">
       <p className="text-[13px] font-semibold">{q.prompt}</p>
 
-      {q.needs.includes('copies') && copy && <CopyDays tz={tz} copy={copy} chosen={a.keep_approval ?? undefined} onChange={patch => set(patch)} />}
+      {q.needs.includes('copies') && copy && <CopyDays tz={tz} copy={copy} chosen={a.keep_approval ?? undefined} trial={a.trial ?? ''} onChange={patch => set(patch)} />}
 
       {q.needs.includes('time') && (
         <div className="flex flex-wrap items-center gap-2">

@@ -10,11 +10,13 @@ import { copiesKeepApproval, copyDayChoices, copyTimes, type Answers } from '@/a
  * Fourteen day buttons with tomorrow already ticked, one time of day (the original's own, changeable), and, when the
  * original has been approved, one choice: the copies start as drafts, or they keep the approval and are booked in.
  */
-export default function CopyDays({ tz, copy, chosen, onChange }: {
+export default function CopyDays({ tz, copy, chosen, trial = '', onChange }: {
   tz: string
-  copy: { at: string | null; nowMs: number; mayKeep: boolean }
+  copy: { at: string | null; nowMs: number; mayKeep: boolean; trialOk?: boolean; igOnPost?: boolean }
   /** what somebody picked for the copies; undefined until they pick */
   chosen: boolean | undefined
+  /** the copies as a Trial Reel on Instagram only (2 Dec 2026); '' = ordinary copies */
+  trial?: '' | 'MANUAL' | 'SS_PERFORMANCE'
   onChange: (patch: Partial<Answers>) => void
 }) {
   // BOOKED IN UNLESS TOLD OTHERWISE (the owner, 25 Nov 2026 — see copiesKeepApproval)
@@ -52,7 +54,24 @@ export default function CopyDays({ tz, copy, chosen, onChange }: {
           className="h-11 rounded-full border border-border bg-surface px-3 text-[13px]" />
         <span className="font-normal text-muted-foreground">{picked.length === 0 ? 'No days ticked' : picked.length === 1 ? '1 copy' : `${picked.length} copies`}</span>
       </label>
-      {copy.mayKeep && (
+      {copy.trialOk && (
+        <div className="flex flex-col gap-1.5" role="group" aria-label="Post the copies as a Trial Reel">
+          <div className="flex flex-wrap gap-1.5">
+            {([['', 'Same as this post'], ['MANUAL', 'Trial Reel — we decide'], ['SS_PERFORMANCE', 'Trial Reel — Instagram decides']] as const).map(([v, label]) => (
+              <button key={v || 'same'} type="button" aria-pressed={trial === v} onClick={() => onChange({ trial: v })}
+                className={`${choice} ${trial === v ? 'border-foreground bg-foreground text-background' : 'border-border bg-surface text-foreground'}`}>{label}</button>
+            ))}
+          </div>
+          {trial && (
+            <p className="text-[12px] text-muted-foreground">
+              {`Each copy goes on Instagram only, shown first to people who don't follow the account. ${trial === 'MANUAL'
+                ? 'It reaches the followers when somebody graduates it in the Instagram app.'
+                : 'Instagram moves it to the followers on its own if it does well.'} This post keeps its own channels.${copy.igOnPost ? '' : ' Instagram was not on this post, so the copies start as drafts for a check.'}`}
+            </p>
+          )}
+        </div>
+      )}
+      {copy.mayKeep && !(trial && !copy.igOnPost) && (
         <div className="flex flex-col gap-1.5" role="group" aria-label="What the copies need">
           <div className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={keep} onClick={() => onChange({ keep_approval: true })}

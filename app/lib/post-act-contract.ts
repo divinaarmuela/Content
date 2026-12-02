@@ -93,6 +93,8 @@ export type PostActRequest = {
   copies?: string[] | null
   /** Duplicate: the copies keep the original's approval and are booked in */
   keep_approval?: boolean | null
+  /** Duplicate: the copies are a Trial Reel on the client's Instagram only — who decides when followers see it */
+  trial?: 'MANUAL' | 'SS_PERFORMANCE' | null
 }
 
 /** The body of the portal's post decision (`api/portal/act`, P6). */
@@ -212,6 +214,10 @@ export function parsePostActRequest(body: unknown): { ok: true; request: PostAct
   if (body.keep_approval !== undefined && body.keep_approval !== null) {
     if (typeof body.keep_approval !== 'boolean') return { ok: false, reason: '"keep_approval" has to be yes or no.' }
     request.keep_approval = body.keep_approval
+  }
+  if (body.trial !== undefined && body.trial !== null && body.trial !== '') {
+    if (body.trial !== 'MANUAL' && body.trial !== 'SS_PERFORMANCE') return { ok: false, reason: 'Pick who decides when the Trial Reel reaches the followers.' }
+    request.trial = body.trial
   }
   return { ok: true, request }
 }

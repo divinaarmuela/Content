@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
+import { buildActRequest } from '../app/lib/post-window-core'
 import { describe, expect, it } from 'vitest'
 import {
   POST_ACTIONS, POST_APPROVAL_LANES, POST_HATS, POST_STAGES, POST_TRANSITIONS, ROW_OF, SCHEDULE_LANES,
   STAGE_LABEL, STAGE_MEANING, STAGE_TONE, MISSED_LABEL, INSTAGRAM_MAX,
-  KEEP_NEEDS_APPROVAL, MAX_COPIES, duplicateProblem, approvalLine, approvalReminderTimes, approvalStepsOf, approveByOf, changesAskedLine, checkPostTransition,
+  KEEP_NEEDS_APPROVAL, MAX_COPIES, TRIAL_NEEDS_INSTAGRAM, TRIAL_NEEDS_VIDEO, trialCopyProblem, duplicateProblem, approvalLine, approvalReminderTimes, approvalStepsOf, approveByOf, changesAskedLine, checkPostTransition,
   clientSendLine, commentVisibleTo, compositionProblems, defaultApproveBy, failedNetworks, hatsFor,
   instagramOverflow, laneOf, notesForFile, outcomeAction, outcomeVerdict, pageLaneOf, planPostTransition,
   postActions, postTone, postedWords, readPostState, slotMissed, waitingOn, waitingOnViewer,
@@ -583,6 +584,33 @@ describe('Duplicate onto the days picked (the owner, 23 Nov 2026; Renee: the sam
     if (!plan.ok) throw new Error(plan.reason)
     expect(plan.effects.filter(e => e.kind === 'create_post')).toEqual([day(1), day(2)].map(t => (
       { when: 'after', kind: 'create_post', stage: 'ready', platforms: null, carry_approval: true, scheduled_for: t, copy: true })))
+  })
+
+  // the owner, 2 Dec 2026: a LinkedIn and TikTok video they want to post as a trial reel too
+  describe('as a Trial Reel on Instagram', () => {
+    const video = [{ url: 'https://media.mdmmarketing.com.au/test/v.mp4', name: 'v.mp4', type: 'video' as const }]
+    const liTt = () => post('draft', { slides: video, channels: ['acc-li', 'acc-tt'] } as never)
+    it('carries the strategy on every copy', () => {
+      for (const trial of ['MANUAL', 'SS_PERFORMANCE'] as const) {
+        const plan = planPostTransition(liTt(), 'duplicate', actorFor('scheduler'), { copies: [day(1)], trial }, CTX)
+        if (!plan.ok) throw new Error(plan.reason)
+        expect(plan.effects.filter(e => e.kind === 'create_post')).toEqual([
+          { when: 'after', kind: 'create_post', stage: 'draft', platforms: null, carry_approval: false, scheduled_for: day(1), copy: true, trial }])
+      }
+    })
+    it('is refused without one video, or with no Instagram on the client', () => {
+      expect(trialCopyProblem({ slides: slides(1) }, ACCOUNTS)).toEqual({ code: 'invalid', reason: TRIAL_NEEDS_VIDEO })
+      expect(trialCopyProblem({ slides: [...video, ...video] }, ACCOUNTS)?.reason).toBe(TRIAL_NEEDS_VIDEO)
+      expect(trialCopyProblem({ slides: video }, ACCOUNTS.filter(a => a.platform !== 'instagram'))).toEqual({ code: 'invalid', reason: TRIAL_NEEDS_INSTAGRAM })
+      expect(trialCopyProblem({ slides: video }, [{ id: 'acc-ig', platform: 'instagram', live: false }])?.reason).toBe(TRIAL_NEEDS_INSTAGRAM)
+      expect(trialCopyProblem({ slides: video }, ACCOUNTS)).toBeNull()
+      const refused = checkPostTransition(post('draft', { slides: slides(2) } as never), 'duplicate', actorFor('scheduler'), { copies: [day(1)], trial: 'MANUAL' }, CTX)
+      expect(refused).toMatchObject({ ok: false })
+    })
+    it('an unknown strategy is refused', () => {
+      const r = checkPostTransition(liTt(), 'duplicate', actorFor('scheduler'), { copies: [day(1)], trial: 'SOMETIMES' as never }, CTX)
+      expect(r).toMatchObject({ ok: false })
+    })
   })
 })
 
@@ -1202,5 +1230,20 @@ describe('Schedule it — a super admin books a Draft or a post at the quality c
     const plain = readPostState({ ...base, approval: TEAM_APPROVAL })
     expect(plain?.approval).toEqual({ ...TEAM_APPROVAL })
     expect(approvalLine(plain?.approval, () => 'joy')).toBe('Passed quality check — Joy')
+  })
+})
+
+describe('the Duplicate request carries a Trial Reel (2 Dec 2026)', () => {
+  it('the window sends it, and the route takes the two strategies and refuses anything else', () => {
+    const p = { rev: 3, sent_version: null, created_by: 'u' }
+    expect(buildActRequest(p, 'duplicate', { copies: [at(24)], trial: 'MANUAL' }).trial).toBe('MANUAL')
+    expect(buildActRequest(p, 'duplicate', { copies: [at(24)], trial: '' }).trial).toBeUndefined()
+    for (const trial of ['MANUAL', 'SS_PERFORMANCE']) {
+      const r = parsePostActRequest({ action: 'duplicate', expect_rev: 0, copies: [], trial })
+      expect(r.ok && r.request.trial).toBe(trial)
+    }
+    const plain = parsePostActRequest({ action: 'duplicate', expect_rev: 0, copies: [], trial: '' })
+    expect(plain.ok && plain.request.trial).toBeFalsy()
+    expect(parsePostActRequest({ action: 'duplicate', expect_rev: 0, copies: [], trial: 'SOMETIMES' }).ok).toBe(false)
   })
 })

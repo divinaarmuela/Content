@@ -988,6 +988,25 @@ export type TransitionInput = {
   copies?: readonly string[] | null
   /** Duplicate: the copies keep the original's approval and are booked in, instead of starting as drafts */
   keep_approval?: boolean | null
+  /** Duplicate: the copies are a Trial Reel on the client's Instagram only (2 Dec 2026) */
+  trial?: 'MANUAL' | 'SS_PERFORMANCE' | null
+}
+
+/**
+ * DUPLICATE AS A TRIAL REEL (the owner, 2 Dec 2026: a video on a card for LinkedIn and TikTok, and "they want to do a
+ * trial reel"). Only Instagram has trial Reels, so the copy is a post of its own on the client's Instagram alone, set
+ * to the strategy picked; the original keeps its own channels. It needs one video, and an Instagram on the client.
+ */
+export const TRIAL_NEEDS_INSTAGRAM = 'This client has no Instagram connected, so there is nowhere to post a Trial Reel.'
+export const TRIAL_NEEDS_VIDEO = 'A Trial Reel is one video. This post is not a single video.'
+export function trialCopyProblem(
+  post: Pick<PostState, 'slides'>,
+  accounts: readonly AccountRef[] | null,
+): { code: 'invalid'; reason: string } | null {
+  const slides = post.slides ?? []
+  if (slides.length !== 1 || slides[0]?.type !== 'video') return { code: 'invalid', reason: TRIAL_NEEDS_VIDEO }
+  if (accounts && !accounts.some(a => a.platform === 'instagram' && a.live !== false)) return { code: 'invalid', reason: TRIAL_NEEDS_INSTAGRAM }
+  return null
 }
 
 /** the most copies one press of Duplicate makes: a month of daily posts */
@@ -1221,6 +1240,11 @@ export function checkPostTransition(
     case 'duplicate': {
       const p = duplicateProblem(post, input.copies, input.keep_approval === true, now)
       if (p) return refuse(p.code, p.reason)
+      if (input.trial) {
+        if (input.trial !== 'MANUAL' && input.trial !== 'SS_PERFORMANCE') return refuse('invalid', 'Pick who decides when the Trial Reel reaches the followers.')
+        const t = trialCopyProblem(post, accounts)
+        if (t) return refuse(t.code, t.reason)
+      }
       break
     }
 
@@ -1414,7 +1438,7 @@ export type PostEffect =
   | { when: 'after'; kind: 'queue_publish'; for_time: string; now: boolean }
   | { when: 'after'; kind: 'notify'; to: NotifyTarget; action: PostAction; person_id?: string | null }
   /** `scheduled_for` and `copy`: a Duplicate's copy, at its own time (23 Nov 2026); without them, Post the missing networks */
-  | { when: 'after'; kind: 'create_post'; stage: 'ready' | 'draft'; platforms: string[] | null; carry_approval: boolean; scheduled_for?: string | null; copy?: boolean }
+  | { when: 'after'; kind: 'create_post'; stage: 'ready' | 'draft'; platforms: string[] | null; carry_approval: boolean; scheduled_for?: string | null; copy?: boolean; trial?: 'MANUAL' | 'SS_PERFORMANCE' }
   | { when: 'instead'; kind: 'delete_post' }
   /**
    * SOME PLATFORMS LEAVE AS A POST OF THEIR OWN (one answer per platform): `not_approved` — the client said no to
@@ -1855,7 +1879,10 @@ export function planPostTransition(
       const keep = input.keep_approval === true
       const times: (string | null)[] = (input.copies ?? []).length > 0 ? [...input.copies!].sort((a, b) => ms(a) - ms(b)) : [null]
       for (const t of times) {
-        effects.push({ when: 'after', kind: 'create_post', stage: keep ? 'ready' : 'draft', platforms: null, carry_approval: keep, scheduled_for: t, copy: true })
+        effects.push({
+          when: 'after', kind: 'create_post', stage: keep ? 'ready' : 'draft', platforms: null, carry_approval: keep, scheduled_for: t, copy: true,
+          ...(input.trial ? { trial: input.trial } : {}),
+        })
       }
       break
     }

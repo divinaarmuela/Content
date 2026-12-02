@@ -303,6 +303,8 @@ export type Answers = {
   copies?: string[] | null
   /** Duplicate: keep the original's approval and book the copies in */
   keep_approval?: boolean | null
+  /** Duplicate: the copies are a Trial Reel on the client's Instagram only; '' = ordinary copies */
+  trial?: '' | 'MANUAL' | 'SS_PERFORMANCE' | null
 }
 
 export type Question = {
@@ -426,6 +428,7 @@ export function buildActRequest(post: Pick<PostState, 'rev' | 'sent_version' | '
   if (needs.includes('copies')) {
     req.copies = [...(a.copies ?? [])]
     if (a.keep_approval) req.keep_approval = true
+    if (a.trial) req.trial = a.trial
   }
   if (needs.includes('recipients')) {
     // a reminder is an email of the same send: never a copied link, never a new answer-by time

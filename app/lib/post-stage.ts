@@ -882,8 +882,12 @@ async function afterLanded(
 
   if (bookingProblem) return refusal('jobs', bookingProblem, final)
   // a Duplicate says how many it made and where they are, not just "Duplicated"
+  // a Trial Reel copy keeps the approval only when the original was already on that Instagram (createFollowUp)
+  const trialKept = !input.trial || loaded.accounts
+    .filter(a => String(a.platform) === 'instagram' && a.active !== false)
+    .every(a => landed.channels.includes(a.id))
   const copyWords = done.action === 'duplicate' && createdIds.length > 0
-    ? `${createdIds.length === 1 ? '1 copy' : `${createdIds.length} copies`} made${input.keep_approval === true ? ', approved and booked in where the channel took them' : ', as drafts'}`
+    ? `${createdIds.length === 1 ? (input.trial ? '1 Trial Reel' : '1 copy') : `${createdIds.length} ${input.trial ? 'Trial Reels' : 'copies'}`} made${input.trial ? ' on Instagram' : ''}${input.keep_approval === true && trialKept ? ', approved and booked in where the channel took them' : ', as drafts'}`
     : null
   const answer = { ok: true as const, post: final, stage: done.to === 'deleted' ? 'deleted' as const : final.stage, words: copyWords ?? done.words }
   return {
@@ -1081,7 +1085,7 @@ async function safeCancel(jobId: string): Promise<{ ok: true } | { ok: false; er
  */
 async function createFollowUp(
   source: PostState,
-  effect: { stage: 'ready' | 'draft'; platforms: string[] | null; carry_approval: boolean; scheduled_for?: string | null; copy?: boolean },
+  effect: { stage: 'ready' | 'draft'; platforms: string[] | null; carry_approval: boolean; scheduled_for?: string | null; copy?: boolean; trial?: 'MANUAL' | 'SS_PERFORMANCE' },
   actor: EngineActor,
   loaded: Loaded,
   at: string,
@@ -1091,10 +1095,20 @@ async function createFollowUp(
   const when = effect.copy ? (effect.scheduled_for ?? null) : null
   const frozen = (effect.copy && !effect.carry_approval ? null : copyOfVersion(await loadFrozenVersion(source.id, source.sent_version))) ?? copyOfPost(source)
   const byId = new Map(loaded.accounts.map(a => [a.id, a]))
-  const channels = effect.platforms
-    ? frozen.channels.filter(id => effect.platforms!.includes(String(byId.get(id)?.platform ?? '')))
-    : frozen.channels
-  const perChannel = Object.fromEntries(Object.entries(frozen.per_channel).filter(([id]) => channels.includes(id)))
+  // A TRIAL REEL COPY (2 Dec 2026): the client's Instagram only, as a Reel with the strategy picked — whatever channels
+  // the original had. An Instagram the original was not on was never approved, so that copy starts as a draft.
+  const trialIg = effect.trial
+    ? loaded.accounts.filter(a => String(a.platform) === 'instagram' && a.active !== false).map(a => a.id)
+    : null
+  if (trialIg && trialIg.length === 0) return null
+  const channels = trialIg
+    ?? (effect.platforms
+      ? frozen.channels.filter(id => effect.platforms!.includes(String(byId.get(id)?.platform ?? '')))
+      : frozen.channels)
+  const perChannel = trialIg
+    ? Object.fromEntries(trialIg.map(id => [id, { ...(frozen.per_channel[id] ?? {}), kind: 'reel', trialGraduation: effect.trial }]))
+    : Object.fromEntries(Object.entries(frozen.per_channel).filter(([id]) => channels.includes(id)))
+  if (trialIg && !trialIg.every(id => frozen.channels.includes(id))) effect = { ...effect, stage: 'draft', carry_approval: false }
   const id = randomUUID()
   const base: Record<string, unknown> = {
     id,
@@ -1346,6 +1360,7 @@ export async function actOnPost(user: TeamUser, postId: string, request: PostAct
     ...(request.if_no_answer ? { if_no_answer: request.if_no_answer } : {}),
     ...(request.copies ? { copies: request.copies } : {}),
     ...(request.keep_approval ? { keep_approval: true } : {}),
+    ...(request.trial ? { trial: request.trial } : {}),
   })
 }
 
