@@ -16,7 +16,7 @@ import { downloadHref } from '../../lib/download-core'
 import { extractMentions } from '../../lib/mention-core'
 import { uploadFiles } from '../uploadQueue'
 import { UploadRows, useUploadGroup } from '../UploadRows'
-import { activityWords, continueList, dependableIds, formatNote, idsOf, mayCommentOnTodo, mayEditTodo, openBlockers, parseNote, todoFilesOf, type NoteSpan, type TodoFile, linkParts } from '../../lib/todo-core'
+import { activityWords, assigneesOf, isAssignee, continueList, dependableIds, formatNote, idsOf, mayCommentOnTodo, mayEditTodo, openBlockers, parseNote, todoFilesOf, type NoteSpan, type TodoFile, linkParts } from '../../lib/todo-core'
 import { dueTone, shortDue } from './todo-words'
 import DuePicker from './DuePicker'
 import { normaliseRepeat } from '../../lib/todo-repeat-core'
@@ -112,7 +112,11 @@ export default function TodoPanel({
   const likes = idsOf(t.likes)
   const followers = idsOf(t.followers)
   const iLike = likes.includes(viewer.id)
-  const onIt = t.owner_id === viewer.id || t.created_by === viewer.id || followers.includes(viewer.id)
+  const onIt = isAssignee(t, viewer.id) || t.created_by === viewer.id || followers.includes(viewer.id)
+  // SEVERAL ASSIGNEES (the owner, 2 Dec 2026: "assigned allow more than one")
+  const assignees = assigneesOf(t)
+  const [addingAssignee, setAddingAssignee] = useState(false)
+  const setAssignees = (ids: string[], said: string) => void patch({ assignee_ids: ids } as never, said)
 
   const send = useCallback(async (path: string, init: RequestInit, said?: string) => {
     try {
@@ -299,12 +303,27 @@ export default function TodoPanel({
           <dl className="flex flex-col gap-1">
             <div className="flex min-h-9 items-center gap-3">
               <dt className={label}>Assignee</dt>
-              <dd className="flex min-w-0 items-center gap-2">
-                <Avatar name={names.get(t.owner_id ?? '') ?? '?'} />
-                <Select disabled={!editable} value={t.owner_id ?? viewer.id} onValueChange={v => void patch({ owner_id: v }, 'Reassigned')}>
-                  <SelectTrigger className="h-8 w-56 rounded-md border-transparent px-2 text-[14px] hover:border-border" aria-label="Assignee"><SelectValue /></SelectTrigger>
-                  <SelectContent>{people.map(p => <SelectItem key={p.id} value={p.id}>{p.id === viewer.id ? 'Me' : p.name}</SelectItem>)}</SelectContent>
-                </Select>
+              <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {assignees.map(id => (
+                  <span key={id} className="flex h-8 items-center gap-1.5 rounded-full border border-border pl-1 pr-1.5 text-[14px]">
+                    <Avatar name={names.get(id) ?? '?'} />
+                    <span className="max-w-40 truncate">{id === viewer.id ? 'Me' : names.get(id) ?? 'Someone'}</span>
+                    {editable && (
+                      <button type="button" aria-label={`Take ${names.get(id) ?? 'them'} off`} onClick={() => setAssignees(assignees.filter(x => x !== id), 'Taken off')}
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-3 w-3" aria-hidden /></button>
+                    )}
+                  </span>
+                ))}
+                {editable && (addingAssignee ? (
+                  <Select open onOpenChange={o => { if (!o) setAddingAssignee(false) }} onValueChange={v => { setAddingAssignee(false); setAssignees([...assignees, v], 'Assigned') }}>
+                    <SelectTrigger className="h-8 w-48 rounded-md text-[13px]" aria-label="Add an assignee"><SelectValue placeholder="Pick a person" /></SelectTrigger>
+                    <SelectContent>{people.filter(p => !assignees.includes(p.id)).map(p => <SelectItem key={p.id} value={p.id}>{p.id === viewer.id ? 'Me' : p.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                ) : (
+                  <button type="button" aria-label="Add an assignee" onClick={() => setAddingAssignee(true)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-border hover:bg-muted"><Plus className="h-3.5 w-3.5" aria-hidden /></button>
+                ))}
+                {!editable && assignees.length === 0 && <span className="text-[14px] text-muted-foreground">No one</span>}
               </dd>
             </div>
             <div className="flex min-h-9 items-center gap-3">
@@ -514,12 +533,12 @@ export default function TodoPanel({
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
             <span>Collaborators</span>
             <span className="flex -space-x-1.5">
-              {[t.owner_id, t.created_by, ...followers].filter((x, i, a): x is string => !!x && a.indexOf(x) === i && names.has(x)).map(id => <Avatar key={id} name={names.get(id) ?? '?'} />)}
+              {[...assignees, t.created_by, ...followers].filter((x, i, a): x is string => !!x && a.indexOf(x) === i && names.has(x)).map(id => <Avatar key={id} name={names.get(id) ?? '?'} />)}
             </span>
             {adding ? (
               <Select onValueChange={v => { setAdding(false); void send(`/api/todos/${t.id}/follow`, { method: 'POST', body: JSON.stringify({ on: true, person_id: v }) }, 'Collaborator added').then(() => loadActivity()) }}>
                 <SelectTrigger className="h-8 w-48 rounded-md text-[13px]" aria-label="Add a collaborator"><SelectValue placeholder="Pick a person" /></SelectTrigger>
-                <SelectContent>{people.filter(p => !followers.includes(p.id) && p.id !== t.owner_id && p.id !== t.created_by).map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                <SelectContent>{people.filter(p => !followers.includes(p.id) && !assignees.includes(p.id) && p.id !== t.created_by).map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             ) : (
               <button type="button" aria-label="Add a collaborator" onClick={() => setAdding(true)} className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-border hover:bg-muted"><Plus className="h-3.5 w-3.5" aria-hidden /></button>

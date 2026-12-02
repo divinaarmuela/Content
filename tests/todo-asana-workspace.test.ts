@@ -46,7 +46,7 @@ describe("To-dos as Asana's — Inbox, My tasks, Projects (Manal's video, 20 Oct
     expect(page).toContain("useState<Place>('mine')")
     expect(page).toContain('<TodoSidebar')
     expect(page).toContain('<TodoInbox')
-    expect(page).toContain("place === 'mine' ? t.owner_id === me?.id")
+    expect(page).toContain("place === 'mine' ? isAssignee(t, me?.id)")
     const patch = src('app/api/todos/[id]/route.ts')
     expect(patch).toContain("verb: 'mentioned you in', event: 'todo_mentioned'")
   })

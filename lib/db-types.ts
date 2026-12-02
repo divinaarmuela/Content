@@ -2104,6 +2104,7 @@ export interface Todo {
   due_date: string | null
   start_date: string | null
   owner_id: string | null
+  assignee_ids: unknown | null
   created_by: string | null
   client_id: string | null
   files: unknown | null
@@ -2344,7 +2345,7 @@ export const TABLE_COLUMNS = {
   todo_project_stars: ['id', 'team_user_id', 'project_id', 'created_at'],
   todo_projects: ['id', 'name', 'colour', 'member_ids', 'private', 'asana_gid', 'created_at', 'updated_at'],
   todo_sections: ['id', 'owner_id', 'name', 'position', 'created_at', 'updated_at'],
-  todos: ['id', 'prospect_id', 'title', 'note', 'status', 'due_date', 'start_date', 'owner_id', 'created_by', 'client_id', 'files', 'created_at', 'updated_at', 'done_at', 'done_by', 'parent_id', 'followers', 'likes', 'section_id', 'position', 'blocked_by', 'asana_gid', 'repeat', 'repeat_of', 'fields', 'project_section_id'],
+  todos: ['id', 'prospect_id', 'title', 'note', 'status', 'due_date', 'start_date', 'owner_id', 'assignee_ids', 'created_by', 'client_id', 'files', 'created_at', 'updated_at', 'done_at', 'done_by', 'parent_id', 'followers', 'likes', 'section_id', 'position', 'blocked_by', 'asana_gid', 'repeat', 'repeat_of', 'fields', 'project_section_id'],
   upsells: ['id', 'client_id', 'client_name', 'service_key', 'service_name', 'category', 'billing', 'amount', 'stage', 'paid', 'months_paid', 'paid_at', 'pitched_by', 'pitched_by_name', 'logged_at', 'pitched_at', 'won_at', 'lost_at', 'notes', 'created_by', 'created_at', 'updated_at', 'rev'],
   user_page_access: ['team_user_id', 'href', 'granted_at', 'granted_by', 'id'],
   video_frames: ['id', 'source', 'duration_ms', 'frames', 'error', 'created_at', 'updated_at'],
@@ -2477,7 +2478,7 @@ export const NULLABLE_COLUMNS = {
   todo_project_stars: [],
   todo_projects: ['colour', 'member_ids', 'private', 'asana_gid'],
   todo_sections: ['position'],
-  todos: ['prospect_id', 'note', 'due_date', 'start_date', 'owner_id', 'created_by', 'client_id', 'files', 'done_at', 'done_by', 'parent_id', 'followers', 'likes', 'section_id', 'position', 'blocked_by', 'asana_gid', 'repeat', 'repeat_of', 'fields', 'project_section_id'],
+  todos: ['prospect_id', 'note', 'due_date', 'start_date', 'owner_id', 'assignee_ids', 'created_by', 'client_id', 'files', 'done_at', 'done_by', 'parent_id', 'followers', 'likes', 'section_id', 'position', 'blocked_by', 'asana_gid', 'repeat', 'repeat_of', 'fields', 'project_section_id'],
   upsells: ['service_key', 'paid_at', 'pitched_at', 'won_at', 'lost_at', 'notes'],
   user_page_access: ['granted_by'],
   video_frames: ['duration_ms', 'frames', 'error'],
@@ -2617,7 +2618,7 @@ export const JSON_COLUMNS = {
   todo_project_stars: [],
   todo_projects: ['member_ids'],
   todo_sections: [],
-  todos: ['files', 'followers', 'likes', 'blocked_by', 'repeat', 'fields'],
+  todos: ['assignee_ids', 'files', 'followers', 'likes', 'blocked_by', 'repeat', 'fields'],
   upsells: [],
   user_page_access: [],
   video_frames: ['frames'],

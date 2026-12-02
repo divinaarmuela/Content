@@ -34,7 +34,7 @@ describe('todo-core — who sees and changes what (17 Sep 2026)', () => {
   })
   it('a patch is cleaned and refused with a reason', () => {
     expect(sanitiseTodoPatch({ title: '  Send captions ', note: '', status: 'done', due_date: '2026-09-20', owner_id: ' u1 ', client_id: '', files: [{ url: 'https://m/a.png', name: 'a.png', mime: 'image/png', size: 5 }, { url: 'nope', name: 'x' }], junk: 1 }))
-      .toEqual({ ok: true, patch: { title: 'Send captions', note: null, status: 'done', due_date: '2026-09-20', owner_id: 'u1', client_id: null, files: [{ url: 'https://m/a.png', name: 'a.png', mime: 'image/png', size: 5 }] } })
+      .toEqual({ ok: true, patch: { title: 'Send captions', note: null, status: 'done', due_date: '2026-09-20', owner_id: 'u1', assignee_ids: ['u1'], client_id: null, files: [{ url: 'https://m/a.png', name: 'a.png', mime: 'image/png', size: 5 }] } })
     expect(sanitiseTodoPatch({ title: '   ' })).toEqual({ ok: false, reason: 'Say what the to-do is' })
     expect(sanitiseTodoPatch({ status: 'maybe' })).toEqual({ ok: false, reason: 'A to-do is open or done' })
     expect(sanitiseTodoPatch({ due_date: 'tomorrow' })).toEqual({ ok: false, reason: 'The date is not a date' })

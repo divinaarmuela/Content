@@ -22,8 +22,10 @@ export type Todo = {
   due_date: string | null
   /** the first day of its window, Asana's start date (30 Oct 2026); null = just the due date */
   start_date?: string | null
-  /** who it is for */
+  /** who it is for — the first of `assignee_ids` when there are several */
   owner_id: string | null
+  /** EVERYONE IT IS FOR (the owner, 2 Dec 2026: "assigned allow more than one"); null/empty = just owner_id */
+  assignee_ids?: string[] | null
   created_by: string | null
   client_id: string | null
   files: TodoFile[]
@@ -60,9 +62,20 @@ export function hiddenProjectsFor(viewerId: string, projects: readonly { id: str
 }
 
 /** is this to-do kept from this person: on a private project they are not on, and not theirs */
-export function hiddenFrom(viewer: TodoViewer, todo: { client_id?: string | null; owner_id?: string | null; created_by?: string | null; followers?: unknown }): boolean {
+export function hiddenFrom(viewer: TodoViewer, todo: { client_id?: string | null; owner_id?: string | null; assignee_ids?: unknown; created_by?: string | null; followers?: unknown }): boolean {
   return !!todo.client_id && !!viewer.hiddenProjects?.includes(todo.client_id) && !isOnTodo(viewer.id, todo)
 }
+
+/** everyone a to-do is assigned to, first one first: `assignee_ids` when it has any, else the one owner */
+export function assigneesOf(todo: { owner_id?: string | null; assignee_ids?: unknown }): string[] {
+  const many = idsOf(todo.assignee_ids)
+  if (many.length > 0) return many
+  return todo.owner_id ? [todo.owner_id] : []
+}
+
+/** is this person one of the to-do's assignees */
+export const isAssignee = (todo: { owner_id?: string | null; assignee_ids?: unknown }, id: string | null | undefined): boolean =>
+  !!id && assigneesOf(todo).includes(id)
 
 const clean = (v: unknown): string | null => {
   const s = typeof v === 'string' ? v.trim() : ''
@@ -72,10 +85,10 @@ const clean = (v: unknown): string | null => {
 /** WHO SEES WHAT: a super admin every row; anyone else the rows they hold or
  *  made. (An account manager is "anyone else" here — their world is the
  *  to-dos handed to them and the ones they wrote, not the whole team's.) */
-export function visibleTodos<T extends { owner_id?: string | null; created_by?: string | null }>(viewer: TodoViewer | null, rows: readonly T[]): T[] {
+export function visibleTodos<T extends { owner_id?: string | null; assignee_ids?: unknown; created_by?: string | null }>(viewer: TodoViewer | null, rows: readonly T[]): T[] {
   if (!viewer || viewer.role === 'client') return []
   if (viewer.role === 'super_admin') return [...rows]
-  return rows.filter(r => r.owner_id === viewer.id || r.created_by === viewer.id)
+  return rows.filter(r => isAssignee(r, viewer.id) || r.created_by === viewer.id)
 }
 
 /** the person filter is a manager's — everyone else already sees only their own */
@@ -83,11 +96,11 @@ export function mayFilterByPerson(viewer: TodoViewer | null): boolean {
   return viewer?.role === 'super_admin' || viewer?.role === 'account_manager'
 }
 
-export function mayEditTodo(viewer: TodoViewer | null, todo: { owner_id?: string | null; created_by?: string | null; client_id?: string | null; followers?: unknown }): boolean {
+export function mayEditTodo(viewer: TodoViewer | null, todo: { owner_id?: string | null; assignee_ids?: unknown; created_by?: string | null; client_id?: string | null; followers?: unknown }): boolean {
   if (!viewer || viewer.role === 'client') return false
   if (hiddenFrom(viewer, todo)) return false
   if (viewer.role === 'super_admin') return true
-  return todo.owner_id === viewer.id || todo.created_by === viewer.id
+  return isAssignee(todo, viewer.id) || todo.created_by === viewer.id
 }
 
 export function mayDeleteTodo(viewer: TodoViewer | null, todo: { created_by?: string | null }): boolean {
@@ -142,7 +155,15 @@ export function sanitiseTodoPatch(raw: unknown): { ok: true; patch: Partial<Todo
   }
   const due = 'due_date' in patch ? patch.due_date : undefined
   if (patch.start_date && due && patch.start_date > due) return { ok: false, reason: 'The start date is after the due date' }
-  if ('owner_id' in p) patch.owner_id = clean(p.owner_id)
+  // SEVERAL ASSIGNEES (2 Dec 2026): the list wins and owner_id is its first; owner_id alone means that one person
+  if ('assignee_ids' in p) {
+    const ids = idsOf(p.assignee_ids).slice(0, 20)
+    patch.assignee_ids = ids
+    patch.owner_id = ids[0] ?? null
+  } else if ('owner_id' in p) {
+    patch.owner_id = clean(p.owner_id)
+    patch.assignee_ids = patch.owner_id ? [patch.owner_id] : []
+  }
   if ('client_id' in p) patch.client_id = clean(p.client_id)
   if ('files' in p) patch.files = todoFilesOf(p.files)
   // 18 Oct 2026: own sections, order, dependencies
@@ -266,8 +287,8 @@ export function toggleId(raw: unknown, id: string, on: boolean): string[] {
 }
 
 /** is this person on the to-do: holds it, wrote it, or follows it */
-export function isOnTodo(viewerId: string, todo: { owner_id?: string | null; created_by?: string | null; followers?: unknown }): boolean {
-  return todo.owner_id === viewerId || todo.created_by === viewerId || idsOf(todo.followers).includes(viewerId)
+export function isOnTodo(viewerId: string, todo: { owner_id?: string | null; assignee_ids?: unknown; created_by?: string | null; followers?: unknown }): boolean {
+  return isAssignee(todo, viewerId) || todo.created_by === viewerId || idsOf(todo.followers).includes(viewerId)
 }
 
 /** on the client's project: the viewer is on the to-do's client (Asana's project members see the whole project) */
@@ -307,10 +328,10 @@ export function cleanCommentBody(raw: unknown): { ok: true; body: string } | { o
 /** WHO IS TOLD about a comment or a change: the holder, the writer and every
  *  collaborator — never the person who did it, never twice. Tagged people are
  *  told separately (they get "tagged you"), so they are taken off this list. */
-export function todoAudience(todo: { owner_id?: string | null; created_by?: string | null; followers?: unknown }, actorId: string, tagged: readonly string[] = []): string[] {
+export function todoAudience(todo: { owner_id?: string | null; assignee_ids?: unknown; created_by?: string | null; followers?: unknown }, actorId: string, tagged: readonly string[] = []): string[] {
   const skip = new Set([actorId, ...tagged])
   const out: string[] = []
-  for (const id of [todo.owner_id, todo.created_by, ...idsOf(todo.followers)]) {
+  for (const id of [...assigneesOf(todo), todo.created_by, ...idsOf(todo.followers)]) {
     if (id && !skip.has(id) && !out.includes(id)) out.push(id)
   }
   return out
@@ -328,8 +349,15 @@ export function dueForGroup(key: TodoGroupKey, today: string): string | null {
 /** what changed, as activity lines: one per field, old → new */
 export function todoChanges(before: Record<string, unknown>, patch: Record<string, unknown>): { field: string; from: string | null; to: string | null }[] {
   const out: { field: string; from: string | null; to: string | null }[] = []
+  // several assignees (2 Dec 2026): one line for the list, said as who was added and who was taken off
+  if ('assignee_ids' in patch) {
+    const was = assigneesOf(before as { owner_id?: string | null; assignee_ids?: unknown }), now = idsOf(patch.assignee_ids)
+    const added = now.filter(x => !was.includes(x)), gone = was.filter(x => !now.includes(x))
+    if (added.length || gone.length) out.push({ field: 'assignee_ids', from: gone.join(',') || null, to: added.join(',') || null })
+  }
   for (const field of ['title', 'due_date', 'owner_id', 'client_id', 'note'] as const) {
     if (!(field in patch)) continue
+    if (field === 'owner_id' && 'assignee_ids' in patch) continue
     const from = (before[field] ?? null) as string | null
     const to = (patch[field] ?? null) as string | null
     if ((from ?? '') !== (to ?? '')) out.push({ field, from, to })
@@ -353,6 +381,11 @@ export function activityWords(row: { action?: string | null; old_value?: string 
     case 'todo_changed:title': return `renamed this task to ${v ?? ''}`
     case 'todo_changed:due_date': return v ? `changed the due date to ${v}` : 'removed the due date'
     case 'todo_changed:owner_id': return v ? `assigned this task to ${nameOf(v)}` : 'unassigned this task'
+    case 'todo_changed:assignee_ids': {
+      const names = (ids: string | null | undefined) => (ids ?? '').split(',').filter(Boolean).map(id => nameOf(id)).join(', ')
+      const add = names(v), off = names(row.old_value)
+      return [add && `assigned this task to ${add}`, off && `unassigned ${off}`].filter(Boolean).join(' and ') || 'changed who this task is for'
+    }
     case 'todo_changed:client_id': return v ? `set the client to ${clientOf(v)}` : 'removed the client'
     case 'todo_changed:note': return 'changed the description'
     default: return 'changed this task'

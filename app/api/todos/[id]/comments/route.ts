@@ -3,7 +3,7 @@ import { todoViewerOf } from '../../../../lib/todo-viewer'
 import { table } from '@/lib/db'
 import type { Todo as TodoRow, TodoComment } from '@/lib/db-types'
 import { authzErrorResponse, requireRole } from '../../../../lib/authz'
-import { cleanCommentBody, mayCommentOnTodo, toggleId, todoAudience } from '../../../../lib/todo-core'
+import { cleanCommentBody, isAssignee, mayCommentOnTodo, toggleId, todoAudience } from '../../../../lib/todo-core'
 import { resolveTags, taggableTeam } from '../../../../lib/comment-tags'
 import { notifyTodo } from '../../../../lib/todo-notify'
 
@@ -38,7 +38,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const res = await table<TodoRow>('todos').claim(id, cur => {
       if (!cur) return null
       let followers: unknown = cur.followers
-      for (const p of joining) if (p !== cur.owner_id && p !== cur.created_by) followers = toggleId(followers, p, true)
+      for (const p of joining) if (!isAssignee(cur, p) && p !== cur.created_by) followers = toggleId(followers, p, true)
       return { ...cur, followers } as TodoRow
     })
     const latest = res.claimed ? res.row : row

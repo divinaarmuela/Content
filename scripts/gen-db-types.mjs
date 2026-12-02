@@ -516,6 +516,8 @@ const GHOST_TABLES = {
     //   start_date — Asana's 'Add start date' (Abby, 30 Oct 2026): from this day to the due date, a window to do it in
     ['start_date', col('string', true)],
     ['owner_id', col('string', true)],
+    //   assignee_ids — everyone it is for, owner_id first (the owner, 2 Dec 2026: "assigned allow more than one")
+    ['assignee_ids', col('unknown', true, true)],
     ['created_by', col('string', true)],
     ['client_id', col('string', true)],
     ['files', col('unknown', true, true)],

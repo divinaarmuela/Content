@@ -5,7 +5,7 @@ import type { Todo as TodoRow, TodoComment, TodoField as TodoFieldRow, TodoProje
 import { mergeFieldValues } from '../../../lib/todo-fields-core'
 import { authzErrorResponse, requireRole } from '../../../lib/authz'
 import { logActivity } from '../../../lib/workflow'
-import { idsOf, mayDeleteTodo, mayDependOn, mayEditTodo, sanitiseTodoPatch, todoAudience, todoChanges, todoFilesOf, toggleId } from '../../../lib/todo-core'
+import { idsOf, isAssignee, mayDeleteTodo, mayDependOn, mayEditTodo, sanitiseTodoPatch, todoAudience, todoChanges, todoFilesOf, toggleId } from '../../../lib/todo-core'
 import { notifyTodo } from '../../../lib/todo-notify'
 import { mayRemoveNextCopy, nextDue, nextTodoId, normaliseRepeat } from '../../../lib/todo-repeat-core'
 import { dayKeyInZone } from '../../../lib/timezone-core'
@@ -56,7 +56,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       const made = await table<TodoRow>('todos').claim(nextId, cur => (cur ? null : {
         id: nextId, title: row.title, note: row.note ?? null, status: 'open',
         due_date: nextDue(rule, row.due_date, doneOn),
-        owner_id: row.owner_id ?? null, created_by: row.created_by ?? user.id, client_id: row.client_id ?? null,
+        owner_id: row.owner_id ?? null, assignee_ids: row.assignee_ids ?? null, created_by: row.created_by ?? user.id, client_id: row.client_id ?? null,
         files: row.files ?? [], followers: row.followers ?? null, section_id: row.section_id ?? null,
         position: row.position ?? null, repeat: rule, repeat_of: id,
         created_at: now, updated_at: now, done_at: null, done_by: null,
@@ -92,8 +92,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
     // THE ACTIVITY FEED (18 Oct 2026): one line per field that changed, old → new
     for (const c of todoChanges(row as never, checked.patch as never)) {
       await logActivity({ entityType: 'todo', entityId: id, action: `todo_changed:${c.field}`, actor: user, oldValue: c.from ?? undefined, newValue: c.field === 'note' ? undefined : c.to ?? undefined, detail: String(row.title ?? '').slice(0, 200) })
-      if (c.field === 'owner_id' && c.to && c.to !== user.id) {
-        after(() => notifyTodo({ actor: user, todo: row as never, recipientIds: [c.to as string], verb: 'assigned you', event: 'todo_assigned', eventKey: `assigned:${c.to}:${now}` }).catch(e => console.error('[todos] notify failed:', e)))
+      // everyone newly assigned is told (several assignees, 2 Dec 2026); the person who did it is not
+      const assigned = c.field === 'owner_id' || c.field === 'assignee_ids' ? String(c.to ?? '').split(',').filter(t => t && t !== user.id) : []
+      for (const to of assigned) {
+        after(() => notifyTodo({ actor: user, todo: row as never, recipientIds: [to], verb: 'assigned you', event: 'todo_assigned', eventKey: `assigned:${to}:${now}` }).catch(e => console.error('[todos] notify failed:', e)))
       }
     }
     // TAGS IN THE DESCRIPTION (Manal, 20 Oct 2026, her video: tagging someone "doesn't notify them"): an @Name newly
@@ -106,7 +108,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
         await table<TodoRow>('todos').claim(id, cur => {
           if (!cur) return null
           let followers: unknown = cur.followers
-          for (const p of added) if (p !== cur.owner_id && p !== cur.created_by) followers = toggleId(followers, p, true)
+          for (const p of added) if (!isAssignee(cur, p) && p !== cur.created_by) followers = toggleId(followers, p, true)
           return { ...cur, followers } as TodoRow
         })
         after(() => notifyTodo({ actor: user, todo: row as never, recipientIds: added, verb: 'mentioned you in', event: 'todo_mentioned', eventKey: `note:${now}`, quote: checked.patch.note as string }).catch(e => console.error('[todos] notify failed:', e)))

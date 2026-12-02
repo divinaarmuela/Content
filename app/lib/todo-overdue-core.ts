@@ -1,3 +1,4 @@
+import { assigneesOf } from './todo-core'
 /**
  * OVERDUE TO-DOS — the pure half (the owner, 17 Nov 2026: "an overdue task
  * reminder email sent to the task assignee… a day after a task is due and
@@ -60,6 +61,8 @@ export type OverdueTodoLike = {
   done_at?: string | null
   due_date?: string | null
   owner_id?: string | null
+  /** several assignees (2 Dec 2026): each one is reminded */
+  assignee_ids?: unknown
 }
 
 export type OverdueOwed<T> = { todo: T; stage: OverdueStage; days: number }
@@ -76,12 +79,11 @@ export function overdueToRemind<T extends OverdueTodoLike>(todos: readonly T[], 
   return out
 }
 
-/** One list per assignee, the latest first. */
+/** One list per assignee, the latest first — a to-do with several assignees is on each one's list. */
 export function overdueByOwner<T extends OverdueTodoLike>(owed: readonly OverdueOwed<T>[]): Map<string, OverdueOwed<T>[]> {
   const by = new Map<string, OverdueOwed<T>[]>()
   for (const o of owed) {
-    const id = String(o.todo.owner_id)
-    by.set(id, [...(by.get(id) ?? []), o])
+    for (const id of assigneesOf(o.todo)) by.set(id, [...(by.get(id) ?? []), o])
   }
   for (const list of by.values()) list.sort((a, b) => b.days - a.days)
   return by

@@ -15,7 +15,7 @@ import { todayKey } from '../ui/tone'
 import { useRole } from '../useRole'
 import { personLabel } from '../../lib/identity-core'
 import {
-  TODO_GROUP_BYS, TODO_SORTS, dueForGroup, groupInPlace, groupTodos, groupTodosBy, showsInStatus, idsOf, mayEditTodo, mayFilterByPerson, openBlockers, positionBetween,
+  TODO_GROUP_BYS, TODO_SORTS, assigneesOf, isAssignee, dueForGroup, groupInPlace, groupTodos, groupTodosBy, showsInStatus, idsOf, mayEditTodo, mayFilterByPerson, openBlockers, positionBetween,
   todoFilesOf, todosEmptyWords, visibleWithFollowers, hiddenProjectsFor,
   type TodoGroup, type TodoGroupBy, type TodoGroupKey, type TodoSort,
 } from '../../lib/todo-core'
@@ -190,10 +190,17 @@ export default function TodosPage() {
   const shown = useMemo(() => pool.filter(t => !t.parent_id
     && showsInStatus(t, status, justDone)
     // MY TASKS is mine alone; a project is that client's, everyone's on it; Everyone's tasks is a super admin's all
-    && (place === 'mine' ? t.owner_id === me?.id : personId ? t.owner_id === personId : projectId ? t.client_id === projectId : true)
-    && (!person || place === 'mine' || (!canFilterPeople && !projectId) || t.owner_id === person)
+    && (place === 'mine' ? isAssignee(t, me?.id) : personId ? isAssignee(t, personId) : projectId ? t.client_id === projectId : true)
+    && (!person || place === 'mine' || (!canFilterPeople && !projectId) || isAssignee(t, person))
     && (!client || !!projectId || t.client_id === client)), [pool, status, justDone, person, client, canFilterPeople, place, projectId, personId, me?.id])
   const nameOf = useCallback((id: string | null) => (id ? names.get(id) ?? 'Someone' : ''), [names])
+  // SEVERAL ASSIGNEES (2 Dec 2026): the first by name, the rest as a count — "Me +2"
+  const ownerWords = (t: { owner_id?: string | null; assignee_ids?: unknown }): string | null => {
+    const ids = assigneesOf(t)
+    if (ids.length === 0) return null
+    const first = ids[0] === me?.id ? 'Me' : names.get(ids[0]) ?? 'Someone'
+    return ids.length > 1 ? `${first} +${ids.length - 1}` : first
+  }
   const clientOf = useCallback((id: string | null) => (id ? clientNames.get(id) ?? 'A client' : ''), [clientNames])
   const listGroups = useMemo(() => {
     if (!today) return []
@@ -577,7 +584,7 @@ export default function TodosPage() {
                       <div key={block[0].id} role="none" className="-ml-8 pl-8" style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${block.length * ROW_PX}px` }}>
                         {block.map(t => (
                           <TaskRow key={t.id} t={t} today={today!} open={openId === t.id} picked={selected.has(t.id)} editable={mayEditTodo(viewer, t as never)}
-                            owner={t.owner_id ? (t.owner_id === me?.id ? 'Me' : names.get(t.owner_id) ?? 'Someone') : null}
+                            owner={ownerWords(t)}
                             ownerName={t.owner_id ? names.get(t.owner_id) ?? '?' : null}
                             linkLabel={linkOf(t)?.label ?? null} meta={meta(t)} dropBefore={dropAt === `row:${t.id}`}
                             acts={rowActs} gridStyle={gridCols} fieldDefs={fieldDefs} />
@@ -904,6 +911,7 @@ function Board({ groups, today, names, openId, viewer, link, meta, onOpen, onTic
                 {l?.label && <span className="text-[12px]"><LinkChip link={l} /></span>}
                 <div className="flex items-center gap-2">
                   {t.owner_id && <Avatar name={names.get(t.owner_id) ?? '?'} />}
+                  {assigneesOf(t).length > 1 && <span className="text-[12px] text-muted-foreground">+{assigneesOf(t).length - 1}</span>}
                   {t.due_date && <span className={`text-[12px] ${dueTone(t.due_date, today, done)}`}>{(t as { start_date?: string | null }).start_date ? `${shortDue((t as { start_date?: string | null }).start_date!, today)} – ` : ''}{shortDue(t.due_date, today)}</span>}
                   <span className="ml-auto flex items-center gap-2"><MetaIcons m={meta(t)} /></span>
                 </div>
@@ -982,7 +990,7 @@ function CalendarView({ rows, today, names, openId, onOpen, onMove, onAdd, canAd
               </div>
               {list.map(t => (
                 <button key={t.id} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/todo', t.id)} onClick={() => onOpen(t.id)} data-todo-chip
-                  title={`${t.title}${t.owner_id ? ` · ${names.get(t.owner_id) ?? ''}` : ''}`}
+                  title={`${t.title}${t.owner_id ? ` · ${assigneesOf(t).map(id => names.get(id) ?? '').filter(Boolean).join(', ')}` : ''}`}
                   className={`truncate rounded px-1.5 py-1 text-left text-[12px] ${t.status === 'done' ? 'text-muted-foreground line-through' : ''} ${openId === t.id ? 'bg-accent-blue-deep/20' : t.due_date && t.due_date < today && t.status !== 'done' ? 'bg-accent-red-deep/10' : 'bg-foreground/[0.06]'} hover:bg-foreground/10`}>
                   {t.title}
                 </button>

@@ -4,7 +4,7 @@ import { table } from '@/lib/db'
 import type { Todo as TodoRow } from '@/lib/db-types'
 import { authzErrorResponse, requireRole } from '../../lib/authz'
 import { logActivity } from '../../lib/workflow'
-import { mayCommentOnTodo, sanitiseTodoPatch, visibleWithFollowers } from '../../lib/todo-core'
+import { assigneesOf, mayCommentOnTodo, sanitiseTodoPatch, visibleWithFollowers } from '../../lib/todo-core'
 import { notifyTodo } from '../../lib/todo-notify'
 
 /**
@@ -48,6 +48,8 @@ export async function POST(req: Request) {
       due_date: checked.patch.due_date ?? null,
       // for me unless somebody else is named
       owner_id: checked.patch.owner_id ?? user.id,
+      // several assignees (2 Dec 2026): the list, owner_id first
+      assignee_ids: checked.patch.assignee_ids?.length ? checked.patch.assignee_ids : [checked.patch.owner_id ?? user.id],
       created_by: user.id,
       client_id: checked.patch.client_id ?? parent?.client_id ?? null,
       files: checked.patch.files ?? [],
@@ -64,8 +66,8 @@ export async function POST(req: Request) {
     await logActivity({ entityType: 'todo', entityId: row.id, action: 'todo_made', actor: user, detail: (checked.patch.title ?? '').slice(0, 200) })
     if (parent) await logActivity({ entityType: 'todo', entityId: parent.id, action: 'todo_subtask', actor: user, detail: (checked.patch.title ?? '').slice(0, 200) })
     // handed to somebody else: they are told (bell + email), like Asana's "assigned you"
-    if (row.owner_id && row.owner_id !== user.id) {
-      after(() => notifyTodo({ actor: user, todo: row as never, recipientIds: [row.owner_id as string], verb: 'assigned you', event: 'todo_assigned', eventKey: `assigned:${row.owner_id}:${now}` }).catch(e => console.error('[todos] notify failed:', e)))
+    for (const to of assigneesOf(row as never).filter(id => id !== user.id)) {
+      after(() => notifyTodo({ actor: user, todo: row as never, recipientIds: [to], verb: 'assigned you', event: 'todo_assigned', eventKey: `assigned:${to}:${now}` }).catch(e => console.error('[todos] notify failed:', e)))
     }
     return NextResponse.json(row, { status: 201 })
   } catch (e) {
