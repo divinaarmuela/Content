@@ -67,7 +67,25 @@ export function descendantsOf(cards: readonly BoardCard[], boardId: string): str
   return out
 }
 
-export type TrailCrumb = Omit<Crumb, 'id'> & { id: string | null }
+/**
+ * Every card that goes when this card is deleted — the card itself excluded. A board takes everything nested in it;
+ * a COLUMN takes the cards in it (the server drops a card whose column is gone, batch-brief-core `applyCanvasOp`),
+ * and anything inside a board tile that sits in it. Listing them is what lets Undo bring them back: on 2 Dec 2026 a
+ * column deleted and undone on Basfoods' December brief came back empty and its two cards were lost for good.
+ */
+export function takenWith(cards: readonly (BoardCard & { col?: string })[], card: BoardCard): string[] {
+  if (card.kind === 'board') return descendantsOf(cards, card.id)
+  if (card.kind !== 'column') return []
+  const out: string[] = []
+  for (const c of cards) {
+    if (c.col !== card.id || c.id === card.id) continue
+    out.push(c.id)
+    if (c.kind === 'board') out.push(...descendantsOf(cards, c.id))
+  }
+  return [...new Set(out)]
+}
+
+export type TrailCrumb =Omit<Crumb, 'id'> & { id: string | null }
 
 /** Root first, the open board last. The root is always there, so the strip
  *  has somewhere to go back to; an unknown board id shows as just the root. */

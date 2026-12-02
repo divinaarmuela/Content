@@ -42,7 +42,7 @@ import { cardLinkOf, opensOnClick } from '../../../../lib/canvas-link-open-core'
 import { toggleBullets, toggleHighlight } from '../../../../lib/note-format-core'
 import { COLUMN_COLOURS, NEW_COLUMN, columnAt, dropIndex, fitsInColumn, placeInColumn, takeOutOfColumn, type ColumnBox } from '../../../../lib/canvas-column-core'
 import {
-  boardTrail, childrenOf, deleteWarning, descendantsOf, freeSpot, insideLabel, moveIntoBoard, moveToLevel, stillThere, type Box,
+  boardTrail, childrenOf, deleteWarning, descendantsOf, freeSpot, insideLabel, moveIntoBoard, moveToLevel, stillThere, takenWith, type Box,
 } from '../../../../lib/shoot-board-core'
 
 type Camera = { x: number; y: number; s: number }
@@ -1257,7 +1257,7 @@ export default function BriefCanvas({
     if (pickedCards.length === 0) return
     const inside = groupInside(pickedCards.map(c => ({ kind: c.kind, name: c.name ?? null, inside: c.kind === 'board' ? descendantsOf(cards, c.id).length : 0 })))
     if (inside && !confirmed) { setConfirmDelete({ card: pickedCards[0], warning: inside, group: pickedCards.length }); return }
-    const gone = [...new Set(pickedCards.flatMap(c => (c.kind === 'board' ? [c.id, ...descendantsOf(cards, c.id)] : [c.id])))]
+    const gone = [...new Set(pickedCards.flatMap(c => [c.id, ...takenWith(cards, c)]))]
     const goneSet = new Set(gone)
     const restore = cards.filter(c => goneSet.has(c.id))
     const count = pickedCards.length
@@ -1598,9 +1598,9 @@ export default function BriefCanvas({
   const removeCard = (card: CanvasCard, confirmed = false) => {
     const warning = deleteWarning(cards, card)
     if (warning && !confirmed) { setConfirmDelete({ card, warning }); return }
-    // a tile takes everything inside it — the server would cascade anyway,
+    // a tile takes everything inside it, a column the cards in it — the server would cascade anyway,
     // but listing them means Undo can bring the lot back
-    const gone = card.kind === 'board' ? [card.id, ...descendantsOf(cards, card.id)] : [card.id]
+    const gone = [card.id, ...takenWith(cards, card)]
     const goneSet = new Set(gone)
     const restore = cards.filter(c => goneSet.has(c.id))
     setCards(prev => prev.filter(c => !goneSet.has(c.id)))
