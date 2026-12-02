@@ -5,7 +5,8 @@ import type { Todo as TodoRow, TodoComment, TodoField as TodoFieldRow, TodoProje
 import { mergeFieldValues } from '../../../lib/todo-fields-core'
 import { authzErrorResponse, requireRole } from '../../../lib/authz'
 import { logActivity } from '../../../lib/workflow'
-import { idsOf, isAssignee, mayDeleteTodo, mayDependOn, mayEditTodo, sanitiseTodoPatch, todoAudience, todoChanges, todoFilesOf, toggleId } from '../../../lib/todo-core'
+import { todoViewerOf } from '../../../lib/todo-viewer'
+import { DELETE_REFUSED, idsOf, isAssignee, mayDeleteTodo, mayDependOn, mayEditTodo, sanitiseTodoPatch, todoAudience, todoChanges, todoFilesOf, toggleId } from '../../../lib/todo-core'
 import { notifyTodo } from '../../../lib/todo-notify'
 import { mayRemoveNextCopy, nextDue, nextTodoId, normaliseRepeat } from '../../../lib/todo-repeat-core'
 import { dayKeyInZone } from '../../../lib/timezone-core'
@@ -139,7 +140,7 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     const { id } = await ctx.params
     const row = await table<TodoRow>('todos').get(id)
     if (!row) return NextResponse.json({ ok: true })
-    if (!mayDeleteTodo({ id: user.id, role: user.role }, row as never)) return NextResponse.json({ error: 'Only the person who made it, or a super admin, can delete it' }, { status: 403 })
+    if (!mayDeleteTodo(await todoViewerOf(user), row as never)) return NextResponse.json({ error: DELETE_REFUSED }, { status: 403 })
     await table<TodoRow>('todos').remove(id)
     // its subtasks go with it, and every comment on it or on them
     const subs = await table<TodoRow>('todos').list({ where: t => t.parent_id === id })

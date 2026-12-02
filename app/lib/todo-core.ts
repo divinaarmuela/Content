@@ -103,10 +103,21 @@ export function mayEditTodo(viewer: TodoViewer | null, todo: { owner_id?: string
   return isAssignee(todo, viewer.id) || todo.created_by === viewer.id
 }
 
-export function mayDeleteTodo(viewer: TodoViewer | null, todo: { created_by?: string | null }): boolean {
+/**
+ * WHO MAY DELETE (the owner, 2 Dec 2026: "make sure we can delete it" — assignees and account managers too): the
+ * person who made it, anyone it is assigned to, a super admin, and an account manager on any to-do they can see
+ * (theirs, or on a client they are on) — never one on a private project they are not on.
+ */
+export function mayDeleteTodo(viewer: TodoViewer | null, todo: { created_by?: string | null; owner_id?: string | null; assignee_ids?: unknown; client_id?: string | null; followers?: unknown }): boolean {
   if (!viewer || viewer.role === 'client') return false
-  return viewer.role === 'super_admin' || todo.created_by === viewer.id
+  if (viewer.role === 'super_admin') return true
+  if (todo.created_by === viewer.id || isAssignee(todo, viewer.id)) return true
+  if (viewer.role !== 'account_manager' || hiddenFrom(viewer, todo)) return false
+  return isOnTodo(viewer.id, todo) || inTodoProject(viewer, todo)
 }
+
+/** what the refusal says, so the bin and the route agree */
+export const DELETE_REFUSED = 'Only the person who made it, someone it is assigned to, an account manager or a super admin can delete it'
 
 export function todoFilesOf(raw: unknown): TodoFile[] {
   if (!Array.isArray(raw)) return []

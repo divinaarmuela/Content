@@ -16,7 +16,7 @@ import { downloadHref } from '../../lib/download-core'
 import { extractMentions } from '../../lib/mention-core'
 import { uploadFiles } from '../uploadQueue'
 import { UploadRows, useUploadGroup } from '../UploadRows'
-import { activityWords, assigneesOf, isAssignee, continueList, dependableIds, formatNote, idsOf, mayCommentOnTodo, mayEditTodo, openBlockers, parseNote, todoFilesOf, type NoteSpan, type TodoFile, linkParts } from '../../lib/todo-core'
+import { activityWords, assigneesOf, mayDeleteTodo, isAssignee, continueList, dependableIds, formatNote, idsOf, mayCommentOnTodo, mayEditTodo, openBlockers, parseNote, todoFilesOf, type NoteSpan, type TodoFile, linkParts } from '../../lib/todo-core'
 import { dueTone, shortDue } from './todo-words'
 import PersonSearch from './PersonSearch'
 import DuePicker from './DuePicker'
@@ -31,7 +31,7 @@ import { normaliseRepeat } from '../../lib/todo-repeat-core'
  * comment box and the collaborators. Every field saves as it is left.
  */
 export type Person = { id: string; name: string; email?: string }
-type Viewer = { id: string; role: string }
+type Viewer = { id: string; role: string; clientIds?: readonly string[]; hiddenProjects?: readonly string[] }
 type Activity = { id: string; created_at: string; actor_id: string | null; action: string; old_value: string | null; new_value: string | null; detail: string | null }
 
 const isImage = (f: TodoFile) => (f.mime ?? '').startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(f.name)
@@ -95,7 +95,7 @@ export default function TodoPanel({
 }) {
   const parent = t.parent_id ? all.find(x => x.id === t.parent_id) ?? null : null
   const editable = mayEditTodo(viewer, t as never)
-  const deletable = viewer.role === 'super_admin' || t.created_by === viewer.id
+  const deletable = mayDeleteTodo(viewer, t as never)
   const mayTalk = mayCommentOnTodo(viewer, t as never, parent as never)
   const done = t.status === 'done'
   const nameOf = useCallback((id: string | null) => (id ? (id === viewer.id ? 'You' : names.get(id) ?? 'Someone') : 'Someone'), [names, viewer.id])

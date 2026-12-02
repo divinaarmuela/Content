@@ -50,3 +50,24 @@ describe('several assignees on a to-do', () => {
     expect([...by.keys()].sort()).toEqual(['kim', 'sam'])
   })
 })
+
+/** WHO MAY DELETE (the owner, 2 Dec 2026: assignees and account managers too) */
+describe('deleting a to-do', async () => {
+  const { mayDeleteTodo } = await import('../app/lib/todo-core')
+  const t = { id: 't', owner_id: 'sam', assignee_ids: ['sam', 'kim'], created_by: 'boss', client_id: 'c1', followers: [] }
+  it('the maker, every assignee and a super admin', () => {
+    expect(mayDeleteTodo({ id: 'boss', role: 'editor' }, t)).toBe(true)
+    expect(mayDeleteTodo({ id: 'kim', role: 'editor' }, t)).toBe(true)
+    expect(mayDeleteTodo({ id: 'x', role: 'super_admin' }, t)).toBe(true)
+  })
+  it('an account manager on one they can see — theirs, or on a client they are on', () => {
+    expect(mayDeleteTodo({ id: 'am', role: 'account_manager', clientIds: ['c1'] }, t)).toBe(true)
+    expect(mayDeleteTodo({ id: 'am', role: 'account_manager', clientIds: ['c2'] }, t)).toBe(false)
+    expect(mayDeleteTodo({ id: 'am', role: 'account_manager' }, { ...t, followers: ['am'] })).toBe(true)
+    expect(mayDeleteTodo({ id: 'am', role: 'account_manager', clientIds: ['c1'], hiddenProjects: ['c1'] }, t)).toBe(false)
+  })
+  it('nobody else, and never a client', () => {
+    expect(mayDeleteTodo({ id: 'ed', role: 'editor', clientIds: ['c1'] }, t)).toBe(false)
+    expect(mayDeleteTodo({ id: 'kim', role: 'client' }, t)).toBe(false)
+  })
+})
