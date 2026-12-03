@@ -61,10 +61,40 @@ describe('the navbar\'s pages', () => {
     for (const tool of ['Next.js', 'headless Shopify', 'Klaviyo', 'GoHighLevel', 'Acuity Scheduling']) expect(words, tool).toContain(tool)
     for (const site of ['Releeph', 'Capila Finance', 'Alia Fragrance', 'Cutter & Co']) expect(words, site).toContain(site)
   })
+  it('never asks for the service a visitor already named (the owner, 3 Dec 2026: "why asking the pill again?")', () => {
+    const words = siteAgentInstructions('now')
+    expect(words).toContain('you ALREADY HAVE this')
+    expect(words).toContain('do NOT call show_options for it')
+    expect(words).toContain('Never show the service buttons twice in one chat.')
+    expect(readFileSync('app/api/site-agent/route.ts', 'utf8')).toContain('NEVER call it for something the visitor has already told you')
+  })
+  it('asks when they are free and books in the conversation: no calendar, no form (the owner, 3 Dec 2026)', () => {
+    const words = siteAgentInstructions('now')
+    expect(words).toContain('9. when they are free for the call')
+    expect(words).toContain('There is NO calendar and NO form in this chat.')
+    expect(words).toContain('call find_times with the new date and part')
+    expect(words).toContain('our team will ring them to lock in a time')
+    expect(words).not.toContain('a calendar has opened in this chat. Tell them')
+    expect(words).not.toContain('start_time "other"')
+  })
   it('knows every service page, not only the websites one (the owner, 3 Dec 2026: "did you go through other pages too")', () => {
     const words = siteAgentInstructions('now')
     for (const fact of ['market and competitor audit', 'Not logo-only', 'founder-led content', 'release drops or collections', 'scheduled for Instagram and Facebook', 'booked on /events', 'the client owns their website']) expect(words.toLowerCase(), fact).toContain(fact.toLowerCase())
     expect(words).toContain('Never tell a visitor "we don\'t do that" about digital work near what we do')
+  })
+})
+
+describe('a phone keyboard never covers the message box (the owner, 3 Dec 2026)', () => {
+  it('the open chat is sized to the visible screen, and re-sized when the keyboard comes and goes', () => {
+    const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
+    expect(ui).toContain("vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit)")
+    expect(ui).toContain("root.style.setProperty('--sa-vh'")
+    const css = readFileSync('app/components/site-agent.css', 'utf8')
+    expect(css).toContain('height: var(--sa-vh, 100dvh);')
+    expect(css).toContain('top: var(--sa-top, 0px);')
+  })
+  it('and it does not open by itself: on a phone the box is not focused when the chat opens', () => {
+    expect(readFileSync('app/components/SiteAgent.tsx', 'utf8')).toContain('if (!phone) inputRef.current?.focus()')
   })
 })
 
@@ -173,7 +203,7 @@ describe('what it is told', () => {
   it('the route is public by design and has no tool that reads the dashboard', () => {
     const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
     expect(route).not.toMatch(/requireRole|table\('(clients|leads|content_items|team_users)'\)/)
-    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call', 'confirm_time'])
+    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call', 'find_times', 'confirm_time'])
     // the chat is public; only its read-only check sits behind sign-in
     expect(readFileSync('middleware.ts', 'utf8')).not.toContain("'/api/site-agent(.*)'")
     expect(readFileSync('middleware.ts', 'utf8')).toContain("'/api/site-agent/check(.*)'")

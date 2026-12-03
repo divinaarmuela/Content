@@ -155,8 +155,9 @@
 @media (max-width: 520px) {
   .sa { right: 14px; bottom: 14px; }
   .sa.sa-raised { bottom: 84px; }
-  .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: 0; gap: 0; }
-  .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+  /* --sa-vh / --sa-top: the VISIBLE screen, set by SiteAgent while open (the screen minus the keyboard) */
+  .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: auto; top: var(--sa-top, 0px); height: var(--sa-vh, 100dvh); gap: 0; }
+  .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: var(--sa-vh, 100dvh); border-radius: 0; box-shadow: none; }
   .sa.sa-open .sa-badge { display: none; }
   /* a phone: the same launcher, a size down */
   .sa .sa-launch { padding-top: 62px; }

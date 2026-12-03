@@ -5,10 +5,10 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { table } from '@/lib/db'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_MODEL, calendarFor, countVisit, leadProblem, overLimit,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_MODEL, countVisit, leadProblem, overLimit,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../../lib/site-agent-core'
-import { offerSlots, slotLabel } from '../../lib/calendly-booking-core'
+import { slotLabel, slotsFor, windowStart, type Want } from '../../lib/calendly-booking-core'
 import { bookCall, bookingIsOn, openTimes } from '../../lib/calendly-booking'
 
 export const maxDuration = 60
@@ -24,9 +24,14 @@ const TZ = 'Australia/Melbourne'
  *
  * THE CALL IS BOOKED HERE, NOT IN A CALENDAR (the owner, 3 Dec 2026: "can't it be filling up in the backend and
  * books it there?"): the open times come from Calendly, a few are offered in the conversation, and the one they pick
- * is booked through Calendly's Scheduling API (calendly-booking). WHENEVER Calendly cannot be asked or says no — no
- * token, no times, a refused booking — the answer carries `mode: 'calendar'` and the chat opens the prefilled
- * calendar it always had. A visitor can always book.
+ * is booked through Calendly's Scheduling API (calendly-booking).
+ *
+ * NO CALENDAR, EVER (the owner, 3 Dec 2026, of the calendar that opened in the chat: "calendar should never open here
+ * but conversation only … ask them when are they free and check the time that suits them"). The visitor says when
+ * suits, `find_times` checks exactly that against what is open, and the answer is offered as buttons. WHENEVER
+ * Calendly cannot be asked or says no — no token, no times, a refused booking — the answer carries `mode: 'team'`:
+ * their details are already saved as a lead (the team's "New lead" email has gone), so the agent says the team
+ * will ring to lock a time in. Nobody is left without a next step, and nobody is shown a calendar.
  *
  * Ceilings on every request: the conversation's length, the size of one message, the size of one reply, and how many
  * requests one visitor makes in a day (a counter in claim_locks, bumped inside a claim — never check-then-write).
@@ -71,10 +76,36 @@ export async function POST(req: Request) {
   const dry = process.env.SITE_AGENT_DRY_RUN === '1'
   const now = new Date().toLocaleString('en-AU', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' })
 
-  /** the times worth offering right now, or none when Calendly cannot be asked */
-  const slotsNow = async () => {
-    if (!bookingIsOn()) return []
-    try { return offerSlots(await openTimes(), TZ, Date.now()) } catch (e) { console.error('site agent: open times failed:', e); return [] }
+  /**
+   * The open times that answer "when are you free?", or none when Calendly cannot be asked. A local test run
+   * (SITE_AGENT_DRY_RUN) has no Calendly: it gets weekday half-hours, 9 to 5, so the conversation can be walked.
+   */
+  const timesFor = async (want: Want) => {
+    const nowMs = Date.now()
+    if (dry && !bookingIsOn()) {
+      const fake: string[] = []
+      for (let t = Math.ceil(nowMs / 1_800_000) * 1_800_000; t < nowMs + 21 * 86_400_000; t += 1_800_000) {
+        const d = new Date(t); const day = d.toLocaleDateString('en-AU', { timeZone: TZ, weekday: 'short' })
+        const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(d))
+        if (day !== 'Sat' && day !== 'Sun' && hour >= 9 && hour < 17) fake.push(d.toISOString())
+      }
+      return slotsFor(fake, TZ, nowMs, want)
+    }
+    if (!bookingIsOn()) return { matched: false, slots: [] }
+    try { return slotsFor(await openTimes(windowStart(want, nowMs)), TZ, nowMs, want) }
+    catch (e) { console.error('site agent: open times failed:', e); return { matched: false, slots: [] } }
+  }
+  /** what the agent is told when the call cannot be booked here: the lead is saved, the team rings */
+  const team = { ok: false as const, mode: 'team' as const, note: 'The call could not be booked here. Their details ARE saved with the team. Tell them, in one sentence, that our team will ring them to lock in a time. Do not mention a calendar or a form.' }
+  const whenFields = {
+    date: z.string().nullable().optional().describe('the day they asked for, as YYYY-MM-DD in Melbourne time, worked out from today\'s date; leave out if they named no day'),
+    part: z.enum(['morning', 'afternoon', 'evening', 'any']).nullable().optional().describe('the part of the day they asked for; "any" if they did not say'),
+  }
+  const offer = async (want: Want) => {
+    const found = await timesFor(want)
+    if (found.slots.length === 0) return team
+    return { ok: true as const, mode: 'times' as const, matched: found.matched, timezone: 'Melbourne time', slots: found.slots,
+      note: found.matched ? 'These are open in what they asked for. Ask which one suits.' : 'Nothing is open in what they asked for. Say so in a few words and offer these nearest open times instead.' }
   }
 
   const result = streamText({
@@ -85,15 +116,16 @@ export async function POST(req: Request) {
     stopWhen: stepCountIs(SITE_AGENT_LIMITS.steps),
     tools: {
       show_options: tool({
-        description: 'Show the visitor tappable options for the service question or the budget question. Call it in the same turn as you ask.',
+        description: 'Show the visitor tappable options for the service question or the budget question. Call it in the same turn as you ask. NEVER call it for something the visitor has already told you earlier in the chat (for example they opened by saying they need a website), and never twice for the same kind.',
         inputSchema: z.object({ kind: z.enum(['service', 'budget']) }),
         execute: async ({ kind }) => ({ kind, options: [...SITE_AGENT_CHOICES[kind]] }),
       }),
       book_call: tool({
-        description: 'Save the visitor\'s details as a new lead and get the times a call can be booked. Call ONCE, when everything required is collected.',
-        inputSchema: z.object(leadFields),
+        description: 'Save the visitor\'s details as a new lead and check the times they said they are free. Call ONCE, when everything required is collected AND they have told you when suits them.',
+        inputSchema: z.object({ ...leadFields, ...whenFields }),
         execute: async (input) => {
-          const lead = input as AgentLead
+          const { date, part, ...rest } = input
+          const lead = rest as AgentLead
           const problem = leadProblem(lead)
           if (problem) return { ok: false as const, problem }
           if (!dry) {
@@ -107,26 +139,27 @@ export async function POST(req: Request) {
                 return { ok: false as const, problem: j.error ?? 'Some details are missing.' }
               }
             } catch (e) {
-              // as on /book-call: booking still goes ahead, and the booking's webhook makes the lead
+              // the booking still goes ahead, and the booking's webhook makes the lead
               console.error('site agent lead save failed:', e)
             }
           }
-          const slots = await slotsNow()
-          return slots.length > 0
-            ? { ok: true as const, mode: 'times' as const, timezone: 'Melbourne time', slots }
-            : { ok: true as const, mode: 'calendar' as const, ...calendarFor(lead) }
+          return offer({ date, part })
         },
       }),
+      find_times: tool({
+        description: 'Check what is open for another day or part of the day, after book_call. Use it when none of the offered times suit, or they name a different day ("what about Friday afternoon?").',
+        inputSchema: z.object(whenFields),
+        execute: async ({ date, part }) => offer({ date, part }),
+      }),
       confirm_time: tool({
-        description: 'Book the call at the time the visitor picked. Pass the exact `start` of one of the offered slots, and their details again. Pass start_time "other" if none of the offered times suit them.',
-        inputSchema: z.object({ ...leadFields, start_time: z.string().describe('the `start` value of the slot they chose, exactly as given, or "other"') }),
+        description: 'Book the call at the time the visitor picked. Pass the exact `start` of one of the offered slots, and their details again.',
+        inputSchema: z.object({ ...leadFields, start_time: z.string().describe('the `start` value of the slot they chose, exactly as given') }),
         execute: async (input) => {
           const { start_time, ...rest } = input
           const lead = rest as AgentLead
           const problem = leadProblem(lead)
           if (problem) return { ok: false as const, problem }
-          // none of the offered times: the full calendar, with every answer in, has all of them
-          if (start_time === 'other') return { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }
+          if (!Number.isFinite(Date.parse(start_time))) return { ok: false as const, problem: 'That is not one of the offered times. Call find_times for the day they want, then pass a slot\'s exact start.' }
           if (dry) return { ok: true as const, booked: { start: start_time, label: slotLabel(start_time, TZ), timezone: 'Melbourne time' } }
           try {
             const done = await bookCall({ lead, start: start_time, tz: TZ, utm: tracking.utm ?? null })
@@ -134,11 +167,10 @@ export async function POST(req: Request) {
           } catch (e) {
             console.error('site agent: booking failed:', e)
             const gone = e instanceof Error && /no longer open/.test(e.message)
-            const slots = gone ? await slotsNow() : []
-            // the time went: offer what is open now. Anything else Calendly refused: the calendar, so they can still book
-            return slots.length > 0
-              ? { ok: false as const, mode: 'times' as const, problem: 'That time was just taken.', timezone: 'Melbourne time', slots }
-              : { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }
+            if (!gone) return team
+            // the time went: offer what is open around it now
+            const again = await offer({ date: new Date(start_time).toLocaleDateString('en-CA', { timeZone: TZ }), part: 'any' })
+            return again.mode === 'times' ? { ...again, ok: false as const, problem: 'That time was just taken.' } : again
           }
         },
       }),

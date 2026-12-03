@@ -1,20 +1,19 @@
 'use client'
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
-import CallEmbed from '../book-call/CallEmbed'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
 import { SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, raisesSiteAgent, showsSiteAgent } from '../lib/site-agent-core'
-import type { CallAnswers } from '../lib/book-call-core'
 import './site-agent.css'
 
 /**
  * THE WEBSITE'S AGENT, AS A BADGE (the owner, 3 Dec 2026: "an agent badge sitting bottom right"). Bottom right on the
  * public marketing pages only (site-agent-core `showsSiteAgent`). It talks first, and when the visitor wants a call it
- * asks /book-call's questions one at a time, saves the lead, and opens the Calendly calendar inside the chat.
- * /book-call stays as it is and is always one tap away.
+ * asks /book-call's questions one at a time, saves the lead, asks when they are free, and books that time in the
+ * conversation. No calendar opens here (the owner, 3 Dec 2026: "calendar should never open here but conversation
+ * only"). /book-call stays as it is and is one tap away.
  *
  * THE LOOK (the owner, 3 Dec 2026, with a support messenger for reference: "clean UI … ours looks like AI slop"):
  * a round launcher; a HOME card first (a dark top with one greeting, then a few plain rows); the CHAT behind "Chat
@@ -27,15 +26,10 @@ const GREETING = 'Hi, I’m the assistant by MD Media. Ask me anything about wha
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 type ToolOut = {
-  ok?: boolean; mode?: 'times' | 'calendar'
+  ok?: boolean; mode?: 'times' | 'team'
   slots?: { start: string; label: string }[]
   booked?: { label: string; timezone?: string; reschedule_url?: string | null }
-  prefill?: { name?: string; email?: string }; answers?: CallAnswers
 }
-
-const Calendar = memo(function Calendar({ prefill, answers }: { prefill: { name?: string; email?: string }; answers: CallAnswers }) {
-  return <div className="sa-cal"><CallEmbed prefill={prefill} answers={answers} /></div>
-}, (a, b) => JSON.stringify(a) === JSON.stringify(b))
 
 const Icon = {
   chat: <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>,
@@ -53,7 +47,6 @@ export default function SiteAgent() {
   const [view, setView] = useState<'home' | 'chat'>('home')
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
-  const calRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   // the nudge: shown once per visit, a few seconds in, never after it was closed or the chat was opened
   const [nudge, setNudge] = useState(false)
@@ -74,15 +67,43 @@ export default function SiteAgent() {
   const { messages, sendMessage, status, error } = useChat({ transport })
   const busy = status === 'submitted' || status === 'streaming'
   const full = messages.length >= SITE_AGENT_LIMITS.messages
-  // "booked" here means THE CALENDAR IS OPEN in the chat: the panel grows for it and keeps its top in view
-  const booked = messages.some(m => (m.parts as Part[]).some(p => (p.type === 'tool-book_call' || p.type === 'tool-confirm_time') && p.state === 'output-available' && (p.output as ToolOut)?.mode === 'calendar'))
 
-  // newest words stay in view; once the calendar is there, ITS top does (it is taller than the chat)
+  /**
+   * A PHONE'S KEYBOARD MUST NEVER COVER THE MESSAGE BOX (the owner, 3 Dec 2026: "a couple of times on mobile when I
+   * type, the input bar doesn't go up but the keyboard shows up"). The open chat is the whole screen, sized in "dvh" —
+   * and on an iPhone the keyboard does not shrink that; it slides over the bottom of the page, the message box with
+   * it, and whether Safari then scrolls the box back into view is luck. So while the chat is open on a phone the panel
+   * is sized to the part of the screen that is actually VISIBLE (visualViewport: the screen minus the keyboard), and
+   * re-sized every time that changes. The box then sits on top of the keyboard every time, and the newest message is
+   * brought back into view above it.
+   */
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = rootRef.current; const vv = typeof window !== 'undefined' ? window.visualViewport : null
+    if (!open || !root || !vv) return
+    if (!window.matchMedia('(max-width: 520px)').matches) return
+    const fit = () => {
+      root.style.setProperty('--sa-vh', `${Math.round(vv.height)}px`)
+      root.style.setProperty('--sa-top', `${Math.round(vv.offsetTop)}px`)
+      endRef.current?.scrollIntoView({ block: 'end' })
+    }
+    fit()
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit)
+    // the page behind must not scroll while the chat is the screen (it is what drags the box under the keyboard)
+    const before = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit)
+      root.style.removeProperty('--sa-vh'); root.style.removeProperty('--sa-top')
+      document.documentElement.style.overflow = before
+    }
+  }, [open])
+
+  // newest words stay in view
   useEffect(() => {
     if (!open || view !== 'chat') return
-    if (booked && calRef.current) calRef.current.scrollIntoView({ block: 'start' })
-    else endRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages, status, open, view, booked])
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages, status, open, view])
   // The text box takes the cursor when the chat opens, but NOT on a phone (the owner, 3 Dec 2026: "on phone when we
   // first open the chat it goes keyboard straight away without seeing the MD Media text"): there the keyboard would
   // cover half the screen before the greeting was read. A phone visitor taps the box when they are ready to type.
@@ -104,7 +125,7 @@ export default function SiteAgent() {
   const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
-    <div className={`sa${booked ? ' sa-wide' : ''}${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}`}>
+    <div ref={rootRef} className={`sa${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
         <div className="sa-panel" role="dialog" aria-label="Chat with MD Media" data-lenis-prevent>
@@ -172,8 +193,8 @@ export default function SiteAgent() {
                         )
                       }
                       // THE CALL IS BOOKED IN THE CONVERSATION (3 Dec 2026): the open times as buttons, then a line
-                      // that says it is booked. The calendar is only what opens when Calendly could not be asked.
-                      if ((p.type === 'tool-book_call' || p.type === 'tool-confirm_time') && p.state === 'output-available') {
+                      // that says it is booked. No calendar: when none suit, the visitor says when and it is checked.
+                      if ((p.type === 'tool-book_call' || p.type === 'tool-find_times' || p.type === 'tool-confirm_time') && p.state === 'output-available') {
                         const out = p.output as ToolOut
                         if (out?.booked) {
                           return (
@@ -188,11 +209,10 @@ export default function SiteAgent() {
                           return (
                             <div key={p.toolCallId ?? i} className="sa-options" data-slots>
                               {out.slots.map(s => <button key={s.start} type="button" className="sa-option" onClick={() => send(s.label)}>{s.label}</button>)}
-                              <button type="button" className="sa-option sa-option-quiet" onClick={() => send('None of those suit me')}>Another time</button>
+                              <button type="button" className="sa-option sa-option-quiet" onClick={() => send('None of those suit me, can we do another time?')}>Another time</button>
                             </div>
                           )
                         }
-                        if (out?.mode === 'calendar' && out.prefill && out.answers) return <div key={p.toolCallId ?? i} ref={calRef}><Calendar prefill={out.prefill} answers={out.answers} /></div>
                       }
                       return null
                     })}

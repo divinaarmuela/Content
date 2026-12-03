@@ -65,6 +65,47 @@ export function offerSlots(startTimes: readonly string[], tz: string, nowMs: num
   return out.slice(0, max).map(start => ({ start, label: slotLabel(start, tz) }))
 }
 
+/**
+ * THE VISITOR SAYS WHEN THEY ARE FREE, AND THAT IS WHAT IS CHECKED (the owner, 3 Dec 2026: "ask them when are they
+ * free and check the time that suits them … calendar should never open here but conversation only").
+ * `want.date` is a day in the visitor's timezone (YYYY-MM-DD); `want.part` narrows it to a part of that day.
+ * Returns the open times inside what they asked for (`matched: true`), spread across it rather than the first four
+ * in a row. When nothing they asked for is open, returns the nearest open times instead (`matched: false`): the
+ * rest of that day first, then the days after it, so the agent can say "that's taken, how about …".
+ */
+export type DayPart = 'morning' | 'afternoon' | 'evening' | 'any'
+export type Want = { date?: string | null; part?: DayPart | null }
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const localDay = (iso: string, tz: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: tz })
+const localHour = (iso: string, tz: string) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date(iso)))
+const inPart = (hour: number, part: DayPart) => part === 'morning' ? hour < 12 : part === 'afternoon' ? hour >= 12 && hour < 17 : part === 'evening' ? hour >= 17 : true
+const spread = (list: readonly string[], max: number) => list.length <= max ? [...list] : Array.from({ length: max }, (_, i) => list[Math.round(i * (list.length - 1) / (max - 1))])
+
+export function slotsFor(startTimes: readonly string[], tz: string, nowMs: number, want: Want | null | undefined, max = 4): { matched: boolean; slots: Slot[] } {
+  const soonest = nowMs + 2 * 3_600_000
+  const open = [...new Set(startTimes)].filter(s => { const t = new Date(s).getTime(); return Number.isFinite(t) && t >= soonest }).sort()
+  const date = want?.date && DATE.test(want.date) ? want.date : null
+  const part: DayPart = want?.part ?? 'any'
+  const label = (list: readonly string[]) => list.map(start => ({ start, label: slotLabel(start, tz) }))
+  if (!date && part === 'any') return { matched: true, slots: offerSlots(open, tz, nowMs, max) }
+  const wanted = open.filter(s => (!date || localDay(s, tz) === date) && inPart(localHour(s, tz), part))
+  if (wanted.length > 0) return { matched: true, slots: label(date ? spread(wanted, max) : spread(wanted.slice(0, 12), max)) }
+  // nothing they asked for is open: the rest of that day, then what is open from that day on
+  const sameDay = date ? open.filter(s => localDay(s, tz) === date) : []
+  if (sameDay.length > 0) return { matched: false, slots: label(spread(sameDay, max)) }
+  const after = date ? open.filter(s => localDay(s, tz) > date) : open
+  return { matched: false, slots: offerSlots(after.length > 0 ? after : open, tz, nowMs, max) }
+}
+
+/** The first moment worth asking Calendly about for a wanted day: that day's start, never the past. */
+export function windowStart(want: Want | null | undefined, nowMs: number): number {
+  const date = want?.date && DATE.test(want.date) ? want.date : null
+  if (!date) return nowMs
+  // a day early covers every timezone's version of "that day"; the filter above does the exact cut
+  const t = Date.parse(`${date}T00:00:00Z`) - 14 * 3_600_000
+  return Number.isFinite(t) ? Math.max(nowMs, Math.min(t, nowMs + 60 * 86_400_000)) : nowMs
+}
+
 /** Our answers, in the order the booking form asks them (book-call-core: a1 … a6). */
 function answersInOrder(l: AgentLead): string[] {
   const t = (v: unknown) => String(v ?? '').trim()

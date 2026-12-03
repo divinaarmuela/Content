@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { inviteeBody, matchSlot, offerSlots, pickEventType, slotLabel, type CalEventType } from '../app/lib/calendly-booking-core'
+import { inviteeBody, matchSlot, offerSlots, pickEventType, slotLabel, slotsFor, windowStart, type CalEventType } from '../app/lib/calendly-booking-core'
 import { CALENDLY_CALL_URL } from '../app/lib/book-call-core'
 import type { AgentLead } from '../app/lib/site-agent-core'
 
@@ -46,7 +46,43 @@ describe('the times it offers', () => {
     expect(slots[0].label).toBe('Thu 3 Dec, 4:30 pm')
     expect(slots[2].label).toBe('Fri 4 Dec, 10:00 am')
   })
-  it('none open means none offered — the chat opens the calendar instead', () => {
+  // THE VISITOR SAYS WHEN (the owner, 3 Dec 2026: "ask them when are they free and check the time that suits them")
+  it('"tomorrow morning" gets tomorrow morning, and only that', () => {
+    const r = slotsFor(times, TZ, now, { date: '2026-12-04', part: 'morning' })
+    expect(r.matched).toBe(true)
+    expect(r.slots.map(s => s.label)).toEqual(['Fri 4 Dec, 10:00 am', 'Fri 4 Dec, 11:00 am'])
+  })
+  it('"this afternoon" leaves out what is under two hours away', () => {
+    const r = slotsFor(times, TZ, now, { date: '2026-12-03', part: 'afternoon' })
+    expect(r.matched).toBe(true)
+    expect(r.slots.map(s => s.start)).toEqual(['2026-12-03T05:30:00Z', '2026-12-03T05:40:00Z'])
+  })
+  it('a part of the day with no day named looks across the days', () => {
+    const r = slotsFor(times, TZ, now, { part: 'morning' })
+    expect(r.matched).toBe(true)
+    expect(r.slots.map(s => s.label)).toEqual(['Fri 4 Dec, 10:00 am', 'Fri 4 Dec, 11:00 am', 'Mon 7 Dec, 10:30 am'])
+  })
+  it('what they asked for is taken: the rest of that day first, then the days after, and it says it did not match', () => {
+    const evening = slotsFor(times, TZ, now, { date: '2026-12-04', part: 'evening' })
+    expect(evening.matched).toBe(false)
+    expect(evening.slots.map(s => s.label)).toEqual(['Fri 4 Dec, 10:00 am', 'Fri 4 Dec, 11:00 am', 'Fri 4 Dec, 1:00 pm'])
+    const saturday = slotsFor(times, TZ, now, { date: '2026-12-05', part: 'any' })
+    expect(saturday.matched).toBe(false)
+    expect(saturday.slots.map(s => s.label)).toEqual(['Mon 7 Dec, 10:30 am'])
+  })
+  it('no day and no part is the old offer; a junk date is ignored; many times are spread, not the first four in a row', () => {
+    expect(slotsFor(times, TZ, now, null).slots).toEqual(offerSlots(times, TZ, now))
+    expect(slotsFor(times, TZ, now, { date: 'friday', part: 'any' }).slots).toEqual(offerSlots(times, TZ, now))
+    const day = Array.from({ length: 16 }, (_, i) => new Date(Date.parse('2026-12-07T22:00:00Z') + i * 1_800_000).toISOString()) // Tue 8 Dec 9:00 am on
+    expect(slotsFor(day, TZ, now, { date: '2026-12-08', part: 'any' }).slots.map(s => s.label)).toEqual(['Tue 8 Dec, 9:00 am', 'Tue 8 Dec, 11:30 am', 'Tue 8 Dec, 2:00 pm', 'Tue 8 Dec, 4:30 pm'])
+  })
+  it('Calendly is asked about the week that holds the day they named, never the past, never beyond two months', () => {
+    expect(windowStart(null, now)).toBe(now)
+    expect(windowStart({ date: '2026-12-03' }, now)).toBe(now)
+    expect(windowStart({ date: '2026-12-20' }, now)).toBe(Date.parse('2026-12-19T10:00:00Z'))
+    expect(windowStart({ date: '2030-01-01' }, now)).toBe(now + 60 * 86_400_000)
+  })
+  it('none open means none offered — the team rings instead, no calendar', () => {
     expect(offerSlots([], TZ, now)).toEqual([])
     expect(offerSlots(['2026-12-03T03:10:00Z'], TZ, now)).toEqual([])
   })
@@ -107,10 +143,15 @@ describe('what it sends Calendly', () => {
 
 describe('the chat always has a way to book', () => {
   const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
-  it('no token, no open times, or a refused booking all open the calendar', () => {
-    expect(route).toContain("if (!bookingIsOn()) return []")
-    expect(route).toContain(": { ok: true as const, mode: 'calendar' as const, ...calendarFor(lead) }")
-    expect(route).toContain(": { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }")
+  it('no token, no open times, or a refused booking hand the visitor to the team, never to a calendar (the owner, 3 Dec 2026)', () => {
+    expect(route).toContain("if (!bookingIsOn()) return { matched: false, slots: [] }")
+    expect(route).toContain("if (found.slots.length === 0) return team")
+    expect(route).toContain("if (!gone) return team")
+    expect(route).not.toContain("mode: 'calendar'")
+    expect(route).not.toContain('calendarFor')
+    const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
+    expect(ui).not.toContain('CallEmbed')
+    expect(ui).toContain("p.type === 'tool-find_times'")
   })
   it('a dry run books nothing', () => {
     expect(route).toContain("if (dry) return { ok: true as const, booked:")
