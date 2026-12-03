@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, raisesSiteAgent, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -46,6 +46,25 @@ describe('the navbar\'s pages', () => {
       { text: '/services is not a page we send people to, ' }, { text: '/events', href: '/events' }, { text: ' and ' }, { text: '/campaign-shoots', href: '/campaign-shoots' }, { text: ' are' },
     ])
     expect(linkParts('no pages here')).toEqual([{ text: 'no pages here' }])
+  })
+  it('a reply never shows a long dash, whatever the model wrote (the owner, 3 Dec 2026)', () => {
+    expect(noLongDashes('content creation and websites—basically everything')).toBe('content creation and websites, basically everything')
+    expect(noLongDashes('We do branding — and websites – too')).toBe('We do branding, and websites, too')
+    expect(noLongDashes('Open 9–5, call us')).toBe('Open 9–5, call us')
+    expect(linkParts('See /work—it is good')).toEqual([{ text: 'See ' }, { text: '/work', href: '/work' }, { text: ', it is good' }])
+    expect(siteAgentInstructions('now')).toContain('NEVER write a long dash')
+  })
+  it('says yes to chatbots and automations (the owner, 3 Dec 2026, of "We don\'t build chatbots, nah": "please say yes")', () => {
+    const words = siteAgentInstructions('now')
+    expect(words).toContain('Chatbots, AI assistants and automations')
+    expect(words).toContain('YES, we build these')
+    for (const tool of ['Next.js', 'headless Shopify', 'Klaviyo', 'GoHighLevel', 'Acuity Scheduling']) expect(words, tool).toContain(tool)
+    for (const site of ['Releeph', 'Capila Finance', 'Alia Fragrance', 'Cutter & Co']) expect(words, site).toContain(site)
+  })
+  it('knows every service page, not only the websites one (the owner, 3 Dec 2026: "did you go through other pages too")', () => {
+    const words = siteAgentInstructions('now')
+    for (const fact of ['market and competitor audit', 'Not logo-only', 'founder-led content', 'release drops or collections', 'scheduled for Instagram and Facebook', 'booked on /events', 'the client owns their website']) expect(words.toLowerCase(), fact).toContain(fact.toLowerCase())
+    expect(words).toContain('Never tell a visitor "we don\'t do that" about digital work near what we do')
   })
 })
 

@@ -23,7 +23,7 @@ import './site-agent.css'
  */
 // no pitch in the hello (the owner, 3 Dec 2026): it asks about them; the call comes up when they are interested
 // …and no question either (the owner, 3 Dec 2026: "remove this from the first message"): the visitor speaks first
-const GREETING = 'Hi, I’m MD Media’s AI assistant. Ask me anything about what we do.'
+const GREETING = 'Hi, I’m the assistant by MD Media. Ask me anything about what we do.'
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 type ToolOut = {
@@ -83,7 +83,14 @@ export default function SiteAgent() {
     if (booked && calRef.current) calRef.current.scrollIntoView({ block: 'start' })
     else endRef.current?.scrollIntoView({ block: 'end' })
   }, [messages, status, open, view, booked])
-  useEffect(() => { if (open && view === 'chat') inputRef.current?.focus() }, [open, view])
+  // The text box takes the cursor when the chat opens, but NOT on a phone (the owner, 3 Dec 2026: "on phone when we
+  // first open the chat it goes keyboard straight away without seeing the MD Media text"): there the keyboard would
+  // cover half the screen before the greeting was read. A phone visitor taps the box when they are ready to type.
+  useEffect(() => {
+    if (!open || view !== 'chat') return
+    const phone = window.matchMedia('(pointer: coarse), (max-width: 520px)').matches
+    if (!phone) inputRef.current?.focus()
+  }, [open, view])
 
   if (!showsSiteAgent(pathname)) return null
 
@@ -114,7 +121,7 @@ export default function SiteAgent() {
               </div>
               <div className="sa-cards">
                 <button type="button" className="sa-row sa-row-main" onClick={() => setView('chat')}>
-                  <span><b>Chat with us</b><small>Our AI assistant replies straight away</small></span>
+                  <span><b>Chat with us</b><small>Our assistant replies straight away</small></span>
                   <span className="sa-row-go">{Icon.go}</span>
                 </button>
                 {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS AND ITS ORDER (the owner, 3 Dec 2026: "look at this navbar"):
@@ -131,14 +138,14 @@ export default function SiteAgent() {
                   ))}
                 </div>
               </div>
-              <p className="sa-by sa-by-home">AI assistant by <b>MD Media</b></p>
+              <p className="sa-by sa-by-home">Assistant by <b>MD Media</b></p>
             </div>
           ) : (
             <>
               <div className="sa-head">
                 <button type="button" className="sa-icon" onClick={() => setView('home')} aria-label="Back">{Icon.back}</button>
                 <span className="sa-avatar" aria-hidden>MD</span>
-                <p className="sa-title">MD Media<small>AI assistant · by MD Media</small></p>
+                <p className="sa-title">MD Media<small>Assistant by MD Media</small></p>
                 <button type="button" className="sa-icon" onClick={() => setOpen(false)} aria-label="Close the chat">{Icon.close}</button>
               </div>
 
@@ -189,7 +196,7 @@ export default function SiteAgent() {
                       }
                       return null
                     })}
-                    {m.id === lastBotId && !busy && <p className="sa-meta">MD Media · AI assistant</p>}
+                    {m.id === lastBotId && !busy && <p className="sa-meta">Assistant by MD Media</p>}
                   </div>
                 ))}
                 {status === 'submitted' && <div className="sa-msg sa-bot sa-typing" aria-label="Typing"><span /><span /><span /></div>}
@@ -212,7 +219,7 @@ export default function SiteAgent() {
               </form>
               <p className="sa-foot">Anything you share goes to the MD Media team. <a href="/privacy">Privacy</a> · <a href="/book-call">Use the form instead</a></p>
               {/* the maker's tag (the owner, 3 Dec 2026: "add a tag in the AI bot as by MD Media") */}
-              <p className="sa-by">AI assistant by <b>MD Media</b></p>
+              <p className="sa-by">Assistant by <b>MD Media</b></p>
             </>
           )}
         </div>

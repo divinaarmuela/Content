@@ -68,9 +68,20 @@
 .sa .sa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 12px 18px;
   background: #FFFFFF; font-size: 15px; font-weight: 500; text-align: left; color: var(--sa-ink); }
 .sa .sa-row:hover { background: #FAFAF8; }
-.sa .sa-row-main { border-radius: 16px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); padding: 18px; }
-.sa .sa-row-main b { display: block; font-size: 15.5px; font-weight: 650; }
-.sa .sa-row-main small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--sa-soft); }
+/* THE ONE THING TO PRESS (the owner, 3 Dec 2026, of the white "Chat with us" card: "make this gradient so it nudges them
+   to use it"). The card wears the launcher's own blue-into-violet, drifting slowly, with white words; the list of
+   pages under it stays plain, so this is the only coloured thing on the card and the eye goes to it first. The colours
+   are the deep end of the sweep (no cyan) so the white text stays readable across the whole card. */
+.sa .sa-row-main { border-radius: 16px; padding: 18px; color: #FFFFFF;
+  background: linear-gradient(110deg, #0047E0 0%, #2F6BFF 35%, #7C3AED 70%, #0047E0 100%); background-size: 220% 100%;
+  box-shadow: 0 8px 24px rgba(40, 80, 230, 0.35); animation: sa-drift 7s ease-in-out infinite alternate; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.sa .sa-row-main:hover { background: linear-gradient(110deg, #0047E0 0%, #2F6BFF 35%, #7C3AED 70%, #0047E0 100%); background-size: 220% 100%;
+  transform: translateY(-1px); box-shadow: 0 12px 30px rgba(40, 80, 230, 0.45); }
+.sa .sa-row-main b { display: block; font-size: 15.5px; font-weight: 650; color: #FFFFFF; }
+.sa .sa-row-main small { display: block; margin-top: 3px; font-size: 13.5px; color: rgba(255, 255, 255, 0.86); }
+.sa .sa-row-main .sa-row-go { align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+@keyframes sa-drift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .sa .sa-row-main { animation: none; transition: none; } }
 .sa .sa-row-go { display: flex; color: var(--sa-blue); flex-shrink: 0; }
 .sa .sa-group { padding: 6px 6px 0; font-size: 12.5px; font-weight: 600; color: var(--sa-soft); }
 .sa .sa-list { border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); }
