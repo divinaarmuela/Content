@@ -63,7 +63,9 @@ async function shrink(file: File): Promise<File> {
   return new File([blob], png ? 'picture.png' : 'picture.jpg', { type: blob.type })
 }
 
-export default function ReportEditor({ initial, initialDoc = null, handle, onDirty, uploadImage, data = null, report = null }: {
+export default function ReportEditor({ initial, initialDoc = null, handle, onDirty, onEdit, uploadImage, data = null, report = null }: {
+  /** called on EVERY change (not once, as onDirty is): what the page's autosave listens to (report-draft-core) */
+  onEdit?: () => void
   /** the month's figures: what the report's figure blocks are drawn from */
   data?: ReportData | null
   /** the saved report's objective and post breakdowns, for the figures that show them */
@@ -98,6 +100,8 @@ export default function ReportEditor({ initial, initialDoc = null, handle, onDir
   const dirty = useRef(false)
   const tellDirty = useRef(onDirty)
   tellDirty.current = onDirty
+  const tellEdit = useRef(onEdit)
+  tellEdit.current = onEdit
   const upload = useRef(uploadImage)
   upload.current = uploadImage
   const live = useRef<Editor | null>(null)
@@ -138,7 +142,8 @@ export default function ReportEditor({ initial, initialDoc = null, handle, onDir
         event.preventDefault(); void pictures.current(files); return true
       },
     },
-    onUpdate: () => { if (!dirty.current) { dirty.current = true; tellDirty.current(true) } },
+    // the page is told EVERY time, not only the first: one missed "dirty" used to leave Save grey for good
+    onUpdate: () => { dirty.current = true; tellDirty.current(true); tellEdit.current?.() },
   })
   live.current = editor
   useEffect(() => {

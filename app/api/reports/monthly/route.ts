@@ -11,6 +11,7 @@ import { explainMonth } from '@/app/lib/post-breakdown'
 import { logActivity } from '@/app/lib/workflow'
 import { onePortalPath } from '@/app/lib/one-portal-core'
 import { readDoc } from '@/app/lib/report-doc'
+import { cleanDraft, readDraft, type ReportDraft } from '@/app/lib/report-draft-core'
 
 /**
  * THE MONTHLY CLIENT REPORT (client-report-core.ts has the why).
@@ -44,6 +45,16 @@ function pick(url: string): { clientId: string; month: MonthKey } {
   return { clientId, month }
 }
 
+/** where a report's unsaved edits are kept: one small row beside the locks, keyed by the report (report-draft-core) */
+const draftRows = () => table<ReportDraft & { id: string }>('claim_locks' as never)
+const draftKey = (reportIdOf: string) => `report_draft__${reportIdOf}`
+/** the report as the page reads it: with the draft that is waiting on it, if any */
+async function withDraft<T extends { id: string } | null | undefined>(report: T): Promise<T> {
+  if (!report) return report
+  const row = await draftRows().get(draftKey(report.id), { fresh: true }).catch(() => null)
+  return { ...report, draft: readDraft({ draft: row }) }
+}
+
 export async function GET(req: Request) {
   return withRequestCache(async () => {
     try {
@@ -71,7 +82,7 @@ export async function GET(req: Request) {
       const client = await table<Client>('clients').get(clientId)
       const token = typeof client?.share_token === 'string' ? client.share_token.trim() : ''
       const portalLink = token && client?.portal_one ? onePortalPath(token, 'reports', month) : null
-      return NextResponse.json({ clients, mayDelete: mayDeleteReport(user.role), report, people, portalLink })
+      return NextResponse.json({ clients, mayDelete: mayDeleteReport(user.role), report: await withDraft(report), people, portalLink })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })
@@ -97,6 +108,8 @@ export async function POST(req: Request) {
       }
       const r = await generateReport(body.client_id, body.month, user.id, { objective: String(body.objective ?? '').slice(0, 300), notes: String(body.notes ?? '').slice(0, 6000) })
       if (!r.ok) return NextResponse.json({ error: r.error }, { status: 502 })
+      // a newly built report replaces the text; unsaved edits to the old one are not brought back over it
+      await draftRows().remove(draftKey(reportId(body.client_id, body.month))).catch(() => undefined)
       await logActivity({ actor: user, clientId: body.client_id, entityType: 'client_report', entityId: reportId(body.client_id, body.month), action: 'report_generated', newValue: body.month }).catch(() => undefined)
       return NextResponse.json({ ok: true, report: await table<ClientReport>('client_reports').get(reportId(body.client_id, body.month)) })
     } catch (e) {
@@ -130,6 +143,22 @@ export async function PATCH(req: Request) {
       const doc = typeof body.body_doc === 'string' && body.body_doc.length <= 900_000 && readDoc(body.body_doc) ? body.body_doc : null
       const checks = body.checks && typeof body.checks === 'object'
         ? Object.fromEntries(REVIEW_CHECKS.map(c => [c.key, (body.checks as Record<string, unknown>)[c.key] === true])) : undefined
+      // THE DRAFT (report-draft-core, 3 Dec 2026): what is on an editor's screen. It is kept in a row OF ITS OWN
+      // (`draftRows`), not on the report: every write to a report moves its saved time (lib/db stamps updated_at),
+      // and a draft every few seconds would have made "last edited" mean "last typed in". A draft alone therefore
+      // never touches the report row; a real save of the text clears the draft.
+      const draftSent = 'draft' in (body as object)
+      const realChange = typeof body.body === 'string' || typeof body.notes === 'string' || typeof body.objective === 'string' || !!checks
+        || body.share !== undefined || Array.isArray(body.included_platforms) || Array.isArray(body.included_post_ids)
+      if (draftSent && !realChange) {
+        const cur = await table<ClientReport>('client_reports').get(id)
+        if (!cur) return NextResponse.json({ error: 'Load the month first' }, { status: 404 })
+        const draft = cleanDraft((body as { draft?: unknown }).draft, user.id, now)
+        if (draft) await draftRows().claim(draftKey(id), () => ({ id: draftKey(id), ...draft }) as never)
+        else await draftRows().remove(draftKey(id)).catch(() => undefined)
+        return NextResponse.json({ ok: true, report: { ...cur, draft } })
+      }
+      if (typeof body.body === 'string') await draftRows().remove(draftKey(id)).catch(() => undefined)
       const put = await table<ClientReport>('client_reports').claim(id, cur => (cur ? {
         ...cur,
         // an edit to the text keeps what it replaced (4 Nov 2026: "don't overwrite current reports")
@@ -149,7 +178,7 @@ export async function PATCH(req: Request) {
         updated_by: user.id, updated_at: now,
       } : null))
       if (!put.claimed) return NextResponse.json({ error: 'Load the month first' }, { status: 404 })
-      return NextResponse.json({ ok: true, report: put.row })
+      return NextResponse.json({ ok: true, report: await withDraft(put.row) })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

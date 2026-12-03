@@ -20,6 +20,7 @@ import PostsInReport from './PostsInReport'
 import type { ReportEditorHandle } from './ReportEditor'
 import { PRINT_CSS, PrintReport, ReportSheet } from './ReportPdf'
 import { reportBodyHtml } from '../../lib/report-doc'
+import { DRAFT_AFTER_MS, draftDiffers, draftWords, readDraft, type ReportDraft } from '../../lib/report-draft-core'
 import { ReportV2Body } from './v2/ReportV2'
 import { parseView, viewQuery } from '../../lib/report-v2/filters'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -41,6 +42,8 @@ type Saved = {
   body_doc?: string | null
   checks: Record<string, boolean> | null; generated_at: string | null; updated_at: string
   generated_by?: string | null; updated_by?: string | null; explained_by?: string | null; history?: unknown
+  /** unsaved edits kept while somebody edits (report-draft-core) */
+  draft?: unknown
   /** the post breakdowns (PostBreakdowns.tsx), as saved */
   posts_explained?: unknown
   /** the posts the team ticked for this report (PostsInReport.tsx) */
@@ -324,6 +327,7 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
   // to the docs section ready to be edited"): the editor opens and the page moves down to it — no hunting for Edit
   const reportTop = useRef<HTMLDivElement | null>(null)
   const openForEditing = () => {
+    stopDrafts(); setFromDraft(null); setDraftKept(null)
     setDirty(false); setEditing(true); setEditSession(n => n + 1)
     // after the page has drawn the new report (two frames: the report lands, then the editor's place)
     requestAnimationFrame(() => requestAnimationFrame(() => reportTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })))
@@ -337,6 +341,46 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
    * now the session: it changes when Edit is pressed or a report is built, and never because something else saved.
    */
   const [editSession, setEditSession] = useState(0)
+  /**
+   * UNSAVED EDITS ARE KEPT (the owner, 3 Dec 2026: "can you make it autosave"; report-draft-core). A few seconds
+   * after each change, what is on the screen goes to the server as the report's DRAFT. It is not the saved report —
+   * the client, the PDF and Share still read the saved text — but it is no longer only in this tab: a refresh, a
+   * crash or a closed laptop brings it back, and so can somebody else opening the report.
+   */
+  const waiting = readDraft(report)
+  const [fromDraft, setFromDraft] = useState<ReportDraft | null>(null)
+  const [draftKept, setDraftKept] = useState<string | null>(null)
+  const [draftFailed, setDraftFailed] = useState(false)
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const sendDraft = async (draft: { body: string; body_doc: string | null } | null) => {
+    const r = await fetch('/api/reports/monthly', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: clientId, month, draft }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.error ?? 'Could not keep the draft')
+    return j.report as Saved
+  }
+  const keepDraft = async () => {
+    const body = editorHandle.current?.markdown(); const body_doc = editorHandle.current?.doc() ?? null
+    if (body == null) return
+    try { await sendDraft({ body, body_doc }); setDraftKept(new Date().toISOString()); setDraftFailed(false) }
+    catch { setDraftFailed(true) }
+  }
+  const onEdit = () => {
+    if (draftTimer.current) clearTimeout(draftTimer.current)
+    draftTimer.current = setTimeout(() => { void keepDraft() }, DRAFT_AFTER_MS)
+  }
+  const stopDrafts = () => { if (draftTimer.current) { clearTimeout(draftTimer.current); draftTimer.current = null } }
+  useEffect(() => stopDrafts, [])
+  /** Edit: with a draft waiting, the editor opens ON the draft, already counted as changed so Save is there */
+  const startEditing = () => {
+    const d = draftDiffers(waiting, report) ? waiting : null
+    setFromDraft(d); setDraftKept(d?.at ?? null); setDraftFailed(false)
+    setDirty(!!d); setEditing(true); setEditSession(n => n + 1)
+  }
+  /** Cancel, or "Discard them": the unsaved edits go, here and on the server */
+  const discardDraft = async () => {
+    stopDrafts(); setFromDraft(null); setDraftKept(null); setEditing(false); setDirty(false)
+    try { onChange(await sendDraft(null)) } catch { /* the saved report is untouched either way */ }
+  }
   const [writing, setWriting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [asking, setAsking] = useState<'regen' | 'delete' | null>(null)
@@ -495,7 +539,8 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
     if (body == null) return
     if (!body.trim() && !/"type":"(image|reportFigure)"/.test(body_doc ?? '')) { toast.error('The report is empty. Press Cancel to keep the saved one.'); return }
     setSaving(true)
-    try { await patch({ body, body_doc, notes, objective }); setEditing(false); setDirty(false); toast.success('Saved') } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save') } finally { setSaving(false) }
+    stopDrafts()
+    try { await patch({ body, body_doc, notes, objective }); setEditing(false); setDirty(false); setFromDraft(null); setDraftKept(null); toast.success('Saved') } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save') } finally { setSaving(false) }
   }
   const savedChecks = useRef(report.checks ?? {})
   savedChecks.current = report.checks ?? {}
@@ -571,15 +616,34 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
                     simply closes the editor; with changes it is "Save". */}
                 {dirty
                   ? <Button onClick={() => void saveBody()} disabled={saving} className="h-10 rounded-full" data-report-save>{saving ? 'Saving…' : 'Save'}</Button>
-                  : <Button onClick={() => { setEditing(false); setDirty(false) }} className="h-10 rounded-full" data-report-done>Done</Button>}
-                <Button variant="outline" onClick={() => { setEditing(false); setDirty(false) }} className="h-10 rounded-full">Cancel</Button>
+                  : <Button onClick={() => { stopDrafts(); setEditing(false); setDirty(false) }} className="h-10 rounded-full" data-report-done>Done</Button>}
+                <Button variant="outline" onClick={() => void discardDraft()} className="h-10 rounded-full">{dirty ? 'Cancel and discard my edits' : 'Cancel'}</Button>
+                {/* what the autosave is doing, in words */}
+                <span className="text-[12px] text-muted-foreground" data-draft-status role="status">
+                  {draftFailed ? 'Could not keep your edits just now. Press Save to be safe.'
+                    : draftKept ? `Edits kept at ${new Date(draftKept).toLocaleTimeString('en-AU', { timeZone: 'Australia/Melbourne', hour: 'numeric', minute: '2-digit' })}. Press Save to make them the report.`
+                    : dirty ? 'Keeping your edits…' : ''}
+                </span>
               </>
             ) : (
-              <Button variant="outline" onClick={() => { setEditing(true); setEditSession(n => n + 1) }} className="h-10 gap-1.5 rounded-full"><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
+              <Button variant="outline" onClick={startEditing} className="h-10 gap-1.5 rounded-full"><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
             )}
           </div>
+          {/* A DRAFT IS WAITING: said plainly, with the two things that can be done about it */}
+          {!editing && draftDiffers(waiting, report) && waiting && (
+            <div className="flex flex-wrap items-center gap-3 rounded-inner border border-accent-amber/40 bg-tint-amber p-3" role="status" data-draft-waiting>
+              <p className="min-w-0 flex-1 text-[13px] font-medium">{draftWords(waiting, people, null, Date.now())}. They are not part of the report until they are saved.</p>
+              <Button onClick={startEditing} className="h-10 rounded-full">Continue editing</Button>
+              <Button variant="outline" onClick={() => void discardDraft()} className="h-10 rounded-full">Discard them</Button>
+            </div>
+          )}
+          {editing && fromDraft && (
+            <p className="rounded-inner border border-accent-amber/40 bg-tint-amber px-3 py-2 text-[13px] font-medium" role="status" data-draft-restored>
+              {draftWords(fromDraft, people, null, Date.now())}, are back below. Press Save to keep them.
+            </p>
+          )}
           {editing
-            ? <ReportEditor key={`${report.id}:${editSession}`} initial={report.body} initialDoc={report.body_doc ?? null} handle={editorHandle} onDirty={setDirty} uploadImage={uploadImage} data={sheetData} report={report} />
+            ? <ReportEditor key={`${report.id}:${editSession}`} initial={fromDraft ? fromDraft.body : report.body} initialDoc={fromDraft ? fromDraft.body_doc : report.body_doc ?? null} handle={editorHandle} onDirty={setDirty} onEdit={onEdit} uploadImage={uploadImage} data={sheetData} report={report} />
             : <article className="report-prose rounded-inner border border-border bg-background p-6" dangerouslySetInnerHTML={{ __html: reportBodyHtml(report) }} />}
           <EarlierVersions history={readHistory(report.history)} people={people} />
 
