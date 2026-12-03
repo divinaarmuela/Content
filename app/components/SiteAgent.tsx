@@ -230,14 +230,24 @@ export default function SiteAgent() {
         </div>
       )}
 
-      <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
-        {open ? Icon.down : (
-          <>
-            <span className="sa-orb" aria-hidden><span className="sa-orb-core">{Icon.spark}</span></span>
-            <span className="sa-badge-label">Ask MD Media</span>
-          </>
+      {/* THE LAUNCHER: THE FOUNDERS PEEK OVER THE BUTTON (the owner, 3 Dec 2026: "the badge now instead of a star", then
+          "why can't it seem natural and fit in nicely", then of the pair squeezed into the pill: "it looks weird").
+          A cartoon Divina and Martin, no frame and no background, stand BEHIND the button and wave over its top edge;
+          the button hides where the picture ends. A see-through animated picture so it plays on every phone, a still
+          for anyone who asks for less motion. Pressing them opens the chat, as the button does. */}
+      <div className={`sa-launch${open ? ' sa-launch-open' : ''}`}>
+        {!open && (
+          <span className="sa-duo" aria-hidden onClick={() => { dismissNudge(); setOpen(true) }}>
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcSet="/agent/founders-still.png" />
+              <img src="/agent/founders.webp" alt="" width={240} height={156} decoding="async" />
+            </picture>
+          </span>
         )}
-      </button>
+        <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
+          {open ? Icon.down : <span className="sa-badge-label">Ask MD Media</span>}
+        </button>
+      </div>
     </div>
   )
 }

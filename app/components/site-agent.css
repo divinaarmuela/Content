@@ -18,16 +18,22 @@
    site's blue into cyan and violet; the pill wears the same sweep as a thin ring, so it reads on the dark pages and
    the light ones. It says what it is ("Ask MD Media") instead of being one more anonymous chat circle. */
 @property --sa-turn { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.sa .sa-badge { position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 8px; border-radius: 999px;
+.sa .sa-badge { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; min-width: 164px; padding: 0 22px; border-radius: 999px;
   background: #0B0B0F; color: #FFFFFF; font-size: 15px; font-weight: 650; line-height: 1;
   box-shadow: 0 10px 32px rgba(0, 40, 160, 0.35), 0 2px 8px rgba(0, 0, 0, 0.3); transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .sa .sa-badge::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; z-index: -1;
   background: conic-gradient(from var(--sa-turn), #0057FF, #22D3EE, #8B5CF6, #0057FF); animation: sa-turn 6s linear infinite; }
 .sa .sa-badge:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(0, 60, 200, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3); }
-.sa .sa-orb { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
-  background: conic-gradient(from var(--sa-turn), #0057FF, #22D3EE, #8B5CF6, #0057FF); animation: sa-turn 6s linear infinite; flex-shrink: 0; }
-.sa .sa-orb-core { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #0B0B0F; color: #FFFFFF; }
-.sa .sa-badge-open { width: 56px; padding: 0; justify-content: center; }
+/* the pair stand behind the button and show over its top; the room above the button is theirs, so the nudge
+   bubble sits over their heads and not on their faces */
+.sa .sa-launch { position: relative; display: flex; justify-content: center; padding-top: 76px; }
+.sa .sa-launch.sa-launch-open { padding-top: 0; }
+.sa .sa-duo { position: absolute; left: 50%; bottom: 40px; width: 156px; transform: translateX(-50%); cursor: pointer; line-height: 0;
+  transition: transform 0.18s ease; }
+.sa .sa-launch:hover .sa-duo { transform: translateX(-50%) translateY(-4px); }
+.sa .sa-duo img { width: 156px; max-width: none; height: auto; display: block;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4)); }
+.sa .sa-badge-open { width: 56px; min-width: 0; height: 56px; padding: 0; justify-content: center; }
 @keyframes sa-turn { to { --sa-turn: 360deg; } }
 
 /* the nudge: one line above the launcher, with a way out */
@@ -38,7 +44,7 @@
 .sa .sa-nudge-x { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; color: var(--sa-soft); flex-shrink: 0; }
 .sa .sa-nudge-x:hover { background: rgba(0, 0, 0, 0.06); color: var(--sa-ink); }
 @keyframes sa-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .sa .sa-badge::before, .sa .sa-orb, .sa .sa-nudge { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sa .sa-badge::before, .sa .sa-nudge { animation: none; } }
 
 .sa .sa-panel { display: flex; flex-direction: column; padding: 0; margin: 0; width: 400px; max-width: calc(100vw - 24px); height: min(660px, calc(100vh - 116px));
   background: var(--sa-bg); border-radius: 24px; overflow: hidden; box-shadow: 0 16px 56px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.1); }
@@ -141,9 +147,11 @@
   .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: 0; gap: 0; }
   .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
   .sa.sa-open .sa-badge { display: none; }
-  /* a phone has no room for the name: the orb alone */
-  .sa .sa-badge { padding: 0 8px; }
-  .sa .sa-badge-label { display: none; }
+  /* a phone: the same launcher, a size down */
+  .sa .sa-launch { padding-top: 62px; }
+  .sa .sa-duo, .sa .sa-duo img { width: 132px; }
+  .sa .sa-duo { bottom: 34px; }
+  .sa .sa-badge { height: 46px; min-width: 138px; padding: 0 16px; font-size: 14px; }
   .sa .sa-nudge { max-width: 240px; }
   .sa.sa-open .sa-hero { padding-top: max(22px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-head { padding-top: max(12px, env(safe-area-inset-top)); }
