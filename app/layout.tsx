@@ -192,6 +192,7 @@ import { cn } from "@/lib/utils";
 import Clarity from "./Clarity";
 import MetaPixel from "./MetaPixel";
 import UtmPassthrough from "./UtmPassthrough";
+import SiteAgent from "./components/SiteAgent";
 import MediaFallback from './components/MediaFallback'
 
 // shipped with the app, not fetched from Google at build time (30 Sep 2026 — see components/lama/fonts.ts)
@@ -219,6 +220,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Clarity />
           <MetaPixel />
           <UtmPassthrough />
+          {/* the website's agent: a badge bottom right on the public marketing pages only (site-agent-core) */}
+          <SiteAgent />
           {/* a stored picture or video that will not load from storage is asked for again through our own site */}
           <MediaFallback publicBase={process.env.R2_PUBLIC_BASE_URL ?? null} />
         </body>

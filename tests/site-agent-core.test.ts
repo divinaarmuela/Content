@@ -1,0 +1,116 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import {
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  siteAgentInstructions, submitBodyFor, type AgentLead,
+} from '../app/lib/site-agent-core'
+import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
+
+/**
+ * THE WEBSITE'S AGENT (the owner, 3 Dec 2026: "an agent badge sitting bottom right … keep asking questions, new lead
+ * and call booked fills out"). It is /book-call as a conversation, so these pin that it sends what /book-call sends.
+ */
+const lead: AgentLead = {
+  first_name: 'Sam', last_name: 'Carter', email: 'sam@example.com', phone: '0400 000 000', business: 'Carter Cafe',
+  service: 'Content Creation Packages', need: 'Reels for Instagram', found: 'Instagram', budget: '$2,000 – $3,500/month', goal: 'More weekday bookings',
+}
+
+describe('where the badge shows', () => {
+  it('on the public marketing pages', () => {
+    for (const p of ['/', '/services', '/services/strategy', '/about', '/work', '/journal/some-post', '/marketing', '/content', '/branding', '/events', '/campaign-shoots']) expect(showsSiteAgent(p), p).toBe(true)
+  })
+  it('never on the dashboard, a portal, a form, sign-in, or /book-call itself', () => {
+    for (const p of ['/dashboard', '/dashboard/leads', '/portal/abc/home', '/client', '/book-call', '/book/x', '/intake/abc', '/connect/abc', '/sign-in', '/shoot-plan/abc', '/servicesx', null, undefined]) expect(showsSiteAgent(p as never), String(p)).toBe(false)
+  })
+})
+
+describe('what it may save', () => {
+  it('a complete lead has nothing wrong with it; budget and the two extras may be left out', () => {
+    expect(leadProblem(lead)).toBeNull()
+    expect(leadProblem({ ...lead, budget: null, goal: undefined })).toBeNull()
+  })
+  it('says what to ask again, one thing at a time', () => {
+    expect(leadProblem({ ...lead, last_name: '' })).toMatch(/first and last name/)
+    expect(leadProblem({ ...lead, business: ' ' })).toMatch(/business name/)
+    expect(leadProblem({ ...lead, email: 'sam at example' })).toMatch(/email/)
+    expect(leadProblem({ ...lead, phone: '12345' })).toMatch(/phone/)
+    expect(leadProblem({ ...lead, service: 'Websites' })).toMatch(/must be one of/)
+    expect(leadProblem({ ...lead, need: '' })).toMatch(/help with/)
+    expect(leadProblem({ ...lead, found: '' })).toMatch(/found MD Media/)
+    expect(leadProblem({ ...lead, budget: 'about 3k' })).toMatch(/budget must be one of/)
+  })
+  it('the tappable options are Calendly’s own, word for word', () => {
+    expect(SITE_AGENT_CHOICES.service).toBe(CALENDLY_SERVICES)
+    expect(SITE_AGENT_CHOICES.budget).toBe(CALENDLY_BUDGETS)
+  })
+  it('an Australian number typed the local way gets its country code; one with a code is left alone', () => {
+    expect(fullAgentPhone('0400 000 000')).toBe('+61 400 000 000')
+    expect(fullAgentPhone('+64 21 123 456')).toBe('+64 21 123 456')
+    expect(fullAgentPhone('61400000000')).toBe('+61400000000')
+  })
+})
+
+describe('the lead it sends is the lead /book-call sends', () => {
+  const body = submitBodyFor(lead, { utm: { utm_source: 'ig' }, first_visit: { at: 'x' }, page: '/services' })
+  it('the fields /api/submit requires, the ad, the page, and "via book-call" so the reply does not ask them to book again', () => {
+    expect(body).toMatchObject({ fname: 'Sam', lname: 'Carter', email: 'sam@example.com', phone: '+61 400 000 000', biz: 'Carter Cafe', model: 'Content Creation Packages', budget: '$2,000 – $3,500/month', via: 'book-call', page: '/services', utm: { utm_source: 'ig' } })
+    expect(body.need).toContain('Reels for Instagram')
+    expect(body.need).toContain('#1 goal in 90 days: More weekday bookings')
+    expect(body.need).toContain('Found us: Instagram')
+    expect(body.need).toContain('Booked through the website chat')
+  })
+  it('a page that is not a path is not passed on', () => {
+    expect(submitBodyFor(lead, { page: 'https://evil.example' }).page).toBe('/')
+  })
+  it('/api/submit still takes exactly these names', () => {
+    const route = readFileSync('app/api/submit/route.ts', 'utf8')
+    expect(route).toContain('const { fname, lname, email, phone, biz, model, need, budget, timeline } = body')
+    expect(route).toContain("body.via === 'book-call'")
+  })
+})
+
+describe('the calendar opens with every answer in', () => {
+  it('fills Calendly’s name, email, phone and its own questions', () => {
+    const cal = calendarFor(lead)
+    const url = new URL(calendlyEmbedUrl({ utm: {}, prefill: cal.prefill, answers: cal.answers }))
+    expect(url.searchParams.get('name')).toBe('Sam Carter')
+    expect(url.searchParams.get('email')).toBe('sam@example.com')
+    expect(url.searchParams.get('location')).toBe('+61 400 000 000')
+    expect(url.searchParams.get('a1')).toBe('Content Creation Packages')
+    expect(url.searchParams.get('a2')).toBe('Reels for Instagram')
+    expect(url.searchParams.get('a5')).toBe('$2,000 – $3,500/month')
+    expect(url.searchParams.get('a6')).toBe('Instagram')
+  })
+})
+
+describe('the ceilings on a public chat', () => {
+  const msg = (role: string, text: string) => ({ role, parts: [{ type: 'text', text }] })
+  it('a normal conversation is inside them', () => {
+    expect(overLimit([msg('user', 'hi'), msg('assistant', 'hello'), msg('user', 'websites?')])).toBeNull()
+  })
+  it('too long a conversation and too long a message are refused, with the way to book anyway', () => {
+    expect(overLimit(Array.from({ length: SITE_AGENT_LIMITS.messages + 1 }, () => msg('user', 'x')))).toMatch(/\/book-call/)
+    expect(overLimit([msg('user', 'x'.repeat(SITE_AGENT_LIMITS.input + 1))])).toMatch(/too long/)
+  })
+  it('one visitor’s day is counted up to the ceiling and then refused', () => {
+    expect(countVisit(null)).toEqual({ count: 1 })
+    expect(countVisit({ count: SITE_AGENT_LIMITS.perDay - 1 })).toEqual({ count: SITE_AGENT_LIMITS.perDay })
+    expect(countVisit({ count: SITE_AGENT_LIMITS.perDay })).toBeNull()
+  })
+})
+
+describe('what it is told', () => {
+  const words = siteAgentInstructions('Thursday 3 December 2026 at 1:00 pm')
+  it('says it is an AI, never quotes a price, asks one thing at a time, and offers /book-call when it fails', () => {
+    expect(words).toMatch(/You are an AI assistant/)
+    expect(words).toMatch(/never quote a price/)
+    expect(words).toMatch(/One question at a time/)
+    expect(words).toMatch(/\/book-call/)
+  })
+  it('the route is public by design and has no tool that reads the dashboard', () => {
+    const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
+    expect(route).not.toMatch(/requireRole|table\('(clients|leads|content_items|team_users)'\)/)
+    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call'])
+    expect(readFileSync('middleware.ts', 'utf8')).not.toContain('/api/site-agent')
+  })
+})
