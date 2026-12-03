@@ -12,12 +12,17 @@ import './site-agent.css'
 
 /**
  * THE WEBSITE'S AGENT, AS A BADGE (the owner, 3 Dec 2026: "an agent badge sitting bottom right"). Bottom right on the
- * public marketing pages only (site-agent-core `showsSiteAgent`). It asks /book-call's questions one at a time, saves
- * the lead, and opens the Calendly calendar inside the chat. /book-call stays as it is and is always one tap away.
+ * public marketing pages only (site-agent-core `showsSiteAgent`). It talks first, and when the visitor wants a call it
+ * asks /book-call's questions one at a time, saves the lead, and opens the Calendly calendar inside the chat.
+ * /book-call stays as it is and is always one tap away.
  *
- * Its own stylesheet, every rule under `.sa`, because globals.css styles the marketing site by bare element.
+ * THE LOOK (the owner, 3 Dec 2026, with a support messenger for reference: "clean UI … ours looks like AI slop"):
+ * a round launcher; a HOME card first (a dark top with one greeting, then a few plain rows); the CHAT behind "Chat
+ * with us" with a quiet header, soft grey bubbles with no outlines, the visitor in blue, and one round send button.
+ * Nothing shouts. Its own stylesheet, every rule under `.sa`, because globals.css styles the site by bare element.
  */
-const GREETING = 'Hi, I’m MD Media’s AI assistant. I can answer questions about what we do and book you a free 10-minute call. What are you looking for help with?'
+// no pitch in the hello (the owner, 3 Dec 2026): it asks about them; the call comes up when they are interested
+const GREETING = 'Hi, I’m MD Media’s AI assistant. Ask me anything about what we do. What’s your business, and what are you working on at the moment?'
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 
@@ -25,11 +30,22 @@ const Calendar = memo(function Calendar({ prefill, answers }: { prefill: { name?
   return <div className="sa-cal"><CallEmbed prefill={prefill} answers={answers} /></div>
 }, (a, b) => JSON.stringify(a) === JSON.stringify(b))
 
+const Icon = {
+  chat: <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>,
+  down: <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>,
+  close: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>,
+  back: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 6-6 6 6 6" /></svg>,
+  send: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>,
+  go: <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>,
+}
+
 export default function SiteAgent() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [view, setView] = useState<'home' | 'chat'>('home')
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
+  const calRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const transport = useMemo(() => new DefaultChatTransport({
@@ -42,14 +58,13 @@ export default function SiteAgent() {
   const full = messages.length >= SITE_AGENT_LIMITS.messages
   const booked = messages.some(m => (m.parts as Part[]).some(p => p.type === 'tool-book_call' && p.state === 'output-available' && (p.output as { ok?: boolean })?.ok))
 
-  const calRef = useRef<HTMLDivElement>(null)
   // newest words stay in view; once the calendar is there, ITS top does (it is taller than the chat)
   useEffect(() => {
-    if (!open) return
+    if (!open || view !== 'chat') return
     if (booked && calRef.current) calRef.current.scrollIntoView({ block: 'start' })
     else endRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages, status, open, booked])
-  useEffect(() => { if (open) inputRef.current?.focus() }, [open])
+  }, [messages, status, open, view, booked])
+  useEffect(() => { if (open && view === 'chat') inputRef.current?.focus() }, [open, view])
 
   if (!showsSiteAgent(pathname)) return null
 
@@ -60,70 +75,95 @@ export default function SiteAgent() {
     void sendMessage({ text: t.slice(0, SITE_AGENT_LIMITS.input) })
   }
   const lastId = messages[messages.length - 1]?.id
+  const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
     <div className={`sa${booked ? ' sa-wide' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
         <div className="sa-panel" role="dialog" aria-label="Chat with MD Media">
-          <div className="sa-head">
-            <div>
-              <p className="sa-title">MD Media</p>
-              <p className="sa-sub">AI assistant · book a free 10-minute call</p>
+          {view === 'home' ? (
+            <div className="sa-home">
+              <div className="sa-hero">
+                <div className="sa-hero-top">
+                  <span className="sa-mark">MD<i>/</i>MEDIA</span>
+                  <button type="button" className="sa-icon sa-icon-light" onClick={() => setOpen(false)} aria-label="Close">{Icon.close}</button>
+                </div>
+                <p className="sa-hello">Hi there.<br />How can we help?</p>
+              </div>
+              <div className="sa-cards">
+                <button type="button" className="sa-row sa-row-main" onClick={() => setView('chat')}>
+                  <span><b>Chat with us</b><small>Our AI assistant replies straight away</small></span>
+                  <span className="sa-row-go">{Icon.go}</span>
+                </button>
+                <div className="sa-list">
+                  <a className="sa-row" href="/services"><span>What we do</span><span className="sa-row-go">{Icon.go}</span></a>
+                  <a className="sa-row" href="/work"><span>See our work</span><span className="sa-row-go">{Icon.go}</span></a>
+                  <a className="sa-row" href="/book-call"><span>Book a call</span><span className="sa-row-go">{Icon.go}</span></a>
+                </div>
+              </div>
             </div>
-            <button type="button" className="sa-x" onClick={() => setOpen(false)} aria-label="Close the chat">×</button>
-          </div>
-
-          <div className="sa-log" aria-live="polite">
-            <div className="sa-msg sa-bot"><p>{GREETING}</p></div>
-            {messages.map(m => (
-              <div key={m.id} className="sa-turn">
-                {(m.parts as Part[]).map((p, i) => {
-                  if (p.type === 'text' && p.text?.trim()) {
-                    return <div key={i} className={`sa-msg ${m.role === 'user' ? 'sa-me' : 'sa-bot'}`}><p>{p.text}</p></div>
-                  }
-                  // the tappable answers — only under the newest message, and only until one is tapped
-                  if (p.type === 'tool-show_options' && p.state === 'output-available' && m.id === lastId && !busy) {
-                    const options = (p.output as { options?: string[] })?.options ?? []
-                    return (
-                      <div key={i} className="sa-options">
-                        {options.map(o => <button key={o} type="button" className="sa-option" onClick={() => send(o)}>{o}</button>)}
-                      </div>
-                    )
-                  }
-                  if (p.type === 'tool-book_call' && p.state === 'output-available') {
-                    const out = p.output as { ok?: boolean; prefill?: { name?: string; email?: string }; answers?: CallAnswers }
-                    if (out?.ok && out.prefill && out.answers) return <div key={p.toolCallId ?? i} ref={calRef}><Calendar prefill={out.prefill} answers={out.answers} /></div>
-                  }
-                  return null
-                })}
+          ) : (
+            <>
+              <div className="sa-head">
+                <button type="button" className="sa-icon" onClick={() => setView('home')} aria-label="Back">{Icon.back}</button>
+                <span className="sa-avatar" aria-hidden>MD</span>
+                <p className="sa-title">MD Media<small>AI assistant</small></p>
+                <button type="button" className="sa-icon" onClick={() => setOpen(false)} aria-label="Close the chat">{Icon.close}</button>
               </div>
-            ))}
-            {status === 'submitted' && <div className="sa-msg sa-bot sa-typing" aria-label="Typing"><span /><span /><span /></div>}
-            {error && (
-              <div className="sa-msg sa-bot sa-error">
-                <p>Sorry, the chat isn’t working right now. You can still <a href="/book-call">book a call here</a>.</p>
-              </div>
-            )}
-            {full && !error && <div className="sa-msg sa-bot"><p>This chat has reached its limit. You can <a href="/book-call">book a call here</a>.</p></div>}
-            <div ref={endRef} />
-          </div>
 
-          <form className="sa-form" onSubmit={e => { e.preventDefault(); send(text) }}>
-            <label className="sa-hide" htmlFor="sa-input">Your message</label>
-            <textarea id="sa-input" ref={inputRef} rows={1} value={text} maxLength={SITE_AGENT_LIMITS.input} disabled={full}
-              onChange={e => setText(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
-              placeholder="Type your message" />
-            <button type="submit" className="sa-send" disabled={busy || full || !text.trim()}>Send</button>
-          </form>
-          <p className="sa-foot">AI assistant. Your details go to MD Media to arrange your call. <a href="/privacy">Privacy</a> · <a href="/book-call">Use the form instead</a></p>
+              <div className="sa-log" aria-live="polite">
+                <div className="sa-msg sa-bot"><p>{GREETING}</p></div>
+                {messages.map(m => (
+                  <div key={m.id} className="sa-turn">
+                    {(m.parts as Part[]).map((p, i) => {
+                      if (p.type === 'text' && p.text?.trim()) {
+                        return <div key={i} className={`sa-msg ${m.role === 'user' ? 'sa-me' : 'sa-bot'}`}><p>{p.text}</p></div>
+                      }
+                      // the tappable answers — only under the newest message, and only until one is tapped
+                      if (p.type === 'tool-show_options' && p.state === 'output-available' && m.id === lastId && !busy) {
+                        const options = (p.output as { options?: string[] })?.options ?? []
+                        return (
+                          <div key={i} className="sa-options">
+                            {options.map(o => <button key={o} type="button" className="sa-option" onClick={() => send(o)}>{o}</button>)}
+                          </div>
+                        )
+                      }
+                      if (p.type === 'tool-book_call' && p.state === 'output-available') {
+                        const out = p.output as { ok?: boolean; prefill?: { name?: string; email?: string }; answers?: CallAnswers }
+                        if (out?.ok && out.prefill && out.answers) return <div key={p.toolCallId ?? i} ref={calRef}><Calendar prefill={out.prefill} answers={out.answers} /></div>
+                      }
+                      return null
+                    })}
+                    {m.id === lastBotId && !busy && <p className="sa-meta">MD Media · AI assistant</p>}
+                  </div>
+                ))}
+                {status === 'submitted' && <div className="sa-msg sa-bot sa-typing" aria-label="Typing"><span /><span /><span /></div>}
+                {error && (
+                  <div className="sa-msg sa-bot">
+                    <p>Sorry, the chat isn’t working right now. You can still <a href="/book-call">book a call here</a>.</p>
+                  </div>
+                )}
+                {full && !error && <div className="sa-msg sa-bot"><p>This chat has reached its limit. You can <a href="/book-call">book a call here</a>.</p></div>}
+                <div ref={endRef} />
+              </div>
+
+              <form className="sa-form" onSubmit={e => { e.preventDefault(); send(text) }}>
+                <label className="sa-hide" htmlFor="sa-input">Your message</label>
+                <textarea id="sa-input" ref={inputRef} rows={1} value={text} maxLength={SITE_AGENT_LIMITS.input} disabled={full}
+                  onChange={e => setText(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
+                  placeholder="Message…" />
+                <button type="submit" className="sa-send" disabled={busy || full || !text.trim()} aria-label="Send">{Icon.send}</button>
+              </form>
+              <p className="sa-foot">Anything you share goes to the MD Media team. <a href="/privacy">Privacy</a> · <a href="/book-call">Use the form instead</a></p>
+            </>
+          )}
         </div>
       )}
 
       <button type="button" className="sa-badge" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
-        <span className="sa-dot" aria-hidden />
-        {open ? 'Close' : 'Chat with us'}
+        {open ? Icon.down : Icon.chat}
       </button>
     </div>
   )
