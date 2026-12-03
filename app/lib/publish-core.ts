@@ -200,6 +200,31 @@ export function mediaTypeFor(contentType: string): MediaType | null {
 export type ValidationIssue = { platform: Platform; problem: string }
 
 /**
+ * FACEBOOK GETS THE FIRST TEN (the owner, 3 Dec 2026: "still allow them but the first 10 will be posted").
+ *
+ * A carousel of more than ten pictures used to be refused outright while Facebook was on the post, so a 14-picture
+ * post made for Instagram and LinkedIn could not carry Facebook at all. Now the post is allowed and Facebook is sent
+ * the first ten, in order; every other channel still gets all of them. Pictures only: a set with a video in it is
+ * a different refusal (Facebook does not mix them) and is left to say so.
+ *
+ * ONE function, read by the check, the sender, the direct (Meta) road and the preview — so what is checked, what is
+ * shown and what is sent are the same ten.
+ */
+export function mediaPosted<T extends { type: string }>(platform: string, media: readonly T[]): T[] {
+  if (String(platform).toLowerCase() !== 'facebook') return [...media]
+  const max = PLATFORM_RULES.facebook.images
+  if (media.length <= max || media.some(m => m.type !== 'image')) return [...media]
+  return media.slice(0, max)
+}
+
+/** The sentence that says so, or null when nothing is left out. */
+export function firstOnlyNote(platform: string, media: readonly { type: string }[]): string | null {
+  const sent = mediaPosted(platform, media).length
+  if (sent === media.length) return null
+  return `Facebook takes ${sent} pictures in one post, so it gets the first ${sent} of these ${media.length}. The other channels get all ${media.length}.`
+}
+
+/**
  * Check a caption + media set against every target platform.
  *
  * Returns every problem rather than the first, so an editor fixes one post
@@ -253,7 +278,8 @@ export function validatePost(input: {
 
   for (const p of platforms) {
     const caption = input.captionByPlatform?.[p] ?? input.caption
-    const media = input.mediaByPlatform?.[p] ?? input.media
+    // what this network is actually SENT (Facebook: the first ten of a longer set — mediaPosted)
+    const media = mediaPosted(p, input.mediaByPlatform?.[p] ?? input.media)
     const images = media.filter(m => m.type === 'image').length
     const videos = media.filter(m => m.type === 'video').length
     const docs   = media.filter(m => m.type === 'document').length
@@ -1549,7 +1575,10 @@ export function buildPostBody(input: {
       // a Facebook carousel are both decided by what is attached, and this
       // channel may have its own set — judging them on everybody's would send
       // a poll on a post that has a video on it for this channel alone.
-      const ownMedia = t.options?.media?.length ? t.options.media : input.media
+      const given = t.options?.media?.length ? t.options.media : input.media
+      // Facebook is sent the first ten of a longer set of pictures (mediaPosted) — as its own media, below
+      const ownMedia = mediaPosted(t.platform, given)
+      const cut = ownMedia.length !== given.length
       const chosen = t.options ? toPlatformData(t.options, t.platform, ownMedia) : null
       // YouTube refuses a video with no title and no category, so a post
       // nobody opened the options for still carries both — under whatever
@@ -1570,7 +1599,7 @@ export function buildPostBody(input: {
         && t.options?.kind !== 'reel' && ownMedia.length > 0
       const customMedia = wantsThumb
         ? ownMedia.map((m, i) => (i === 0 ? { ...m, thumbnail: t.options!.thumbnailUrl!.trim() } : m))
-        : t.options?.media?.length ? t.options.media : null
+        : t.options?.media?.length || cut ? ownMedia : null
 
       return {
         platform: t.platform,

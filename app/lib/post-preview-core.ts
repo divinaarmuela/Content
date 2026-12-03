@@ -25,7 +25,7 @@
 
 import { isTrialTarget, trialWords } from './trial-reel-core'
 import {
-  PLATFORM_RULES, autoKindFor, isPlatform, networkName, validatePost,
+  PLATFORM_RULES, autoKindFor, firstOnlyNote, isPlatform, mediaPosted, networkName, validatePost,
   type MediaType, type Platform, type PostKind, type PostOptions,
 } from './publish-core'
 
@@ -361,7 +361,9 @@ export function buildPostPreview(input: PreviewInput): PostPreview {
     const platform = previewPlatform(c.platform)!
     const spec = PREVIEW_SPECS[platform]
     const own = c.options ?? {}
-    const media = (c.media?.length ? c.media : shared).map(m => ({ ...m }))
+    const given = (c.media?.length ? c.media : shared).map(m => ({ ...m }))
+    // the frame shows what the network is SENT: Facebook, the first ten of a longer set (mediaPosted)
+    const media = mediaPosted(platform, given)
     const kind = kinds[platform] ?? 'feed'
     const words = own.caption?.trim() ? own.caption : caption
     const fold = spec.fold[kind]
@@ -369,6 +371,8 @@ export function buildPostPreview(input: PreviewInput): PostPreview {
     const name = String(c.name ?? '').trim()
 
     const notes: string[] = []
+    const firstOnly = firstOnlyNote(platform, given)
+    if (firstOnly) notes.push(firstOnly)
     if (fold === 0 && words.trim()) {
       notes.push(
         `${networkName(platform)} shows no writing on a Story — this caption will not appear. `

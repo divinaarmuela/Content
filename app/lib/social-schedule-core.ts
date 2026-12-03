@@ -29,7 +29,7 @@
  */
 
 import {
-  INSTAGRAM_CAROUSEL_VIDEO_SECONDS, NETWORK_LABEL, optionProblems, PLATFORM_RULES,
+  INSTAGRAM_CAROUSEL_VIDEO_SECONDS, NETWORK_LABEL, mediaPosted, optionProblems, PLATFORM_RULES,
   type Platform, type PostKind, type PostOptions,
 } from './publish-core'
 
@@ -1298,7 +1298,8 @@ export function validateComposition(input: CompositionInput): { ok: boolean; pro
     // EACH NETWORK AGAINST ITS OWN PICTURES (28 Sep 2026: Jordan's 14 slides — Instagram takes ten, LinkedIn all
     // fourteen; a post giving Instagram its own ten was refused for the fourteen it was not sending there)
     const own = channels.filter(c => String(c.platform) === platform).map(c => c.slides).find((x): x is readonly Slide[] => Array.isArray(x) && x.length > 0)
-    const theirs: readonly Slide[] = own ?? slides
+    // …and against what it is SENT: Facebook gets the first ten of a longer set of pictures (mediaPosted, 3 Dec 2026)
+    const theirs: readonly Slide[] = mediaPosted(platform, own ?? slides)
     if (limit) {
       const images = theirs.filter(s => s.type === 'image').length
       const videos = theirs.filter(s => s.type === 'video').length

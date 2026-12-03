@@ -1,4 +1,4 @@
-import type { MediaItem, PostOptions, Target } from './publish-core'
+import { mediaPosted, type MediaItem, type PostOptions, type Target } from './publish-core'
 import { META_FB_PROVIDER } from './meta-fb-core'
 import { validatePublish, type GraphErrorDetail, type PublishItem, type PublishRequest } from './meta-ig-core'
 
@@ -105,8 +105,10 @@ export function mediaProblem(media: readonly MediaItem[], options?: PostOptions 
 }
 
 /** The media one channel actually sends: its own set, or the shared one. */
-export function mediaForTarget(shared: readonly MediaItem[], target: Pick<Target, 'options'>): MediaItem[] {
-  return target.options?.media?.length ? [...target.options.media] : [...shared]
+export function mediaForTarget(shared: readonly MediaItem[], target: Pick<Target, 'options'> & { platform?: string }): MediaItem[] {
+  const given = target.options?.media?.length ? [...target.options.media] : [...shared]
+  // the direct Facebook road sends the same first ten the Zernio road does (mediaPosted, 3 Dec 2026)
+  return target.platform ? mediaPosted(target.platform, given) : given
 }
 
 /** The rule above, for one Instagram channel. */
