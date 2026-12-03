@@ -130,7 +130,10 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
               <div key={t.id} className="pr-post">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {t.thumbnail && (t.url ? <a href={t.url}><img src={t.thumbnail} alt="" referrerPolicy="no-referrer" /></a> : <img src={t.thumbnail} alt="" referrerPolicy="no-referrer" />)}
-                <p><strong>{i + 1}. {fmt(t.views)} views</strong></p>
+                {/* THE PLACE AND THE COUNT ARE TWO LINES (3 Dec 2026, Intersign's November report: "the views for instagram
+                    top post are wrong figures"). They were right; "4. 383 views" on one line read as 4,383 views. */}
+                <p className="pr-small">No. {i + 1}</p>
+                <p><strong>{fmt(t.views)} views</strong></p>
                 <p className="pr-small">{fmt(t.likes)} likes · {fmt(t.comments)} comments · {fmt(t.shares)} shares</p>
                 {t.url && <p className="pr-small"><a href={t.url}>See the post</a></p>}
               </div>
