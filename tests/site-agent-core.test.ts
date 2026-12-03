@@ -135,6 +135,11 @@ describe('it says what it is doing while it works (the owner, 3 Dec 2026)', () =
     expect(workingWords('streaming', [user, bot({ type: 'tool-book_call', state: 'output-available' }, { type: 'text', text: '' })])).toBe('')
     expect(workingWords('streaming', [user, bot({ type: 'tool-book_call', state: 'output-available' }, { type: 'text', text: 'When suits' })])).toBeNull()
   })
+  it('the booked card keeps the visitor in the chat: no link out to Calendly (the owner, 3 Dec 2026)', () => {
+    const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
+    expect(ui).not.toContain('href={out.booked.reschedule_url}')
+    expect(ui).toContain('Use the link in the invite we’ve emailed you.')
+  })
   it('the chat window draws it', () => {
     const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
     expect(ui).toContain('const working = workingWords(status, messages as never)')

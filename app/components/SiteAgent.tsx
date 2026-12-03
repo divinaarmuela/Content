@@ -226,7 +226,9 @@ export default function SiteAgent() {
                             <div key={p.toolCallId ?? i} className="sa-booked" data-booked>
                               <b>You’re booked in</b>
                               <span>{out.booked.label} · {out.booked.timezone ?? 'Melbourne time'}</span>
-                              {out.booked.reschedule_url && <a href={out.booked.reschedule_url} target="_blank" rel="noreferrer">Need to change it?</a>}
+                              {/* no link out of the chat (the owner, 3 Dec 2026: "why does it have 'Need to change it' taking
+                                  to a different page"): the invite in their inbox is where a time is changed */}
+                              <small>Need to change it? Use the link in the invite we’ve emailed you.</small>
                             </div>
                           )
                         }
