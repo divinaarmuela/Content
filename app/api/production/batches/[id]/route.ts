@@ -15,11 +15,12 @@ import { ensureShootCard } from '../../../../lib/plan-cards'
 import { fillFootageFolder, handOverAtGo, handOverFootageNow, melbourneToday, replaceFootageFolder } from '../../../../lib/shoot-handover'
 import { linkKindOf } from '../../../../lib/card-link-core'
 import {
-  applyCanvasOp, sanitisePlannedDeliverables, sanitiseReferenceMedia, sanitiseShotList,
+  applyCanvasOp, sanitiseCanvasCards, sanitisePlannedDeliverables, sanitiseReferenceMedia, sanitiseShotList,
   shootDeletion,
 } from '../../../../lib/batch-brief-core'
 import { NOT_YOUR_PAGE, SKIP_REVIEW_REFUSED, acksOf, canManageShoot, footageReadyToHand, maySkipPlanReview, peopleOnShoot, planReviewRequired, sanitiseBriefSkipped } from '../../../../lib/shoot-sop-core'
 import { portalToggles } from '../../../../lib/portal-owner-core'
+import { binAfter, cardsToRestore } from '../../../../lib/canvas-bin-core'
 import { cancelReplacedPullSoon, startPullSoon } from '../../../../lib/drive-pull'
 
 /**
@@ -172,10 +173,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // moving different cards both win. Per-card last-write-wins; the small
     // read-modify-write window is accepted for v1.
     if (body.canvas_op && typeof body.canvas_op === 'object') {
-      patch.canvas_cards = applyCanvasOp(batch.canvas_cards, {
-        upsert: (body.canvas_op as { upsert?: unknown }).upsert,
-        remove: (body.canvas_op as { remove?: unknown }).remove,
-      })
+      // REMOVED CARDS ARE KEPT 30 DAYS (canvas-bin-core, 3 Dec 2026): whatever leaves the board in this change is
+      // kept beside it; `restore` puts kept cards back
+      const op = body.canvas_op as { upsert?: unknown; remove?: unknown; restore?: unknown }
+      const before = sanitiseCanvasCards(batch.canvas_cards)
+      const kept = (batch as { canvas_removed?: unknown }).canvas_removed
+      const back = Array.isArray(op.restore) ? cardsToRestore(kept, op.restore.slice(0, 200).map(x => String(x ?? '')), before) : null
+      const after = applyCanvasOp(batch.canvas_cards, back ? { upsert: back } : { upsert: op.upsert, remove: op.remove })
+      patch.canvas_cards = after
+      patch.canvas_removed = binAfter(kept, before, after, { id: user.id, name: user.name ?? null }, now)
     }
     if ('title' in body) {
       const t = String(body.title ?? '').trim().slice(0, 120)

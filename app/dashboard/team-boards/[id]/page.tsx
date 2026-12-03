@@ -16,6 +16,7 @@ import PageTitle from '../../ui/PageTitle'
 import { useRole } from '../../useRole'
 import BriefCanvas, { type CanvasOp } from '../../production/shoots/[id]/BriefCanvas'
 import { sanitiseCanvasCards } from '../../../lib/batch-brief-core'
+import { readBin } from '../../../lib/canvas-bin-core'
 import {
   INTERNAL_BOARD_WORD, boardClientName, cardCountWords, mayEditTeamBoard, mayManageTeamBoards, teamBoardLink,
 } from '../../../lib/team-board-core'
@@ -41,7 +42,7 @@ import { NotifyClientButton } from '../../board/NotifyClientDialog'
  * for it, where they comment on the same cards.
  */
 
-type Row = TeamBoard & { canvas_cards?: unknown }
+type Row = TeamBoard & { canvas_cards?: unknown; canvas_removed?: unknown }
 const CLIENTS_BY_NAME: ['name', 'asc'][] = [['name', 'asc']]
 const NO_CLIENT = 'none'
 
@@ -56,6 +57,7 @@ export default function TeamBoardPage() {
   const { rows: clients } = useTable<Client>('clients', { orderBy: CLIENTS_BY_NAME })
   const { rows: team } = useTable<TeamUser>('team_users')
   const cards = useMemo(() => sanitiseCanvasCards(board?.canvas_cards), [board?.canvas_cards])
+  const removed = useMemo(() => readBin(board?.canvas_removed), [board?.canvas_removed])
   const [busy, setBusy] = useState(false)
   const client = board ? boardClientName(board, clients) : null
   const manager = mayManageTeamBoards(me)
@@ -100,6 +102,15 @@ export default function TeamBoardPage() {
       toast.error((await res.json().catch(() => ({})))?.error ?? 'Could not save the board')
       return false
     }
+    return true
+  }
+
+  // BRING BACK A REMOVED CARD (canvas-bin-core, 3 Dec 2026) — the board's row is read live, so it redraws by itself
+  const onRestore = async (ids: string[]) => {
+    const res = await fetch(`/api/production/team-boards/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ canvas_op: { restore: ids } }),
+    })
+    if (!res.ok) { toast.error((await res.json().catch(() => ({})))?.error ?? 'Could not bring that back — try again'); return false }
     return true
   }
 
@@ -163,7 +174,7 @@ export default function TeamBoardPage() {
         </div>
       )}
       <TeamBoardComments boardId={id} cards={cards} team={team}>
-        <BriefCanvas cards={cards} references={[]} canEdit={mayEditTeamBoard(me)} onOp={onOp} initialBoard={openAt} rootName={board?.name} />
+        <BriefCanvas cards={cards} references={[]} canEdit={mayEditTeamBoard(me)} onOp={onOp} initialBoard={openAt} rootName={board?.name} removed={removed} onRestore={mayEditTeamBoard(me) ? onRestore : undefined} />
       </TeamBoardComments>
     </div>
   )

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import type { Client, TeamBoard } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../../lib/authz'
-import { applyCanvasOp } from '../../../../lib/batch-brief-core'
+import { applyCanvasOp, sanitiseCanvasCards } from '../../../../lib/batch-brief-core'
+import { binAfter, cardsToRestore } from '../../../../lib/canvas-bin-core'
 import { cleanBoardName, cleanClientId, mayEditTeamBoard, mayManageTeamBoards } from '../../../../lib/team-board-core'
 import { mayShareTeamBoard } from '../../../../lib/team-board-comments-core'
 
@@ -73,7 +74,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       // SHOWN TO THE CLIENT (22 Sep 2026): a manager's switch, decided against the board as it stands inside the claim
       const share = 'shared_with_client' in body ? body.shared_with_client === true : null
       const op = body.canvas_op && typeof body.canvas_op === 'object'
-        ? { upsert: (body.canvas_op as { upsert?: unknown }).upsert, remove: (body.canvas_op as { remove?: unknown }).remove }
+        ? { upsert: (body.canvas_op as { upsert?: unknown }).upsert, remove: (body.canvas_op as { remove?: unknown }).remove, restore: (body.canvas_op as { restore?: unknown }).restore }
         : null
       if (!name && !clientChange && !op && share === null) return NextResponse.json({ error: 'Nothing to change' }, { status: 400 })
 
@@ -91,12 +92,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             ? { shared_with_client: true, client_shared_at: now, client_shared_by: user.id }
             : { shared_with_client: false }
         }
-        const nextCards = op ? applyCanvasOp((cur as { canvas_cards?: unknown }).canvas_cards, op) : null
+        // REMOVED CARDS ARE KEPT 30 DAYS (canvas-bin-core, 3 Dec 2026), worked out inside the claim, on the row as it is
+        const curCards = (cur as { canvas_cards?: unknown }).canvas_cards
+        const kept = (cur as { canvas_removed?: unknown }).canvas_removed
+        const before = op ? sanitiseCanvasCards(curCards) : []
+        const back = op && Array.isArray(op.restore) ? cardsToRestore(kept, op.restore.slice(0, 200).map(x => String(x ?? '')), before) : null
+        const nextCards = op ? applyCanvasOp(curCards, back ? { upsert: back } : { upsert: op.upsert, remove: op.remove }) : null
         return {
           ...cur,
           ...(name ? { name } : {}),
           ...(clientChange ?? {}),
-          ...(nextCards ? { canvas_cards: nextCards } : {}),
+          ...(nextCards ? { canvas_cards: nextCards, canvas_removed: binAfter(kept, before, nextCards, { id: user.id, name: user.name ?? null }, now) } : {}),
           ...shared,
           updated_at: now,
           updated_by: user.id,
@@ -104,7 +110,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }) as (c: TeamBoard | null) => TeamBoard | null)
       if (refused) return NextResponse.json({ error: refused }, { status: String(refused).startsWith('Only') || String(refused).startsWith('Say which') ? 403 : 409 })
       if (!result.claimed) return NextResponse.json({ error: 'Board not found' }, { status: 404 })
-      return NextResponse.json({ board: result.row, canvas_cards: (result.row as { canvas_cards?: unknown }).canvas_cards ?? [] })
+      return NextResponse.json({ board: result.row, canvas_cards: (result.row as { canvas_cards?: unknown }).canvas_cards ?? [], canvas_removed: (result.row as { canvas_removed?: unknown }).canvas_removed ?? [] })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

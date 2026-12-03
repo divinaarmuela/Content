@@ -46,7 +46,10 @@ import {
 } from '../../../../lib/shoot-board-core'
 
 type Camera = { x: number; y: number; s: number }
+import { binKindWords, binLabel, binWhenWords, type BinEntry } from '../../../../lib/canvas-bin-core'
+
 export type CanvasOp = { upsert?: CanvasCard[]; remove?: string[] }
+export type RemovedCard = BinEntry
 
 const mint = () => Math.random().toString(36).slice(2, 10)
 /** ⌘ on a Mac, Ctrl everywhere else — what the copy and paste hints say */
@@ -85,8 +88,11 @@ const MOCKUP_MENU: { group: string; items: { pf: NonNullable<CanvasCard['platfor
  * hundred cards pan at 60fps without a single re-render.
  */
 export default function BriefCanvas({
-  cards: savedCards, references, canEdit, clientName, onOp, initialBoard, rootName,
+  cards: savedCards, references, canEdit, clientName, onOp, initialBoard, rootName, removed, onRestore,
 }: {
+  /** the cards removed from this board in the last 30 days, and the way to put some back (canvas-bin-core) */
+  removed?: RemovedCard[]
+  onRestore?: (ids: string[]) => Promise<boolean>
   /** what the top of the breadcrumb says — a team board's own name; a shoot's board says "Shoot brief" */
   rootName?: string
   /** open inside this board tile first (a link to a Milanote shoot brief, 20 Oct 2026) */
@@ -311,6 +317,18 @@ export default function BriefCanvas({
   const cardsRef = useRef(cards)
   useEffect(() => { cardsRef.current = cards }, [cards])
   const historyRef = useRef<CanvasOp[]>([])
+  // REMOVED CARDS (the owner, 3 Dec 2026): the list of what left this board in the last 30 days, newest first
+  const [binOpen, setBinOpen] = useState(false)
+  const [bringing, setBringing] = useState<string | null>(null)
+  const removedList = useMemo(() => [...(removed ?? [])].sort((a, b) => b.at.localeCompare(a.at)), [removed])
+  const bringBack = useCallback(async (entry: RemovedCard) => {
+    if (!onRestore || bringing) return
+    setBringing(entry.card.id)
+    try {
+      const ok = await onRestore([entry.card.id])
+      if (ok) toast.success(entry.card.kind === 'column' || entry.card.kind === 'board' ? 'Brought back, with what was in it' : 'Brought back onto the board')
+    } finally { setBringing(null) }
+  }, [onRestore, bringing])
 
   /** Persist one changed card (plus the whole seed set the first time). */
   const persist = useCallback((changedAll: CanvasCard[], removed: string[] = [], record = true) => {
@@ -2974,6 +2992,45 @@ export default function BriefCanvas({
               aria-label="Undo" title="Undo (Ctrl+Z)">
               <Undo2 className="h-3.5 w-3.5" />
             </Button>
+            {onRestore && (
+              <Button size="sm" variant={binOpen ? 'default' : 'ghost'} data-removed-cards
+                className={binOpen ? 'h-7 gap-1.5 px-2 text-[13px] font-medium text-background' : 'h-7 gap-1.5 px-2 text-secondary-13'}
+                title="Cards removed from this board in the last 30 days — bring one back"
+                onClick={() => { setMockupMenu(false); setLinkPrompt(false); setBinOpen(v => !v) }}>
+                <Trash2 className="h-3.5 w-3.5" /> Removed{removedList.length > 0 ? ` (${removedList.length})` : ''}
+              </Button>
+            )}
+          </div>
+        )}
+        {binOpen && onRestore && (
+          <div data-removed-list
+            className="absolute left-3 top-14 z-10 flex max-h-[min(70vh,32rem)] w-[min(24rem,calc(100%-1.5rem))] flex-col rounded-inner border border-border bg-popover shadow-md">
+            <div className="flex items-start justify-between gap-3 border-b border-border px-3 py-2.5">
+              <div>
+                <p className="text-[14px] font-semibold">Removed cards</p>
+                <p className="text-[12px] text-muted-foreground">Anything removed from this board is kept here for 30 days.</p>
+              </div>
+              <button type="button" onClick={() => setBinOpen(false)} aria-label="Close" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.06]"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex flex-col overflow-y-auto">
+              {removedList.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted-foreground">Nothing has been removed from this board in the last 30 days.</p>}
+              {removedList.map(entry => {
+                const when = binWhenWords(entry.at, new Date().toISOString())
+                return (
+                  <div key={entry.card.id} data-removed-card={entry.card.id} className="flex items-start gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{binKindWords(entry.card)}</p>
+                      <p className="line-clamp-3 break-words text-[13px]">{binLabel(entry.card)}</p>
+                      <p className="mt-0.5 text-[11.5px] text-muted-foreground">Removed {when.ago}{entry.by_name ? ` by ${entry.by_name}` : ''} · {when.left}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="h-9 shrink-0 rounded-full px-3 text-[12.5px] font-semibold"
+                      disabled={bringing !== null} onClick={() => void bringBack(entry)}>
+                      {bringing === entry.card.id ? 'Bringing back…' : 'Bring back'}
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         )}
         {mockupMenu && (

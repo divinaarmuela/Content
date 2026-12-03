@@ -30,6 +30,7 @@ import {
 import { STAGE_LABEL, createdWords, rowsFor, shootDetailsText, shootStage, stampWords, type ShootStage } from '../../../../lib/shoot-sop-core'
 import { sanitiseCanvasCards, type CanvasCard, type ReferenceMedia, type ShotRow } from '../../../../lib/batch-brief-core'
 import { createCoalescer } from '../../../../lib/coalesce-core'
+import { readBin } from '../../../../lib/canvas-bin-core'
 import Chip from '../../../ui/Chip'
 
 type Batch = ShootSopBatch & {
@@ -37,6 +38,7 @@ type Batch = ShootSopBatch & {
   description: string | null; concept: string | null
   reference_media: ReferenceMedia[]
   canvas_cards?: CanvasCard[]
+  canvas_removed?: unknown
   board_name?: string | null
   last_edited_at?: string | null
   clients: { name: string } | null
@@ -515,7 +517,19 @@ export default function ShootPage({ params }: { params: Promise<{ id: string }> 
                     return false
                   }
                   const json = await res.json()
-                  setBatch(b => (b ? { ...b, canvas_cards: json.canvas_cards } : b))
+                  setBatch(b => (b ? { ...b, canvas_cards: json.canvas_cards, canvas_removed: json.canvas_removed } : b))
+                  return true
+                }}
+                removed={readBin(batch.canvas_removed)}
+                onRestore={async (ids: string[]) => {
+                  const res = await fetch(`/api/production/batches/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ canvas_op: { restore: ids } }),
+                  })
+                  if (!res.ok) { toast.error('Could not bring that back — try again'); return false }
+                  const json = await res.json()
+                  setBatch(b => (b ? { ...b, canvas_cards: json.canvas_cards, canvas_removed: json.canvas_removed } : b))
                   return true
                 }}
               />

@@ -101,7 +101,9 @@ describe('team boards (21 Sep 2026)', () => {
     expect(list).toContain("if (!mayManageTeamBoards(user)) {")
     const one = readFileSync('app/api/production/team-boards/[id]/route.ts', 'utf8')
     expect(one).toContain("const result = await table<TeamBoard>('team_boards').claim(id, ((cur: TeamBoard | null): unknown => {")
-    expect(one).toContain('const nextCards = op ? applyCanvasOp((cur as { canvas_cards?: unknown }).canvas_cards, op) : null')
+    // the merge — and, since 3 Dec 2026, the 30-day keep of what it removed — both worked out inside the claim
+    expect(one).toContain('const nextCards = op ? applyCanvasOp(curCards, back ? { upsert: back } : { upsert: op.upsert, remove: op.remove }) : null')
+    expect(one).toContain('canvas_removed: binAfter(kept, before, nextCards, { id: user.id, name: user.name ?? null }, now)')
     expect(one).toContain("return NextResponse.json({ error: 'Only an account manager or a super admin renames a board' }, { status: 403 })")
     expect(one).toContain("return NextResponse.json({ error: 'Only an account manager or a super admin deletes a board' }, { status: 403 })")
     for (const f of ['app/dashboard/team-boards/page.tsx', 'app/dashboard/team-boards/[id]/page.tsx']) {
@@ -110,7 +112,7 @@ describe('team boards (21 Sep 2026)', () => {
       expect(src).toContain('teamBoardLink(window.location.origin,')
     }
     const page = readFileSync('app/dashboard/team-boards/[id]/page.tsx', 'utf8')
-    expect(page).toContain('<BriefCanvas cards={cards} references={[]} canEdit={mayEditTeamBoard(me)} onOp={onOp} initialBoard={openAt} rootName={board?.name} />')
+    expect(page).toContain('<BriefCanvas cards={cards} references={[]} canEdit={mayEditTeamBoard(me)} onOp={onOp} initialBoard={openAt} rootName={board?.name} removed={removed} onRestore={mayEditTeamBoard(me) ? onRestore : undefined} />')
     const shell = readFileSync('app/dashboard/ui/Shell.tsx', 'utf8')
     expect(shell).toContain("{ href: '/dashboard/team-boards',   label: 'Boards',        icon: StickyNote },")
   })
