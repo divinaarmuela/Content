@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FileDown } from 'lucide-react'
+import { FileDown, Loader2 } from 'lucide-react'
 import Chip from '../../ui/Chip'
 import { EXPORT_DAYS, exportQuery, filterForExport, type ClientCommentRow, type ExportChoice } from '../../../lib/client-comments-core'
 
@@ -36,6 +36,25 @@ export default function ClientComments({ clientId }: { clientId: string }) {
   }, [rows])
   const picked = useMemo(() => filterForExport(rows ?? [], pick, Date.now()), [rows, pick])
   const pill = 'inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] font-semibold'
+  // IT SAYS IT IS WORKING (the owner, 3 Dec 2026: "the export as PDF doesn't show loading status"). A plain link gave
+  // no sign for the seconds the file takes to make (each post's picture is fetched). The file is fetched here, the
+  // button says "Making your PDF…" until it lands, and then the browser saves it under the name the server gave it.
+  const [making, setMaking] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const download = async () => {
+    setMaking(true); setExportError(null)
+    try {
+      const res = await fetch(`/api/social/client-comments/pdf${exportQuery(pick)}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error ?? 'The PDF could not be made')
+      const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'client-comments.pdf'
+      const url = URL.createObjectURL(await res.blob())
+      const a = document.createElement('a')
+      a.href = url; a.download = name
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30_000)
+      setExporting(false)
+    } catch (e) { setExportError(e instanceof Error ? e.message : 'The PDF could not be made') } finally { setMaking(false) }
+  }
   if (error) return <p role="alert" className="rounded-inner border border-border px-4 py-3 text-[13px] font-medium">{error}</p>
   if (rows === null) return <p className="text-[13px] text-muted-foreground" role="status">Loading the clients&rsquo; comments…</p>
   if (shown.length === 0) return <p className="rounded-inner border border-dashed border-border px-4 py-10 text-center text-[13px] text-muted-foreground">No client comments yet. When a client comments on a post in their portal, it shows here.</p>
@@ -82,12 +101,15 @@ export default function ClientComments({ clientId }: { clientId: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {picked.length > 0 ? (
-              <a href={`/api/social/client-comments/pdf${exportQuery(pick)}`} data-export-download onClick={() => setExporting(false)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-foreground px-5 text-[13px] font-semibold text-background">
-                <FileDown className="h-4 w-4" aria-hidden /> Download {picked.length === 1 ? '1 comment' : `${picked.length} comments`}
-              </a>
+              <button type="button" onClick={() => void download()} disabled={making} aria-busy={making} data-export-download
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-foreground px-5 text-[13px] font-semibold text-background disabled:opacity-70">
+                {making
+                  ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Making your PDF…</>
+                  : <><FileDown className="h-4 w-4" aria-hidden /> Download {picked.length === 1 ? '1 comment' : `${picked.length} comments`}</>}
+              </button>
             ) : <span className="text-[13px] font-medium text-muted-foreground">No comments match those choices.</span>}
-            <button type="button" onClick={() => setExporting(false)} className="min-h-11 rounded-full px-3 text-[13px] font-semibold text-muted-foreground">Never mind</button>
+            <button type="button" onClick={() => setExporting(false)} disabled={making} className="min-h-11 rounded-full px-3 text-[13px] font-semibold text-muted-foreground">Never mind</button>
+            {exportError && <span role="alert" className="text-[13px] font-semibold text-accent-red-deep">{exportError}. Try again.</span>}
           </div>
         </div>
       )}

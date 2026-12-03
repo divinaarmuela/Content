@@ -324,12 +324,19 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
   // to the docs section ready to be edited"): the editor opens and the page moves down to it — no hunting for Edit
   const reportTop = useRef<HTMLDivElement | null>(null)
   const openForEditing = () => {
-    setDirty(false); setEditing(true)
+    setDirty(false); setEditing(true); setEditSession(n => n + 1)
     // after the page has drawn the new report (two frames: the report lands, then the editor's place)
     requestAnimationFrame(() => requestAnimationFrame(() => reportTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })))
   }
   const [dirty, setDirty] = useState(false)
   const [editing, setEditing] = useState(false)
+  /**
+   * ONE EDITOR PER EDITING SESSION (Renee, 3 Dec 2026). The editor was keyed on the report's `updated_at`, and ticking
+   * a check under the report saves the ticks, which moves `updated_at` — so ticking a box WHILE EDITING threw the
+   * editor away and opened a new one on the last saved text: everything typed since was gone, silently. The key is
+   * now the session: it changes when Edit is pressed or a report is built, and never because something else saved.
+   */
+  const [editSession, setEditSession] = useState(0)
   const [writing, setWriting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [asking, setAsking] = useState<'regen' | 'delete' | null>(null)
@@ -558,15 +565,21 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
           <div ref={reportTop} className="flex scroll-mt-24 items-center gap-2">
             {editing ? (
               <>
-                <Button onClick={() => void saveBody()} disabled={saving || !dirty} className="h-10 rounded-full">{saving ? 'Saving…' : 'Save'}</Button>
+                {/* NEVER A DEAD END (Renee, 3 Dec 2026: "her save button is greyed"). With nothing changed, Save was
+                    grey and so were Preview, Download and Share, because the report was open for editing: nothing on
+                    the page could be pressed to get out but Cancel. With nothing to save the button is "Done" and
+                    simply closes the editor; with changes it is "Save". */}
+                {dirty
+                  ? <Button onClick={() => void saveBody()} disabled={saving} className="h-10 rounded-full" data-report-save>{saving ? 'Saving…' : 'Save'}</Button>
+                  : <Button onClick={() => { setEditing(false); setDirty(false) }} className="h-10 rounded-full" data-report-done>Done</Button>}
                 <Button variant="outline" onClick={() => { setEditing(false); setDirty(false) }} className="h-10 rounded-full">Cancel</Button>
               </>
             ) : (
-              <Button variant="outline" onClick={() => setEditing(true)} className="h-10 gap-1.5 rounded-full"><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
+              <Button variant="outline" onClick={() => { setEditing(true); setEditSession(n => n + 1) }} className="h-10 gap-1.5 rounded-full"><Pencil className="h-4 w-4" aria-hidden /> Edit</Button>
             )}
           </div>
           {editing
-            ? <ReportEditor key={`${report.id}:${report.updated_at}`} initial={report.body} initialDoc={report.body_doc ?? null} handle={editorHandle} onDirty={setDirty} uploadImage={uploadImage} data={sheetData} report={report} />
+            ? <ReportEditor key={`${report.id}:${editSession}`} initial={report.body} initialDoc={report.body_doc ?? null} handle={editorHandle} onDirty={setDirty} uploadImage={uploadImage} data={sheetData} report={report} />
             : <article className="report-prose rounded-inner border border-border bg-background p-6" dangerouslySetInnerHTML={{ __html: reportBodyHtml(report) }} />}
           <EarlierVersions history={readHistory(report.history)} people={people} />
 
@@ -590,7 +603,7 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
                 all grey, and nothing said why — the report was still open for editing and the reason only showed
                 while a check was unticked) */}
             {editing
-              ? <span className="text-[13px] font-semibold text-accent-red-deep" data-editing-hint>You are still editing. Press Save (or Cancel) at the top of the report, then preview, download or share.</span>
+              ? <span className="text-[13px] font-semibold text-accent-red-deep" data-editing-hint>{dirty ? 'You have changes that are not saved. Press Save at the top of the report, then preview, download or share.' : 'The report is open for editing. Press Done at the top of the report, then preview, download or share.'}</span>
               : allChecked(checks)
               ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-green"><Check className="h-4 w-4" aria-hidden /> Every check ticked</span>
               : <span className="text-[13px] text-muted-foreground">{editing ? 'Save or cancel your edits to preview or download.' : 'Tick every check before it goes to the client.'}</span>}
