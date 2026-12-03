@@ -26,6 +26,12 @@ import './site-agent.css'
 const GREETING = 'Hi, I’m MD Media’s AI assistant. Ask me anything about what we do.'
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
+type ToolOut = {
+  ok?: boolean; mode?: 'times' | 'calendar'
+  slots?: { start: string; label: string }[]
+  booked?: { label: string; timezone?: string; reschedule_url?: string | null }
+  prefill?: { name?: string; email?: string }; answers?: CallAnswers
+}
 
 const Calendar = memo(function Calendar({ prefill, answers }: { prefill: { name?: string; email?: string }; answers: CallAnswers }) {
   return <div className="sa-cal"><CallEmbed prefill={prefill} answers={answers} /></div>
@@ -68,7 +74,8 @@ export default function SiteAgent() {
   const { messages, sendMessage, status, error } = useChat({ transport })
   const busy = status === 'submitted' || status === 'streaming'
   const full = messages.length >= SITE_AGENT_LIMITS.messages
-  const booked = messages.some(m => (m.parts as Part[]).some(p => p.type === 'tool-book_call' && p.state === 'output-available' && (p.output as { ok?: boolean })?.ok))
+  // "booked" here means THE CALENDAR IS OPEN in the chat: the panel grows for it and keeps its top in view
+  const booked = messages.some(m => (m.parts as Part[]).some(p => (p.type === 'tool-book_call' || p.type === 'tool-confirm_time') && p.state === 'output-available' && (p.output as ToolOut)?.mode === 'calendar'))
 
   // newest words stay in view; once the calendar is there, ITS top does (it is taller than the chat)
   useEffect(() => {
@@ -157,9 +164,28 @@ export default function SiteAgent() {
                           </div>
                         )
                       }
-                      if (p.type === 'tool-book_call' && p.state === 'output-available') {
-                        const out = p.output as { ok?: boolean; prefill?: { name?: string; email?: string }; answers?: CallAnswers }
-                        if (out?.ok && out.prefill && out.answers) return <div key={p.toolCallId ?? i} ref={calRef}><Calendar prefill={out.prefill} answers={out.answers} /></div>
+                      // THE CALL IS BOOKED IN THE CONVERSATION (3 Dec 2026): the open times as buttons, then a line
+                      // that says it is booked. The calendar is only what opens when Calendly could not be asked.
+                      if ((p.type === 'tool-book_call' || p.type === 'tool-confirm_time') && p.state === 'output-available') {
+                        const out = p.output as ToolOut
+                        if (out?.booked) {
+                          return (
+                            <div key={p.toolCallId ?? i} className="sa-booked" data-booked>
+                              <b>You’re booked in</b>
+                              <span>{out.booked.label} · {out.booked.timezone ?? 'Melbourne time'}</span>
+                              {out.booked.reschedule_url && <a href={out.booked.reschedule_url} target="_blank" rel="noreferrer">Need to change it?</a>}
+                            </div>
+                          )
+                        }
+                        if (out?.mode === 'times' && out.slots?.length && m.id === lastId && !busy) {
+                          return (
+                            <div key={p.toolCallId ?? i} className="sa-options" data-slots>
+                              {out.slots.map(s => <button key={s.start} type="button" className="sa-option" onClick={() => send(s.label)}>{s.label}</button>)}
+                              <button type="button" className="sa-option sa-option-quiet" onClick={() => send('None of those suit me')}>Another time</button>
+                            </div>
+                          )
+                        }
+                        if (out?.mode === 'calendar' && out.prefill && out.answers) return <div key={p.toolCallId ?? i} ref={calRef}><Calendar prefill={out.prefill} answers={out.answers} /></div>
                       }
                       return null
                     })}

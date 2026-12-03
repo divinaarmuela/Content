@@ -102,6 +102,11 @@
   font-size: 14.5px; font-weight: 550; line-height: 1.2; text-align: left; box-shadow: 0 0 0 1px var(--sa-line), 0 1px 3px rgba(0, 0, 0, 0.05); }
 .sa .sa-option:hover { background: var(--sa-blue); color: #FFFFFF; box-shadow: none; }
 
+.sa .sa-option-quiet { color: var(--sa-soft); }
+.sa .sa-booked { align-self: stretch; display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--sa-blue); font-size: 15px; }
+.sa .sa-booked b { font-weight: 700; }
+.sa .sa-booked span { color: var(--sa-ink); }
+.sa .sa-booked a { margin-top: 4px; font-size: 13px; color: var(--sa-blue); text-decoration: underline; }
 .sa .sa-cal { width: 100%; border-radius: 16px; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 1px var(--sa-line); }
 .sa .sa-cal .bc-widget { width: 100%; min-width: 0; }
 .sa .sa-cal .bc-loading { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--sa-soft); }

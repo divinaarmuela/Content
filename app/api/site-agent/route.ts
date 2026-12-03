@@ -8,25 +8,44 @@ import {
   SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_MODEL, calendarFor, countVisit, leadProblem, overLimit,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../../lib/site-agent-core'
+import { offerSlots, slotLabel } from '../../lib/calendly-booking-core'
+import { bookCall, bookingIsOn, openTimes } from '../../lib/calendly-booking'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 
+const TZ = 'Australia/Melbourne'
+
 /**
- * THE WEBSITE'S AGENT (site-agent-core). PUBLIC: no sign-in, and so no tool here reads anything — the two tools are
- * "show the tappable options" and "save this lead and open the calendar". The lead is saved by /api/submit itself,
- * the one road every website lead takes (the team's email, the ad fields, the timeline, the live "new lead" all come
- * from it), so a chat lead cannot differ from a form lead.
+ * THE WEBSITE'S AGENT (site-agent-core). PUBLIC: no sign-in, and so no tool here reads anything from the dashboard.
+ * Three tools: "show the tappable options", "save this lead and offer times", "book the time they picked". The lead
+ * is saved by /api/submit itself, the one road every website lead takes (the team's email, the ad fields, the
+ * timeline, the live "new lead" all come from it), so a chat lead cannot differ from a form lead.
+ *
+ * THE CALL IS BOOKED HERE, NOT IN A CALENDAR (the owner, 3 Dec 2026: "can't it be filling up in the backend and
+ * books it there?"): the open times come from Calendly, a few are offered in the conversation, and the one they pick
+ * is booked through Calendly's Scheduling API (calendly-booking). WHENEVER Calendly cannot be asked or says no — no
+ * token, no times, a refused booking — the answer carries `mode: 'calendar'` and the chat opens the prefilled
+ * calendar it always had. A visitor can always book.
  *
  * Ceilings on every request: the conversation's length, the size of one message, the size of one reply, and how many
  * requests one visitor makes in a day (a counter in claim_locks, bumped inside a claim — never check-then-write).
  *
- * SITE_AGENT_DRY_RUN=1 (local trials only): the conversation runs and the calendar opens, but no lead is saved and
- * nobody is emailed.
+ * SITE_AGENT_DRY_RUN=1 (local trials only): the conversation runs, but no lead is saved, nobody is emailed and no
+ * call is booked.
  */
+const leadFields = {
+  first_name: z.string(), last_name: z.string(), email: z.string(), phone: z.string(), business: z.string(),
+  service: z.string().describe('exactly one of the service options'),
+  need: z.string().describe('what they want help with, in their words'),
+  found: z.string().describe('how they found MD Media'),
+  budget: z.string().nullable().optional().describe('exactly one of the budget options, or left out'),
+  goal: z.string().nullable().optional(), struggles: z.string().nullable().optional(),
+}
+
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'The chat is not switched on' }, { status: 503 })
-  const body = await req.json().catch(() => null) as { messages?: UIMessage[]; tracking?: { utm?: unknown; first_visit?: unknown; page?: string | null } } | null
+  const body = await req.json().catch(() => null) as { messages?: UIMessage[]; tracking?: { utm?: Record<string, string | null> | null; first_visit?: unknown; page?: string | null } } | null
   const messages = Array.isArray(body?.messages) ? body!.messages : []
   if (messages.length === 0) return NextResponse.json({ error: 'Nothing to answer' }, { status: 400 })
   const over = overLimit(messages as never)
@@ -49,7 +68,14 @@ export async function POST(req: Request) {
 
   const tracking = body?.tracking ?? {}
   const origin = new URL(req.url).origin
-  const now = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'full', timeStyle: 'short' })
+  const dry = process.env.SITE_AGENT_DRY_RUN === '1'
+  const now = new Date().toLocaleString('en-AU', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' })
+
+  /** the times worth offering right now, or none when Calendly cannot be asked */
+  const slotsNow = async () => {
+    if (!bookingIsOn()) return []
+    try { return offerSlots(await openTimes(), TZ, Date.now()) } catch (e) { console.error('site agent: open times failed:', e); return [] }
+  }
 
   const result = streamText({
     model: anthropic(SITE_AGENT_MODEL),
@@ -64,20 +90,13 @@ export async function POST(req: Request) {
         execute: async ({ kind }) => ({ kind, options: [...SITE_AGENT_CHOICES[kind]] }),
       }),
       book_call: tool({
-        description: 'Save the visitor\'s details as a new lead and open the booking calendar in the chat. Call once, when everything required is collected.',
-        inputSchema: z.object({
-          first_name: z.string(), last_name: z.string(), email: z.string(), phone: z.string(), business: z.string(),
-          service: z.string().describe('exactly one of the service options'),
-          need: z.string().describe('what they want help with, in their words'),
-          found: z.string().describe('how they found MD Media'),
-          budget: z.string().nullable().optional().describe('exactly one of the budget options, or left out'),
-          goal: z.string().nullable().optional(), struggles: z.string().nullable().optional(),
-        }),
+        description: 'Save the visitor\'s details as a new lead and get the times a call can be booked. Call ONCE, when everything required is collected.',
+        inputSchema: z.object(leadFields),
         execute: async (input) => {
           const lead = input as AgentLead
           const problem = leadProblem(lead)
           if (problem) return { ok: false as const, problem }
-          if (process.env.SITE_AGENT_DRY_RUN !== '1') {
+          if (!dry) {
             try {
               const res = await fetch(`${origin}/api/submit`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -88,11 +107,39 @@ export async function POST(req: Request) {
                 return { ok: false as const, problem: j.error ?? 'Some details are missing.' }
               }
             } catch (e) {
-              // as on /book-call: the calendar still opens, and the booking's webhook makes the lead
+              // as on /book-call: booking still goes ahead, and the booking's webhook makes the lead
               console.error('site agent lead save failed:', e)
             }
           }
-          return { ok: true as const, ...calendarFor(lead) }
+          const slots = await slotsNow()
+          return slots.length > 0
+            ? { ok: true as const, mode: 'times' as const, timezone: 'Melbourne time', slots }
+            : { ok: true as const, mode: 'calendar' as const, ...calendarFor(lead) }
+        },
+      }),
+      confirm_time: tool({
+        description: 'Book the call at the time the visitor picked. Pass the exact `start` of one of the offered slots, and their details again. Pass start_time "other" if none of the offered times suit them.',
+        inputSchema: z.object({ ...leadFields, start_time: z.string().describe('the `start` value of the slot they chose, exactly as given, or "other"') }),
+        execute: async (input) => {
+          const { start_time, ...rest } = input
+          const lead = rest as AgentLead
+          const problem = leadProblem(lead)
+          if (problem) return { ok: false as const, problem }
+          // none of the offered times: the full calendar, with every answer in, has all of them
+          if (start_time === 'other') return { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }
+          if (dry) return { ok: true as const, booked: { start: start_time, label: slotLabel(start_time, TZ), timezone: 'Melbourne time' } }
+          try {
+            const done = await bookCall({ lead, start: start_time, tz: TZ, utm: tracking.utm ?? null })
+            return { ok: true as const, booked: { start: done.start, label: slotLabel(done.start, TZ), timezone: 'Melbourne time', reschedule_url: done.reschedule_url, cancel_url: done.cancel_url } }
+          } catch (e) {
+            console.error('site agent: booking failed:', e)
+            const gone = e instanceof Error && /no longer open/.test(e.message)
+            const slots = gone ? await slotsNow() : []
+            // the time went: offer what is open now. Anything else Calendly refused: the calendar, so they can still book
+            return slots.length > 0
+              ? { ok: false as const, mode: 'times' as const, problem: 'That time was just taken.', timezone: 'Melbourne time', slots }
+              : { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }
+          }
         },
       }),
     },

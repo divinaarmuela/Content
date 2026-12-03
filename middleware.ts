@@ -28,6 +28,8 @@ const isProtectedRoute = createRouteMatcher([
   '/api/production(.*)',
   '/api/overview(.*)',
   '/api/assistant(.*)',
+  // the website agent itself (/api/site-agent) is PUBLIC; only its read-only Calendly check is a signed-in super admin's
+  '/api/site-agent/check(.*)',
   '/api/boards(.*)',
   // the one route that moves a post (the posting rebuild, 29 Sep 2026) — the
   // route checks the person's hats on the post itself as well
@@ -141,6 +143,8 @@ export const config = {
     '/sign-in/:path*',
     '/sign-up/:path*',
     '/api/assistant/:path*',
+    // the website agent's read-only Calendly check asks who is calling; the chat itself (/api/site-agent) does not
+    '/api/site-agent/check',
     // "act as this person": its handlers call auth(), which throws unless
     // the middleware ran (live: "Clerk can't detect usage of
     // clerkMiddleware()", 10 Sep 2026)

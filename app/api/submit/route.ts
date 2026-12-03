@@ -155,9 +155,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Confirmation to the contact — best-effort. The lead is already captured above,
-  // so a failed auto-reply must NOT fail the submission.
-  try {
+  // NO EMAIL TO THE PERSON WHO ENQUIRED (the owner, 3 Dec 2026: "remove the brief notification to clients"). The
+  // "We've received your brief" auto-reply went to everyone who filled the form, booked a call or used the website
+  // chat. It is switched off here, not deleted: the team's "New Lead" email above is untouched, and someone booking
+  // a call still gets Calendly's own confirmation. Set this back to true to send it again.
+  const SEND_CONFIRMATION_TO_LEAD: boolean = false
+  if (SEND_CONFIRMATION_TO_LEAD) try {
     await sendSystemEmail({
       to: email,
       subject: `We've received your brief, ${fname}`,

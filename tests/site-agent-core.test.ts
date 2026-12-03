@@ -107,6 +107,9 @@ describe('the lead it sends is the lead /book-call sends', () => {
     const route = readFileSync('app/api/submit/route.ts', 'utf8')
     expect(route).toContain('const { fname, lname, email, phone, biz, model, need, budget, timeline } = body')
     expect(route).toContain("body.via === 'book-call'")
+    // the person who enquired is not emailed any more (the owner, 3 Dec 2026); the team still is
+    expect(route).toContain('const SEND_CONFIRMATION_TO_LEAD: boolean = false')
+    expect(route).toContain("subject: `New Lead — ${fname} ${lname} · ${biz}`")
   })
 })
 
@@ -151,7 +154,9 @@ describe('what it is told', () => {
   it('the route is public by design and has no tool that reads the dashboard', () => {
     const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
     expect(route).not.toMatch(/requireRole|table\('(clients|leads|content_items|team_users)'\)/)
-    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call'])
-    expect(readFileSync('middleware.ts', 'utf8')).not.toContain('/api/site-agent')
+    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call', 'confirm_time'])
+    // the chat is public; only its read-only check sits behind sign-in
+    expect(readFileSync('middleware.ts', 'utf8')).not.toContain("'/api/site-agent(.*)'")
+    expect(readFileSync('middleware.ts', 'utf8')).toContain("'/api/site-agent/check(.*)'")
   })
 })

@@ -1,0 +1,116 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { inviteeBody, matchSlot, offerSlots, pickEventType, slotLabel, type CalEventType } from '../app/lib/calendly-booking-core'
+import { CALENDLY_CALL_URL } from '../app/lib/book-call-core'
+import type { AgentLead } from '../app/lib/site-agent-core'
+
+/**
+ * THE CHAT BOOKS THE CALL ITSELF (the owner, 3 Dec 2026: "can't it be filling up in the backend and books it
+ * there?"). Calendly's Scheduling API; the event's own questions are read at run time, never copied here.
+ */
+const TZ = 'Australia/Melbourne'
+const type: CalEventType = {
+  uri: 'https://api.calendly.com/event_types/ABC', scheduling_url: CALENDLY_CALL_URL, name: 'Inquiry call - MD Media', duration: 10,
+  locations: [{ kind: 'outbound_call' }],
+  custom_questions: [
+    { name: 'Please share anything that will help prepare for our meeting.', position: 1, required: true, enabled: true },
+    { name: 'Which service are you after?', position: 0, required: true, enabled: true, answer_choices: ['Ongoing Marketing Services', 'Content Creation Packages', 'Not Sure'] },
+    { name: 'What’s your #1 goal in the next 90 days?', position: 2, required: false, enabled: true },
+    { name: 'What are you struggling with?', position: 3, required: true, enabled: true },
+    { name: 'Monthly marketing budget', position: 4, required: false, enabled: true, answer_choices: ['$2,000 – $3,500/month', 'Not sure yet / Still figuring it out'] },
+    { name: 'How did you find MD Marketing?', position: 5, required: true, enabled: true },
+    { name: 'An old question', position: 6, required: true, enabled: false },
+  ],
+}
+const lead: AgentLead = { first_name: 'Sam', last_name: 'Carter', email: 'sam@example.com', phone: '0400 000 000', business: 'Carter Cafe', service: 'Content Creation Packages', need: 'Reels for Instagram', found: 'Instagram', budget: null }
+
+describe('which event it books', () => {
+  it('the one the site’s Book a call link points at, matched by address', () => {
+    const other = { ...type, uri: 'x', scheduling_url: 'https://calendly.com/mdmmarketing-info/another' }
+    expect(pickEventType([other, type], CALENDLY_CALL_URL + '/')?.uri).toBe(type.uri)
+    expect(pickEventType([other], CALENDLY_CALL_URL)).toBeNull()
+  })
+})
+
+describe('the times it offers', () => {
+  const now = Date.parse('2026-12-03T03:00:00Z') // Thu 3 Dec, 2:00 pm in Melbourne
+  const times = [
+    '2026-12-03T03:30:00Z', // 30 minutes away: too soon
+    '2026-12-03T05:30:00Z', '2026-12-03T05:40:00Z', '2026-12-03T06:00:00Z', '2026-12-03T06:30:00Z',
+    '2026-12-03T23:00:00Z', '2026-12-04T00:00:00Z', '2026-12-04T02:00:00Z',
+    '2026-12-06T23:30:00Z',
+  ]
+  it('nothing within two hours, at most two a day, spread over the first days, four at most', () => {
+    const slots = offerSlots(times, TZ, now)
+    expect(slots.map(s => s.start)).toEqual(['2026-12-03T05:30:00Z', '2026-12-03T06:00:00Z', '2026-12-03T23:00:00Z', '2026-12-04T00:00:00Z'])
+    expect(slots[0].label).toBe('Thu 3 Dec, 4:30 pm')
+    expect(slots[2].label).toBe('Fri 4 Dec, 10:00 am')
+  })
+  it('none open means none offered — the chat opens the calendar instead', () => {
+    expect(offerSlots([], TZ, now)).toEqual([])
+    expect(offerSlots(['2026-12-03T03:10:00Z'], TZ, now)).toEqual([])
+  })
+  it('says a time the way a person would, in Melbourne', () => {
+    expect(slotLabel('2026-12-07T22:25:00Z', TZ)).toBe('Tue 8 Dec, 9:25 am')
+  })
+  it('only a time that is still open can be booked — the exact instant, or nothing', () => {
+    expect(matchSlot('2026-12-03T05:30:00.000Z', times)).toBe('2026-12-03T05:30:00Z')
+    expect(matchSlot('2026-12-03T05:35:00Z', times)).toBeNull()
+    expect(matchSlot('Thursday at 4', times)).toBeNull()
+  })
+})
+
+describe('what it sends Calendly', () => {
+  const body = inviteeBody({ eventType: type, start: '2026-12-03T05:30:00Z', lead, phone: '+61 400 000 000', tz: TZ, utm: { utm_source: 'ig', utm_campaign: 'Nov Leads' } }) as {
+    event_type: string; start_time: string; invitee: Record<string, string>; location?: Record<string, string>
+    questions_and_answers: { question: string; answer: string; position: number }[]; tracking: Record<string, string | null>
+  }
+  it('the event, the time, and who', () => {
+    expect(body.event_type).toBe(type.uri)
+    expect(body.start_time).toBe('2026-12-03T05:30:00Z')
+    expect(body.invitee).toEqual({ name: 'Sam Carter', first_name: 'Sam', last_name: 'Carter', email: 'sam@example.com', timezone: TZ })
+  })
+  it('a phone-call event carries their number on the location', () => {
+    expect(body.location).toEqual({ kind: 'outbound_call', location: '+61 400 000 000' })
+    expect(inviteeBody({ eventType: { ...type, locations: [{ kind: 'zoom_conference' }] }, start: 'x', lead, phone: 'p', tz: TZ }).location).toEqual({ kind: 'zoom_conference' })
+    expect(inviteeBody({ eventType: { ...type, locations: [] }, start: 'x', lead, phone: 'p', tz: TZ }).location).toBeUndefined()
+  })
+  it('the event’s OWN questions, word for word, in its order, ours filling them by position', () => {
+    expect(body.questions_and_answers.map(q => [q.position, q.question, q.answer])).toEqual([
+      [0, 'Which service are you after?', 'Content Creation Packages'],
+      [1, 'Please share anything that will help prepare for our meeting.', 'Reels for Instagram'],
+      // no goal given and it is optional: left out
+      [3, 'What are you struggling with?', 'Not provided'], // required, and we hold nothing
+      // no budget given and it is optional: left out
+      [5, 'How did you find MD Marketing?', 'Instagram'],
+    ])
+  })
+  it('a dropdown only ever gets one of its own choices; a switched-off question is not answered', () => {
+    const odd = inviteeBody({ eventType: type, start: 'x', lead: { ...lead, service: 'Websites', budget: '$2,000 – $3,500/month' }, phone: 'p', tz: TZ }) as { questions_and_answers: { question: string; answer: string }[] }
+    expect(odd.questions_and_answers.find(q => q.question === 'Which service are you after?')?.answer).toBe('Not Sure')
+    expect(odd.questions_and_answers.find(q => q.question === 'Monthly marketing budget')?.answer).toBe('$2,000 – $3,500/month')
+    expect(odd.questions_and_answers.some(q => q.question === 'An old question')).toBe(false)
+  })
+  it('says where the booking came from, and keeps an ad’s tags', () => {
+    expect(body.tracking).toMatchObject({ utm_source: 'ig', utm_medium: 'chat', utm_campaign: 'Nov Leads' })
+    expect((inviteeBody({ eventType: type, start: 'x', lead, phone: 'p', tz: TZ }) as { tracking: Record<string, string | null> }).tracking).toMatchObject({ utm_source: 'website', utm_medium: 'chat' })
+  })
+})
+
+describe('the chat always has a way to book', () => {
+  const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
+  it('no token, no open times, or a refused booking all open the calendar', () => {
+    expect(route).toContain("if (!bookingIsOn()) return []")
+    expect(route).toContain(": { ok: true as const, mode: 'calendar' as const, ...calendarFor(lead) }")
+    expect(route).toContain(": { ok: false as const, mode: 'calendar' as const, ...calendarFor(lead) }")
+  })
+  it('a dry run books nothing', () => {
+    expect(route).toContain("if (dry) return { ok: true as const, booked:")
+    expect(route.indexOf('if (dry) return { ok: true as const, booked:')).toBeLessThan(route.indexOf('await bookCall('))
+  })
+  it('the read-only check is a super admin’s and books nothing', () => {
+    const check = readFileSync('app/api/site-agent/check/route.ts', 'utf8')
+    expect(check).toContain("await requireRole('super_admin')")
+    expect(check).not.toContain('bookCall')
+  })
+})
