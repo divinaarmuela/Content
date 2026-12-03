@@ -49,6 +49,13 @@ describe('the navbar\'s pages', () => {
   })
 })
 
+describe('the chat scrolls with the wheel', () => {
+  it("the panel is exempt from the site’s smooth scrolling, which otherwise takes every wheel turn", () => {
+    expect(readFileSync('app/components/SiteAgent.tsx', 'utf8')).toContain('aria-label="Chat with MD Media" data-lenis-prevent>')
+    expect(readFileSync('node_modules/lenis/dist/lenis.mjs', 'utf8')).toContain('data-lenis-prevent')
+  })
+})
+
 describe('pages with their own corner button', () => {
   it('the badge sits above "Secure your room" on Events, and nowhere else', () => {
     expect(raisesSiteAgent('/events')).toBe(true)

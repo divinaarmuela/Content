@@ -13,12 +13,32 @@
 .sa p { margin: 0; }
 .sa button:focus-visible, .sa a:focus-visible, .sa textarea:focus-visible { outline: 2px solid var(--sa-blue); outline-offset: 2px; }
 
-/* the launcher: one round button */
-.sa .sa-badge { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%;
-  /* BLUE, WITH A LIGHT RING (the owner, 3 Dec 2026: "badge almost not viewable because it's black"): the site is dark
-     in places and light in others, and the site's blue shows on both */
-  background: var(--sa-blue); color: #FFFFFF; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(255, 255, 255, 0.9); transition: transform 0.15s ease; }
-.sa .sa-badge:hover { transform: scale(1.05); }
+/* THE LAUNCHER: A DARK PILL WITH A LIVING ORB AND ITS NAME (the owner, 3 Dec 2026: first "almost not viewable because
+   it's black", then "the blue is not it … a gradient, something unique"). The orb is a slow-turning sweep of the
+   site's blue into cyan and violet; the pill wears the same sweep as a thin ring, so it reads on the dark pages and
+   the light ones. It says what it is ("Ask MD Media") instead of being one more anonymous chat circle. */
+@property --sa-turn { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.sa .sa-badge { position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 8px; border-radius: 999px;
+  background: #0B0B0F; color: #FFFFFF; font-size: 15px; font-weight: 650; line-height: 1;
+  box-shadow: 0 10px 32px rgba(0, 40, 160, 0.35), 0 2px 8px rgba(0, 0, 0, 0.3); transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.sa .sa-badge::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; z-index: -1;
+  background: conic-gradient(from var(--sa-turn), #0057FF, #22D3EE, #8B5CF6, #0057FF); animation: sa-turn 6s linear infinite; }
+.sa .sa-badge:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(0, 60, 200, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.sa .sa-orb { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+  background: conic-gradient(from var(--sa-turn), #0057FF, #22D3EE, #8B5CF6, #0057FF); animation: sa-turn 6s linear infinite; flex-shrink: 0; }
+.sa .sa-orb-core { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #0B0B0F; color: #FFFFFF; }
+.sa .sa-badge-open { width: 56px; padding: 0; justify-content: center; }
+@keyframes sa-turn { to { --sa-turn: 360deg; } }
+
+/* the nudge: one line above the launcher, with a way out */
+.sa .sa-nudge { display: flex; align-items: center; gap: 4px; max-width: 280px; padding: 6px 6px 6px 16px; background: #FFFFFF; color: var(--sa-ink);
+  border-radius: 18px 18px 4px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.05); animation: sa-rise 0.35s ease both; }
+.sa .sa-nudge-text { font-size: 14px; line-height: 1.35; text-align: left; padding: 6px 0; }
+.sa .sa-nudge-text b { font-weight: 700; color: var(--sa-blue); }
+.sa .sa-nudge-x { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; color: var(--sa-soft); flex-shrink: 0; }
+.sa .sa-nudge-x:hover { background: rgba(0, 0, 0, 0.06); color: var(--sa-ink); }
+@keyframes sa-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .sa .sa-badge::before, .sa .sa-orb, .sa .sa-nudge { animation: none; } }
 
 .sa .sa-panel { display: flex; flex-direction: column; padding: 0; margin: 0; width: 400px; max-width: calc(100vw - 24px); height: min(660px, calc(100vh - 116px));
   background: var(--sa-bg); border-radius: 24px; overflow: hidden; box-shadow: 0 16px 56px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.1); }
@@ -56,6 +76,10 @@
 .sa .sa-title { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 650; line-height: 1.2; }
 .sa .sa-title small { display: block; font-size: 12.5px; font-weight: 400; color: var(--sa-soft); }
 
+/* THE WHEEL SCROLLS THE CHAT, NOT THE PAGE BEHIND IT (the owner, 3 Dec 2026: "when my mouse is in the chat I can't
+   scroll"). The site's smooth scrolling (Lenis) took every wheel turn for the page; the panel is marked
+   data-lenis-prevent so it keeps its own, and a scroll that reaches the end stops there instead of moving the page. */
+.sa .sa-log, .sa .sa-home { overscroll-behavior: contain; }
 .sa .sa-log { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
 .sa .sa-turn { display: flex; flex-direction: column; gap: 8px; }
 .sa .sa-msg { max-width: 84%; padding: 11px 15px; border-radius: 20px; font-size: 15px; line-height: 1.5; }
@@ -112,6 +136,10 @@
   .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: 0; gap: 0; }
   .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
   .sa.sa-open .sa-badge { display: none; }
+  /* a phone has no room for the name: the orb alone */
+  .sa .sa-badge { padding: 0 8px; }
+  .sa .sa-badge-label { display: none; }
+  .sa .sa-nudge { max-width: 240px; }
   .sa.sa-open .sa-hero { padding-top: max(22px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-head { padding-top: max(12px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }

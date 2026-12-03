@@ -37,6 +37,7 @@ const Icon = {
   close: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>,
   back: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 6-6 6 6 6" /></svg>,
   send: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>,
+  spark: <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden><path d="M12 2.5l1.9 5.6a3 3 0 0 0 1.9 1.9l5.7 2-5.7 1.9a3 3 0 0 0-1.9 1.9L12 21.5l-1.9-5.7a3 3 0 0 0-1.9-1.9l-5.7-1.9 5.7-2a3 3 0 0 0 1.9-1.9L12 2.5z" /></svg>,
   go: <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>,
 }
 
@@ -48,6 +49,16 @@ export default function SiteAgent() {
   const endRef = useRef<HTMLDivElement>(null)
   const calRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  // the nudge: shown once per visit, a few seconds in, never after it was closed or the chat was opened
+  const [nudge, setNudge] = useState(false)
+  useEffect(() => {
+    let seen = false
+    try { seen = sessionStorage.getItem('sa-nudged') === '1' } catch { /* no storage: show it once per page */ }
+    if (seen) return
+    const t = setTimeout(() => setNudge(true), 7000)
+    return () => clearTimeout(t)
+  }, [])
+  const dismissNudge = () => { setNudge(false); try { sessionStorage.setItem('sa-nudged', '1') } catch { /* nothing to remember it in */ } }
 
   const transport = useMemo(() => new DefaultChatTransport({
     api: '/api/site-agent',
@@ -82,7 +93,7 @@ export default function SiteAgent() {
     <div className={`sa${booked ? ' sa-wide' : ''}${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
-        <div className="sa-panel" role="dialog" aria-label="Chat with MD Media">
+        <div className="sa-panel" role="dialog" aria-label="Chat with MD Media" data-lenis-prevent>
           {view === 'home' ? (
             <div className="sa-home">
               <div className="sa-hero">
@@ -181,8 +192,25 @@ export default function SiteAgent() {
         </div>
       )}
 
-      <button type="button" className="sa-badge" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
-        {open ? Icon.down : Icon.chat}
+      {/* A NUDGE, ONCE (the owner, 3 Dec 2026: "something unique so users nudge to use it"). What the reading said:
+          not the moment they land, easy to close, specific words, and not again and again. So: after a few seconds,
+          one small line above the launcher, with a cross; closed or used, it does not come back this visit. */}
+      {nudge && !open && (
+        <div className="sa-nudge" role="status">
+          <button type="button" className="sa-nudge-text" onClick={() => { dismissNudge(); setOpen(true); setView('chat') }}>
+            Got a question? <b>Ask me anything</b> about what we do.
+          </button>
+          <button type="button" className="sa-nudge-x" onClick={dismissNudge} aria-label="Dismiss">{Icon.close}</button>
+        </div>
+      )}
+
+      <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
+        {open ? Icon.down : (
+          <>
+            <span className="sa-orb" aria-hidden><span className="sa-orb-core">{Icon.spark}</span></span>
+            <span className="sa-badge-label">Ask MD Media</span>
+          </>
+        )}
       </button>
     </div>
   )
