@@ -586,7 +586,12 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
             <Button variant="outline" onClick={onDownload} disabled={editing || makingPdf} aria-busy={makingPdf} className="h-11 gap-2 rounded-full px-5">
               {makingPdf ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Making your PDF…</> : <><FileDown className="h-4 w-4" aria-hidden /> Download PDF</>}
             </Button>
-            {allChecked(checks)
+            {/* WHY THE BUTTONS ARE GREY, ALWAYS SAID (Renee, 3 Dec 2026: every check ticked, Preview, Download and Share
+                all grey, and nothing said why — the report was still open for editing and the reason only showed
+                while a check was unticked) */}
+            {editing
+              ? <span className="text-[13px] font-semibold text-accent-red-deep" data-editing-hint>You are still editing. Press Save (or Cancel) at the top of the report, then preview, download or share.</span>
+              : allChecked(checks)
               ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-green"><Check className="h-4 w-4" aria-hidden /> Every check ticked</span>
               : <span className="text-[13px] text-muted-foreground">{editing ? 'Save or cancel your edits to preview or download.' : 'Tick every check before it goes to the client.'}</span>}
           </div>

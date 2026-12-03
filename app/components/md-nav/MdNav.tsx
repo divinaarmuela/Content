@@ -2,25 +2,13 @@ import './md-nav.css'
 import { sometype } from '../lama/fonts'
 import MdNavMenu from './MdNavMenu'
 import MdNavScroll from './MdNavScroll'
+import { MD_NAV_LINKS, MD_NAV_SERVICES } from '../../lib/site-nav-core'
 
 const CALENDLY = '/book-call?cta=mdnav'
 
-const SERVICES = [
-  ['Strategy & Consulting', '/services/strategy'],
-  ['Branding Suite', '/services/branding-suite'],
-  ['Custom Websites', '/services/custom-websites'],
-  ['Content & Visibility', '/services/content-visibility'],
-  ['Campaign Shoots', '/campaign-shoots'],
-  ['Hospitality', '/services/hospitality'], // the venue-owner landing page (owner, 11 Nov 2026: "add services like hospitality")
-] as const
-
-const LINKS = [
-  ['Work', '/work'],
-  ['Journal', '/journal'],
-  ['Events', '/events'],
-  ['About', '/about'],
-  ['Contact', '/#contact'],
-] as const
+// the links live in site-nav-core, so the website's agent lists exactly these (3 Dec 2026)
+const SERVICES = MD_NAV_SERVICES
+const LINKS = MD_NAV_LINKS
 
 /** The site's top bar on the Oct 2026 pages (homepage, service pages, campaign shoots). One component, so every page shows the same nav. */
 export default function MdNav({ band = false }: { band?: boolean } = {}) {

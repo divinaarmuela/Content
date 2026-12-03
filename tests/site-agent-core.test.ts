@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, linkParts, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, raisesSiteAgent, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -25,18 +25,36 @@ describe('where the badge shows', () => {
 })
 
 describe('the navbar\'s pages', () => {
-  it('the home card lists the navbar\'s own links, in its words', () => {
-    const nav = readFileSync('app/components/SiteNav.tsx', 'utf8')
-    for (const l of SITE_AGENT_LINKS.filter(x => !x.href.startsWith('/book-call'))) expect(nav).toContain(`<Link href="${l.href}">${l.label}</Link>`)
-    expect(nav).toContain('Book a strategy call')
-    expect(SITE_AGENT_LINKS.at(-1)).toEqual({ label: 'Book a strategy call', href: '/book-call?cta=chat' })
+  it('the home card lists the REAL navbar: the six under Services, then Work, Journal, Events, About, Contact, Book a call', () => {
+    // MdNav draws from the same list, so the two cannot drift
+    const nav = readFileSync('app/components/md-nav/MdNav.tsx', 'utf8')
+    expect(nav).toContain('const SERVICES = MD_NAV_SERVICES')
+    expect(nav).toContain('const LINKS = MD_NAV_LINKS')
+    expect(nav).toContain('Book a call')
+    expect(SITE_AGENT_SERVICES.map(l => l.label)).toEqual(['Strategy & Consulting', 'Branding Suite', 'Custom Websites', 'Content & Visibility', 'Campaign Shoots', 'Hospitality'])
+    expect(SITE_AGENT_LINKS.map(l => l.label)).toEqual(['Work', 'Journal', 'Events', 'About', 'Contact', 'Book a call'])
+    expect(SITE_AGENT_LINKS.at(-1)).toEqual({ label: 'Book a call', href: '/book-call?cta=chat' })
+    // the old navbar's /services page is not a link the chat offers
+    expect([...SITE_AGENT_SERVICES, ...SITE_AGENT_LINKS].some(l => l.href === '/services')).toBe(false)
   })
   it('a page the agent names becomes a link; anything else stays words', () => {
     expect(linkParts('Have a look at /work and /services/hospitality.')).toEqual([
       { text: 'Have a look at ' }, { text: '/work', href: '/work' }, { text: ' and ' }, { text: '/services/hospitality', href: '/services/hospitality' }, { text: '.' },
     ])
     expect(linkParts('See /dashboard or https://evil.example/work')).toEqual([{ text: 'See /dashboard or https://evil.example' }, { text: '/work', href: '/work' }])
+    expect(linkParts('/services is not a page we send people to, /events and /campaign-shoots are')).toEqual([
+      { text: '/services is not a page we send people to, ' }, { text: '/events', href: '/events' }, { text: ' and ' }, { text: '/campaign-shoots', href: '/campaign-shoots' }, { text: ' are' },
+    ])
     expect(linkParts('no pages here')).toEqual([{ text: 'no pages here' }])
+  })
+})
+
+describe('pages with their own corner button', () => {
+  it('the badge sits above "Secure your room" on Events, and nowhere else', () => {
+    expect(raisesSiteAgent('/events')).toBe(true)
+    expect(raisesSiteAgent('/events/')).toBe(true)
+    for (const p of ['/', '/work', '/services/strategy', '/eventsx', null]) expect(raisesSiteAgent(p as never), String(p)).toBe(false)
+    expect(readFileSync('app/events/FloatingCta.tsx', 'utf8')).toContain('Secure your room')
   })
 })
 

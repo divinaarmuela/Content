@@ -6,7 +6,7 @@ import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
 import CallEmbed from '../book-call/CallEmbed'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
-import { SITE_AGENT_LIMITS, SITE_AGENT_LINKS, linkParts, showsSiteAgent } from '../lib/site-agent-core'
+import { SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, raisesSiteAgent, showsSiteAgent } from '../lib/site-agent-core'
 import type { CallAnswers } from '../lib/book-call-core'
 import './site-agent.css'
 
@@ -79,7 +79,7 @@ export default function SiteAgent() {
   const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
-    <div className={`sa${booked ? ' sa-wide' : ''}`}>
+    <div className={`sa${booked ? ' sa-wide' : ''}${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
         <div className="sa-panel" role="dialog" aria-label="Chat with MD Media">
@@ -99,20 +99,28 @@ export default function SiteAgent() {
                   <span><b>Chat with us</b><small>Our AI assistant replies straight away</small></span>
                   <span className="sa-row-go">{Icon.go}</span>
                 </button>
-                {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS (the owner, 3 Dec 2026: "look at our navbar"): SITE_AGENT_LINKS */}
+                {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS AND ITS ORDER (the owner, 3 Dec 2026: "look at this navbar"):
+                    the six under Services ▾ first, then Work, Journal, Events, About, Contact and Book a call */}
+                <p className="sa-group">Services</p>
+                <div className="sa-list">
+                  {SITE_AGENT_SERVICES.map(l => (
+                    <a key={l.href} className="sa-row" href={l.href}><span>{l.label}</span><span className="sa-row-go">{Icon.go}</span></a>
+                  ))}
+                </div>
                 <div className="sa-list">
                   {SITE_AGENT_LINKS.map(l => (
                     <a key={l.href} className="sa-row" href={l.href}><span>{l.label}</span><span className="sa-row-go">{Icon.go}</span></a>
                   ))}
                 </div>
               </div>
+              <p className="sa-by sa-by-home">AI assistant by <b>MD Media</b></p>
             </div>
           ) : (
             <>
               <div className="sa-head">
                 <button type="button" className="sa-icon" onClick={() => setView('home')} aria-label="Back">{Icon.back}</button>
                 <span className="sa-avatar" aria-hidden>MD</span>
-                <p className="sa-title">MD Media<small>AI assistant</small></p>
+                <p className="sa-title">MD Media<small>AI assistant · by MD Media</small></p>
                 <button type="button" className="sa-icon" onClick={() => setOpen(false)} aria-label="Close the chat">{Icon.close}</button>
               </div>
 
@@ -166,6 +174,8 @@ export default function SiteAgent() {
                 <button type="submit" className="sa-send" disabled={busy || full || !text.trim()} aria-label="Send">{Icon.send}</button>
               </form>
               <p className="sa-foot">Anything you share goes to the MD Media team. <a href="/privacy">Privacy</a> · <a href="/book-call">Use the form instead</a></p>
+              {/* the maker's tag (the owner, 3 Dec 2026: "add a tag in the AI bot as by MD Media") */}
+              <p className="sa-by">AI assistant by <b>MD Media</b></p>
             </>
           )}
         </div>

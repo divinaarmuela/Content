@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import type { Lead, Prospect as ProspectRow } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../../lib/authz'
+import { userMaySeePage } from '../../../../lib/page-access'
 import { logAcqEvent } from '../../../../lib/acquisition'
 import { ALREADY_A_PROSPECT, inboundCandidates, prospectFromLead, type InboundLead } from '../../../../lib/acq-inbound-core'
 
@@ -20,7 +21,9 @@ const RECENT = 200
 export async function GET() {
   return withRequestCache(async () => {
     try {
-      await requireRole('scheduler')
+      const user = await requireRole('scheduler')
+      // the inbound leads are read only by someone who may open the acquisition views (3 Dec 2026)
+      if (!(await userMaySeePage(user, '/dashboard/leads/acquisition'))) return NextResponse.json({ error: 'Leads is not one of your pages' }, { status: 403 })
       const [leads, prospects] = await Promise.all([
         table<Lead>('leads').list({ orderBy: [['created_at', 'desc']], limit: RECENT }),
         table<ProspectRow>('prospects').list({ limit: 2000 }),

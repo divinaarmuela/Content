@@ -39,13 +39,14 @@
 .sa .sa-logo { display: block; height: 22px; width: auto; }
 .sa .sa-hello { margin-top: 56px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .sa .sa-cards { display: flex; flex-direction: column; gap: 12px; flex: 1; margin-top: -48px; padding: 0 16px 20px; background: linear-gradient(180deg, transparent 0, transparent 48px, var(--sa-bg) 48px); }
-.sa .sa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 14px 18px;
+.sa .sa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 12px 18px;
   background: #FFFFFF; font-size: 15px; font-weight: 500; text-align: left; color: var(--sa-ink); }
 .sa .sa-row:hover { background: #FAFAF8; }
 .sa .sa-row-main { border-radius: 16px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); padding: 18px; }
 .sa .sa-row-main b { display: block; font-size: 15.5px; font-weight: 650; }
 .sa .sa-row-main small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--sa-soft); }
 .sa .sa-row-go { display: flex; color: var(--sa-blue); flex-shrink: 0; }
+.sa .sa-group { padding: 6px 6px 0; font-size: 12.5px; font-weight: 600; color: var(--sa-soft); }
 .sa .sa-list { border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); }
 .sa .sa-list .sa-row + .sa-row { border-top: 1px solid var(--sa-line); }
 
@@ -93,10 +94,25 @@
 .sa .sa-send:disabled { background: #DDDDD8; color: #FFFFFF; cursor: default; }
 .sa .sa-foot { padding: 10px 18px 14px; font-size: 11.5px; line-height: 1.4; color: #9A9A94; text-align: center; }
 .sa .sa-foot a { text-decoration: underline; }
+.sa .sa-by { padding: 0 18px 12px; font-size: 11.5px; color: #9A9A94; text-align: center; }
+.sa .sa-by b { font-weight: 700; color: var(--sa-ink); }
+.sa .sa-by-home { margin-top: auto; padding: 14px 18px 16px; background: var(--sa-bg); }
+.sa .sa-foot { padding-bottom: 6px; }
 .sa .sa-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* a phone: the chat is the screen, the launcher stays reachable under it */
+/* a page with its own button in the corner (Events' "Secure your room"): the badge sits above it */
+.sa.sa-raised { bottom: 96px; }
+.sa.sa-raised .sa-panel, .sa.sa-raised.sa-wide .sa-panel { height: min(660px, calc(100vh - 192px)); }
+
+/* A PHONE: THE OPEN CHAT IS THE WHOLE SCREEN (the owner, 3 Dec 2026: "on mobile the UI should take you full page").
+   No launcher under it — the cross in the top bar closes it. */
 @media (max-width: 520px) {
-  .sa { right: 12px; bottom: 12px; left: 12px; }
-  .sa .sa-panel, .sa.sa-wide .sa-panel { width: 100%; max-width: none; height: calc(100dvh - 96px); }
+  .sa { right: 14px; bottom: 14px; }
+  .sa.sa-raised { bottom: 84px; }
+  .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: 0; gap: 0; }
+  .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .sa.sa-open .sa-badge { display: none; }
+  .sa.sa-open .sa-hero { padding-top: max(22px, env(safe-area-inset-top)); }
+  .sa.sa-open .sa-head { padding-top: max(12px, env(safe-area-inset-top)); }
+  .sa.sa-open .sa-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }

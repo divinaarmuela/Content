@@ -1,4 +1,5 @@
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, type CallAnswers } from './book-call-core'
+import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES } from './site-nav-core'
 
 /**
  * THE WEBSITE'S AGENT — the pure half (the owner, 3 Dec 2026: "an agent badge sitting bottom right … agent format,
@@ -24,6 +25,15 @@ export function showsSiteAgent(pathname: string | null | undefined): boolean {
   return MARKETING.some(m => p === m || p.startsWith(`${m}/`))
 }
 
+/**
+ * PAGES WITH THEIR OWN BUTTON IN THE BOTTOM RIGHT CORNER (the owner, 3 Dec 2026: "the chat agent badge is blocking
+ * the secure your room"). The Events page floats "Secure your room" there, so the badge sits above it on that page.
+ */
+export function raisesSiteAgent(pathname: string | null | undefined): boolean {
+  const p = String(pathname ?? '').split('?')[0].replace(/\/+$/, '')
+  return p === '/events' || p.startsWith('/events/')
+}
+
 export const SITE_AGENT_LIMITS = {
   /** messages in one conversation, both sides counted */
   messages: 40,
@@ -47,32 +57,32 @@ Services, in the site's own words:
 - Branding Suite: the full identity. Brand strategy, visual identity, tone of voice, guidelines and templates.
 - Content & Visibility: photo and video content shot to your brand and built around your campaigns, from one-off shoots to full campaign production, concept to delivery.
 - Custom Websites: fast, custom sites that look like your brand and are built to convert, then kept running.
+- Campaign Shoots: photo and video shoots built around one campaign.
 - Hospitality marketing: content, social and ads that fill Melbourne venues.
 What a call can be about (the options on the booking form): ${CALENDLY_SERVICES.join(', ')}.
 The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au.
 Pages on this site you may point a visitor to, written exactly like this so they can press them:
-/services (all services), /services/strategy, /services/branding-suite, /services/content-visibility, /services/custom-websites, /services/hospitality,
-/work (past work), /journal (articles), /about (the team), /book-call (the booking form).
+/services/strategy, /services/branding-suite, /services/custom-websites, /services/content-visibility, /campaign-shoots, /services/hospitality,
+/work (past work), /journal (articles), /events (events), /about (the team), /book-call (the booking form).
+Never write /services on its own: there is no single services page to send someone to.
 `.trim()
 
 /**
- * THE NAVBAR'S OWN PAGES, IN ITS WORDS (the owner, 3 Dec 2026: "look at our navbar, have you learned everything from
- * that"). SiteNav.tsx is the source: Services, Work, Journal, About, and "Book a strategy call". The home card lists
- * them, and the agent may point a visitor at one — a path it writes is drawn as a link (`linkParts`).
+ * THE NAVBAR'S OWN PAGES, IN ITS WORDS (the owner, 3 Dec 2026: "look at this navbar": Services ▾, Work, Journal,
+ * Events, About, Contact, Book a call). The source is site-nav-core, the list MdNav itself draws. The home card
+ * lists them, and the agent may point a visitor at one — a path it writes is drawn as a link (`linkParts`).
  */
+export const SITE_AGENT_SERVICES = MD_NAV_SERVICES.map(([label, href]) => ({ label, href }))
 export const SITE_AGENT_LINKS = [
-  { label: 'Services', href: '/services' },
-  { label: 'Work', href: '/work' },
-  { label: 'Journal', href: '/journal' },
-  { label: 'About', href: '/about' },
-  { label: 'Book a strategy call', href: '/book-call?cta=chat' },
-] as const
+  ...MD_NAV_LINKS.map(([label, href]) => ({ label, href })),
+  { label: MD_NAV_CTA, href: '/book-call?cta=chat' },
+]
 
-const LINKABLE = ['/services', '/work', '/journal', '/about', '/book-call']
+const LINKABLE = ['/services', '/campaign-shoots', '/work', '/journal', '/events', '/about', '/book-call']
 /** The agent's words, cut into text and the site pages it named — only our own known pages become links. */
 export function linkParts(text: string): { text: string; href?: string }[] {
   const out: { text: string; href?: string }[] = []
-  const re = /\/(?:services(?:\/[a-z-]+)?|work|journal|about|book-call)(?![a-z0-9/-])/g
+  const re = /\/(?:services\/[a-z-]+|campaign-shoots|work|journal|events|about|book-call)(?![a-z0-9/-])/g
   let last = 0
   for (const m of text.matchAll(re)) {
     const i = m.index ?? 0

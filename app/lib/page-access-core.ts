@@ -142,7 +142,11 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   // the blueprint's four are Manal (an account manager), Joy (the quality checker), Divina and Martin — and
   // the first two do not hold Leads, so step 1 and step 3 had nobody who could open them. Acquisition work
   // is not the inbound leads inbox: these roles get the four views, and still not Leads itself.
-  if (isAcquisitionPage(href)) return ['super_admin', 'account_manager', 'quality_checker'].includes(role)
+  // NOT AN ACCOUNT MANAGER'S ANY MORE (the owner, 3 Dec 2026: "why can AM see the leads page … hide page and the
+  // sublinks"). Every account manager had these six views, and through "Bring an inbound lead" on them, every lead
+  // in the business. They are a super admin's and the quality checker's; an editor and a scheduler never had them.
+  // Anyone else is opened to Leads by name, which brings these with it.
+  if (isAcquisitionPage(href)) return ['super_admin', 'quality_checker'].includes(role)
   // a Social child is nobody's default but the scheduler's Schedule and
   // Posts: everyone else reaches the children THROUGH Social (canSeePage
   // falls back to the parent), so hiding Social hides all of it in one move
