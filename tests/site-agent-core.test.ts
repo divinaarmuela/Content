@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, workingWords, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -112,6 +112,33 @@ describe('the visitor’s chat stays with them from page to page (the owner, 3 D
     expect(ui).toContain('data-new-chat>New chat</button>')
     expect(ui).toContain('useChat({ id: chat.id, messages: chat.messages, transport })')
     expect(ui).toContain('window.localStorage.removeItem(SAVED_CHAT_KEY)')
+  })
+})
+
+describe('it says what it is doing while it works (the owner, 3 Dec 2026)', () => {
+  const user = { role: 'user', parts: [{ type: 'text', text: 'found you on Instagram' }] }
+  const bot = (...parts: object[]) => ({ role: 'assistant', parts })
+  it('dots before the first word; nothing once words are arriving; nothing when idle', () => {
+    expect(workingWords('submitted', [user])).toBe('')
+    expect(workingWords('streaming', [user])).toBe('')
+    expect(workingWords('streaming', [user, bot({ type: 'text', text: 'Sure' })])).toBeNull()
+    expect(workingWords('ready', [user, bot({ type: 'text', text: 'Sure' })])).toBeNull()
+  })
+  it('a line for each slow job while it runs', () => {
+    expect(workingWords('streaming', [user, bot({ type: 'step-start' }, { type: 'tool-book_call', state: 'input-available' })])).toBe('Saving your details…')
+    expect(workingWords('streaming', [user, bot({ type: 'tool-find_times', state: 'input-streaming' })])).toBe('Looking up our availability…')
+    expect(workingWords('streaming', [user, bot({ type: 'tool-confirm_time', state: 'input-available' })])).toBe('Booking your call…')
+    expect(workingWords('streaming', [user, bot({ type: 'tool-show_options', state: 'input-available' })])).toBe('')
+  })
+  it('the gap after a job finishes, before the words about it start, still shows the dots', () => {
+    expect(workingWords('streaming', [user, bot({ type: 'tool-book_call', state: 'output-available' }, { type: 'step-start' })])).toBe('')
+    expect(workingWords('streaming', [user, bot({ type: 'tool-book_call', state: 'output-available' }, { type: 'text', text: '' })])).toBe('')
+    expect(workingWords('streaming', [user, bot({ type: 'tool-book_call', state: 'output-available' }, { type: 'text', text: 'When suits' })])).toBeNull()
+  })
+  it('the chat window draws it', () => {
+    const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
+    expect(ui).toContain('const working = workingWords(status, messages as never)')
+    expect(ui).toContain('{working && <em>{working}</em>}')
   })
 })
 

@@ -212,6 +212,28 @@ export function savedChatText(id: string, messages: readonly unknown[], now: num
   return JSON.stringify({ id, at: now, messages: messages.slice(-SITE_AGENT_LIMITS.messages) } satisfies SavedChat)
 }
 
+/**
+ * IT SAYS WHAT IT IS DOING WHILE IT WORKS (the owner, 3 Dec 2026: "when using tools does it have a UI? After filling
+ * out details the time delays a bit when it starts asking when are you free"). Saving a lead takes a few seconds
+ * (the team's email goes out in that step), and for those seconds the chat showed nothing at all: the dots only
+ * covered the moment before the first word. Now, whenever a reply is under way and no words are arriving, the chat
+ * shows the dots, with a line saying what is happening when it is one of the three slow jobs.
+ * Returns null when nothing should show (idle, or words are streaming), '' for dots alone, or the line to show.
+ */
+export function workingWords(status: string, messages: readonly { role?: string; parts?: { type?: string; state?: string; text?: string }[] }[]): string | null {
+  if (status === 'submitted') return ''
+  if (status !== 'streaming') return null
+  const last = messages[messages.length - 1]
+  if (!last || last.role !== 'assistant') return ''
+  const parts = (last.parts ?? []).filter(p => p.type === 'text' ? Boolean(p.text?.trim()) : Boolean(p.type?.startsWith('tool-')))
+  const tail = parts[parts.length - 1]
+  if (!tail) return ''
+  if (tail.type === 'text') return null // words are arriving: they are the sign of life
+  const running = tail.state !== 'output-available' && tail.state !== 'output-error'
+  if (!running) return '' // the job is done, the words about it have not started
+  return ({ 'tool-book_call': 'Saving your details…', 'tool-find_times': 'Looking up our availability…', 'tool-confirm_time': 'Booking your call…' } as Record<string, string>)[tail.type ?? ''] ?? ''
+}
+
 export type AgentLead = {
   first_name: string; last_name: string; email: string; phone: string; business: string
   service: string; need: string; found: string

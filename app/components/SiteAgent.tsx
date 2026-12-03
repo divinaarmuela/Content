@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
-import { SAVED_CHAT_KEY, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, newChatId, raisesSiteAgent, readSavedChat, savedChatText, showsSiteAgent } from '../lib/site-agent-core'
+import { SAVED_CHAT_KEY, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, newChatId, raisesSiteAgent, readSavedChat, savedChatText, showsSiteAgent, workingWords } from '../lib/site-agent-core'
 import './site-agent.css'
 
 /**
@@ -144,6 +144,8 @@ export default function SiteAgent() {
     void sendMessage({ text: t.slice(0, SITE_AGENT_LIMITS.input) })
   }
   const lastId = messages[messages.length - 1]?.id
+  // the dots, and a line when it is saving, checking or booking (site-agent-core `workingWords`)
+  const working = workingWords(status, messages as never)
   const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
@@ -242,7 +244,12 @@ export default function SiteAgent() {
                     {m.id === lastBotId && !busy && <p className="sa-meta">Assistant by MD Media</p>}
                   </div>
                 ))}
-                {status === 'submitted' && <div className="sa-msg sa-bot sa-typing" aria-label="Typing"><span /><span /><span /></div>}
+                {working !== null && (
+                  <div className="sa-msg sa-bot sa-working" role="status" data-working>
+                    <span className="sa-typing" aria-label={working || 'Typing'}><span /><span /><span /></span>
+                    {working && <em>{working}</em>}
+                  </div>
+                )}
                 {error && (
                   <div className="sa-msg sa-bot">
                     <p>Sorry, the chat isn’t working right now. You can still <a href="/book-call">book a call here</a>.</p>
