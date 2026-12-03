@@ -151,8 +151,10 @@ type Reply = { action: string; tone: 'ok' | 'error'; text: string; problems: str
 const EMPTY_LIST: PostActionList = { primary: null, secondary: [], danger: null }
 
 export default function PostWindow({
-  postId: openedId, seed = null, context, onClose, onOpenPost, onEditMedia, onDone, api = postWindowApi,
+  postId: openedId, seed = null, context, onClose, onOpenPost, onEditMedia, onDone, api = postWindowApi, openedRow = null,
 }: {
+  /** the post's row, when the opener has already read it: the first frame is drawn from it, not from an empty post */
+  openedRow?: SocialPost | null
   /** the post to open, or null for a new one made from `seed` */
   postId: string | null
   seed?: PostWindowSeed | null
@@ -177,7 +179,10 @@ export default function PostWindow({
   /* ── the post, live ──────────────────────────────────────────────────── */
 
   const [id, setId] = useState<string | null>(openedId)
-  const { row, loading: rowLoading } = useRow<SocialPost>('social_posts', id)
+  const { row: readRow, loading: rowLoading } = useRow<SocialPost>('social_posts', id)
+  // until this window's own read answers, the row its opener already holds stands in (4 Dec 2026: without it the
+  // first frame took an opened post for a new one, chose the client's first channel, and dropped it a moment later)
+  const row = rowLoading && openedRow && openedRow.id === id ? openedRow : readRow
   const live = useMemo(() => readPostState(row as unknown as Record<string, unknown> | null), [row])
   /** the post as the server last answered a press — drawn at once, until the live row catches up */
   const [answered, setAnswered] = useState<PostState | null>(null)
@@ -2100,15 +2105,79 @@ function accountsFor(ids: readonly string[], accounts: readonly SocialAccount[])
  * it reads the post, its client, the client's channels and people itself, and
  * opens the one PostWindow on them (decision 2).
  */
+/**
+ * THE POST WINDOW, OPENED FROM A POST'S ID (Post approval, the bell, a link).
+ *
+ * IT WAITS FOR ITS ANSWERS BEHIND A SKELETON (the owner, 4 Dec 2026: "opening a post approval card sometimes it
+ * doesn't have a proper skeleton, I can see a glimpse of 'no account connected' error, and it loads everything,
+ * layout shift"). The window used to be drawn the moment the post's client was known, before that client's
+ * channels, contacts and card had been read: for that moment every channel on the post read as "not connected",
+ * the Per channel and Feed preview tabs were missing, and then everything jumped into place. Now the window's own
+ * outline is drawn at once, and the real window replaces it only when the client, its channels, its contacts and
+ * the card have each answered.
+ *
+ * The part that reads them is mounted once the client is known (and again for another client), so each read
+ * starts as "loading" and "not asked yet" can never be taken for "nothing there".
+ */
 export function OpenPostWindow({ postId, onClose, onDone, onEditMedia }: {
   postId: string
   onClose: () => void
   onDone?: (outcome: PostWindowOutcome) => void
   onEditMedia?: (target: ImageEditorTarget) => void
 }) {
-  const { row } = useRow<SocialPost>('social_posts', postId)
-  const clientId = row?.client_id ?? null
-  const { row: client } = useRow<Record<string, unknown> & { id: string }>('clients', clientId)
+  const { row, loading } = useRow<SocialPost>('social_posts', postId)
+  const mine = row && row.id === postId ? row : null
+  const clientId = mine?.client_id ?? null
+  if (!mine || !clientId) return loading || (!!row && !mine) ? <PostWindowSkeleton onClose={onClose} /> : null
+  return <OpenPostWindowFor key={`${postId}:${clientId}`} postId={postId} row={mine} clientId={clientId} onClose={onClose} onDone={onDone} onEditMedia={onEditMedia} />
+}
+
+/** the post window's outline while it is being read: the same card, in the same place, at the same size */
+function PostWindowSkeleton({ onClose }: { onClose: () => void }) {
+  const bar = 'animate-pulse rounded-inner bg-foreground/[0.07]'
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Post" aria-busy="true" data-post-window-loading
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-ink/55 p-3 sm:items-center sm:p-6 lg:p-3">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[760px] flex-col overflow-hidden rounded-card bg-popover text-popover-foreground shadow-xl sm:max-h-[calc(100dvh-3rem)] lg:h-[calc(100dvh-1.5rem)] lg:max-h-none lg:max-w-[1440px]">
+        <div className="flex items-center gap-2.5 border-b border-border p-3.5 lg:px-4 lg:py-2">
+          <span className={cn(bar, 'h-7 w-24 rounded-full')} />
+          <span className={cn(bar, 'h-6 w-56 max-w-[45%]')} />
+          <button type="button" onClick={onClose} aria-label="Close" className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted">
+            <X className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
+          </button>
+        </div>
+        {/* the same rows as the window: where it goes and when, the picture beside the tabs, the buttons */}
+        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2 lg:px-4">
+          <span className={cn(bar, 'h-10 w-36 rounded-full')} /><span className={cn(bar, 'h-10 w-40 rounded-full')} />
+        </div>
+        <div className="grid min-h-[55dvh] flex-1 gap-4 p-3.5 lg:grid-cols-[minmax(0,0.5fr)_minmax(0,1fr)] lg:p-4">
+          <span className={cn(bar, 'aspect-[4/5] w-full lg:max-h-full')} />
+          <div className="flex min-h-[180px] flex-col gap-3">
+            <div className="flex gap-3">
+              {['w-16', 'w-24', 'w-16', 'w-16', 'w-12'].map((w, i) => <span key={i} className={cn(bar, 'h-7', w)} />)}
+            </div>
+            <span className={cn(bar, 'min-h-[140px] w-full flex-1')} />
+          </div>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border p-3.5 lg:px-4 lg:py-2.5">
+          <span className={cn(bar, 'h-11 w-40 rounded-full')} /><span className={cn(bar, 'h-11 w-28 rounded-full')} /><span className={cn(bar, 'h-11 w-20 rounded-full')} />
+        </div>
+        <span className="sr-only" role="status">Opening the post…</span>
+      </div>
+    </div>
+  )
+}
+
+function OpenPostWindowFor({ postId, row, clientId, onClose, onDone, onEditMedia }: {
+  postId: string
+  row: SocialPost
+  clientId: string
+  onClose: () => void
+  onDone?: (outcome: PostWindowOutcome) => void
+  onEditMedia?: (target: ImageEditorTarget) => void
+}) {
+  const { row: client, loading: clientLoading } = useRow<Record<string, unknown> & { id: string }>('clients', clientId)
   const byClient = useMemo(() => ({ client_id: clientId ?? '' }), [clientId])
   const accounts = useTable<SocialAccount>('social_accounts', { by: byClient, enabled: !!clientId })
   const contacts = useTable<ClientContact>('client_contacts', { by: byClient, enabled: !!clientId })
@@ -2126,7 +2195,7 @@ export function OpenPostWindow({ postId, onClose, onDone, onEditMedia }: {
   // piece has no files yet" for a card with three versions — the Schedule page passed the piece in, this window did not)
   const itemId = (row as { source_item_id?: string | null; item_id?: string | null } | null)?.source_item_id
     ?? (row as { item_id?: string | null } | null)?.item_id ?? null
-  const { row: item } = useRow<ContentItem>('content_items', itemId)
+  const { row: item, loading: itemLoading } = useRow<ContentItem>('content_items', itemId)
   const byItem = useMemo(() => ({ item_id: itemId ?? '' }), [itemId])
   const itemVersions = useTable<AssetVersion>('asset_versions', { by: byItem, enabled: !!itemId })
   const seed: PostWindowSeed | null = useMemo(() => {
@@ -2138,8 +2207,11 @@ export function OpenPostWindow({ postId, onClose, onDone, onEditMedia }: {
       pieceVersions: groups, versionNumber: groups[0]?.round ?? null, coverUrl: null, at: null,
     }
   }, [item, itemId, itemVersions.rows])
+  // every answer the first frame is judged on has arrived (see OpenPostWindow)
+  const ready = !clientLoading && !accounts.loading && !contacts.loading && !(itemId && (itemLoading || itemVersions.loading))
   if (!context) return null
-  return <PostWindow postId={postId} seed={seed} context={context} onClose={onClose} onDone={onDone} onEditMedia={onEditMedia} />
+  if (!ready) return <PostWindowSkeleton onClose={onClose} />
+  return <PostWindow postId={postId} openedRow={row} seed={seed} context={context} onClose={onClose} onDone={onDone} onEditMedia={onEditMedia} />
 }
 
 /** a screen wide enough for the three-column window (Tailwind's lg, 1024px) — read after mount, so the server

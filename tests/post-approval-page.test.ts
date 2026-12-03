@@ -66,6 +66,21 @@ describe('one source of truth: the post’s stage', () => {
   })
 })
 
+describe('the page loads only what it draws (the owner, 4 Dec 2026)', () => {
+  const hook = code(read(`${BOARD_DIR}/usePostBoard.ts`))
+  it('it does not take the tables of the other boards: no activity history, versions, shoots or comments', () => {
+    expect(hook).not.toMatch(/useWorkRows|useWorkTables|useLiveWork/)
+    const tables = [...hook.matchAll(/useTable<[^>]+>\('([a-z_]+)'/g)].map(m => m[1])
+    expect(tables).toEqual(['social_posts', 'clients', 'team_users', 'team_user_clients', 'client_contacts', 'content_items'])
+  })
+  it('the posts are asked for first, and nothing waits on the sign-in check to start', () => {
+    expect(hook).not.toMatch(/enabled:/)
+  })
+  it('the first paint waits for the posts and for who may see them, not for the edit cards', () => {
+    expect(hook).toContain('loading: person === null || postsLoading || clientsLoading || teamLoading || assignmentsLoading,')
+  })
+})
+
 describe('buttons come from one list', () => {
   it('the card, the Move menu and a drop all use boardActions for the same post (audit B1)', () => {
     const board = code(read(`${BOARD_DIR}/PostBoard.tsx`))

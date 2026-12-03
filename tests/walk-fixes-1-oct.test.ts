@@ -38,11 +38,20 @@ describe('fixes from the batch walk (1 Oct 2026)', () => {
 })
 
 describe('Post approval’s post window offers the card’s files, every version (1 Oct 2026)', () => {
+  it('the window opens behind a skeleton and is drawn only once its answers are in (the owner, 4 Dec 2026)', () => {
+    const w = readFileSync('app/dashboard/social/schedule/PostWindow.tsx', 'utf8')
+    // no frame in which the channels have not been read yet and so read as "not connected"
+    expect(w).toContain('const ready = !clientLoading && !accounts.loading && !contacts.loading && !(itemId && (itemLoading || itemVersions.loading))')
+    expect(w).toContain('if (!ready) return <PostWindowSkeleton onClose={onClose} />')
+    expect(w).toContain('data-post-window-loading')
+    // and the first real frame is the post itself, not an empty new one
+    expect(w).toContain('const row = rowLoading && openedRow && openedRow.id === id ? openedRow : readRow')
+  })
   it('OpenPostWindow builds the piece from the post’s own card, as the Schedule page does', () => {
     const w = readFileSync('app/dashboard/social/schedule/PostWindow.tsx', 'utf8')
-    expect(w).toContain("const { row: item } = useRow<ContentItem>('content_items', itemId)")
+    expect(w).toContain("const { row: item, loading: itemLoading } = useRow<ContentItem>('content_items', itemId)")
     expect(w).toContain('const groups = cardVersionGroups(item as never')
-    expect(w).toContain('<PostWindow postId={postId} seed={seed} context={context}')
+    expect(w).toContain('<PostWindow postId={postId} openedRow={row} seed={seed} context={context}')
   })
 })
 

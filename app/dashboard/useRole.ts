@@ -83,6 +83,46 @@ function syncTimezone(me: Me): void {
  */
 export type IdentityState = 'loading' | 'ready' | 'none' | 'unreachable'
 
+type Answer = { data: Me | null; state: 'ready' | 'none'; why: string | null }
+
+/**
+ * ONE QUESTION, SHARED (the owner, 4 Dec 2026: "why does this page sometimes take so long to load … remove
+ * unnecessary fetches"). Every `useRole()` on a page used to ask `/api/team/me` for itself, and they did not ask
+ * together: the dashboard frame asked, waited for the answer, and only then drew the page, whose own `useRole()`
+ * asked the same question again from the start. Measured on Post approval that day: the first answer at 1.3 s, the
+ * page's own at 2.6 s, and the board could not be drawn before the second.
+ *
+ * Now everything that asks within a few seconds of each other shares the one request and its answer. It is kept
+ * only briefly, and only when it is a yes: a page opened later still asks afresh, so a changed role or a removed
+ * account is picked up as before. Acting as somebody reloads the whole page (ActAs), which empties this. What a
+ * person may DO is decided by the server on every request; this only spares the screen a repeat question.
+ */
+const SHARED_FOR_MS = 10_000
+let sharedAnswer: { at: number; answer: Promise<Answer> } | null = null
+
+function askWhoIAm(): Promise<Answer> {
+  if (typeof window !== 'undefined' && sharedAnswer && Date.now() - sharedAnswer.at < SHARED_FOR_MS) return sharedAnswer.answer
+  const answer: Promise<Answer> = fetch('/api/team/me')
+    .then(async r => {
+      if (r.ok) return { data: await r.json() as Me, state: 'ready' as const, why: null }
+      // 401/403/404 are answers: this account has no place in the team yet
+      const body = await r.json().catch(() => ({})) as { error?: string }
+      return {
+        data: null,
+        state: 'none' as const,
+        why: typeof body.error === 'string' && body.error.trim() ? body.error : null,
+      }
+    })
+  if (typeof window !== 'undefined') {
+    const mine = { at: Date.now(), answer }
+    sharedAnswer = mine
+    // a refusal or a dropped connection is never kept: the next one to ask, asks the server
+    const forget = () => { if (sharedAnswer === mine) sharedAnswer = null }
+    answer.then(a => { if (a.state !== 'ready') forget() }, forget)
+  }
+  return answer
+}
+
 export function useRole() {
   const [me, setMe] = useState<Me | null>(null)
   const [loading, setLoading] = useState(true)
@@ -92,17 +132,7 @@ export function useRole() {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/team/me')
-      .then(async r => {
-        if (r.ok) return { data: await r.json(), state: 'ready' as const, why: null }
-        // 401/403/404 are answers: this account has no place in the team yet
-        const body = await r.json().catch(() => ({})) as { error?: string }
-        return {
-          data: null,
-          state: 'none' as const,
-          why: typeof body.error === 'string' && body.error.trim() ? body.error : null,
-        }
-      })
+    askWhoIAm()
       .then(({ data, state, why }) => {
         if (cancelled) return
         setMe(data)

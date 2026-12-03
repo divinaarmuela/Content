@@ -4,7 +4,7 @@ import { isAgencyClient, onePortal } from '@/app/lib/one-portal-core'
 import { latestActivity } from '../../../lib/pager-core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTable } from '@/lib/db-client'
-import type { ClientContact, SocialPost } from '@/lib/db-types'
+import type { Client, ClientContact, ContentItem, SocialPost, TeamUser, TeamUserClient } from '@/lib/db-types'
 import { personLabel } from '../../../lib/identity-core'
 import {
   hatsFor, readPostState,
@@ -17,7 +17,6 @@ import {
 import { clientRecipients, type ClientRecipient } from '../../../lib/client-recipients-core'
 import type { ScopeViewer } from '../../../lib/production-access-core'
 import { todayKey } from '../../ui/tone'
-import { useWorkRows, type LiveItem } from '../../useLiveWork'
 import type { Assignee } from './usePostActs'
 
 /** The clock the page reads: once a minute, so "missed" and "since" move while it is open (audit S12). */
@@ -54,14 +53,25 @@ export type BoardPost = {
  * The posts are `social_posts` rows read through `readPostState` — a row the
  * migration has not given a stage yet reads as null and is left off, and the
  * page says how many there are rather than showing them in a made-up place.
- * The edits (for the "ready to become posts" tray), the clients, the team and
- * who looks after whom come from the same live rows every board uses.
+ *
+ * IT READS ONLY ITS OWN SIX TABLES (the owner, 4 Dec 2026: "why does this page sometimes take so long to load …
+ * maybe we can remove unnecessary fetches"). It used to take every table the Shoots and Editor boards read
+ * (`useWorkRows`): measured in the browser that day, 7.4 MB came down the one live connection, one table after
+ * another, and the posts were LAST in the queue, behind the whole activity history (3.7 MB), the file versions and
+ * the shoots' planning canvases, none of which this page draws. The board took 19 to 26 seconds to appear.
+ * Now: the posts are asked for first, then the small tables the cards need, and the edit cards (wanted only for
+ * the "made from" title on a card) come last and are not waited for. Nothing waits on `/api/team/me` to start.
  */
 export function usePostBoard(person: ScopeViewer | null) {
   const clock = useMinuteClock()
-  const live = useWorkRows(person, { schedulerPostFilter: false })
-  const { rows: postRows, loading: postsLoading } = useTable<SocialPost>('social_posts', { enabled: person !== null })
-  const { rows: contacts } = useTable<ClientContact>('client_contacts', { enabled: person !== null })
+  // the order here is the order they arrive in: one connection, one table at a time
+  const { rows: postRows, loading: postsLoading } = useTable<SocialPost>('social_posts')
+  const { rows: clients, loading: clientsLoading } = useTable<Client>('clients')
+  const { rows: team, loading: teamLoading } = useTable<TeamUser>('team_users')
+  const { rows: assignmentRows, loading: assignmentsLoading } = useTable<TeamUserClient>('team_user_clients')
+  const { rows: contacts } = useTable<ClientContact>('client_contacts')
+  /** only for a card's "made from" title: last in the queue, and the board does not wait for it */
+  const { rows: itemRows } = useTable<ContentItem>('content_items')
 
   /** the client's connected channels, for the logos and the send check */
   const [accounts, setAccounts] = useState<(AccountRef & { client_id: string })[] | null>(null)
@@ -79,7 +89,6 @@ export function usePostBoard(person: ScopeViewer | null) {
     return () => { cancelled = true }
   }, [person])
 
-  const team = live.tables.team.rows
   const names = useMemo(() => new Map(team.map(u => [u.id, personLabel(u.name, u.email)])), [team])
   const nameOf = useCallback((id: string | null | undefined) => (id ? names.get(id) ?? null : null), [names])
   const assignees: Assignee[] = useMemo(
@@ -89,13 +98,12 @@ export function usePostBoard(person: ScopeViewer | null) {
       .sort((a, b) => a.name.localeCompare(b.name)),
     [team])
 
-  const clients = live.tables.clients.rows
   const clientById = useMemo(() => new Map(clients.map(c => [c.id, c])), [clients])
   const platformOf = useMemo(() => {
     const m = new Map((accounts ?? []).map(a => [a.id, a.platform]))
     return (id: string) => m.get(id) ?? null
   }, [accounts])
-  const itemTitle = useMemo(() => new Map(live.tables.items.rows.map(i => [i.id, i.title])), [live.tables.items.rows])
+  const itemTitle = useMemo(() => new Map(itemRows.map(i => [i.id, i.title])), [itemRows])
 
   /** the client's own approval setting, for the steps a post starts from */
   const clientOf = useCallback((post: Pick<PostState, 'client_id'>) => {
@@ -127,8 +135,8 @@ export function usePostBoard(person: ScopeViewer | null) {
   })), [postRows])
 
   const visible = useMemo(
-    () => (person ? states.posts.filter(p => postVisibleTo(p, person, live.tables.assignments.rows)) : []),
-    [states.posts, person, live.tables.assignments.rows])
+    () => (person ? states.posts.filter(p => postVisibleTo(p, person, assignmentRows)) : []),
+    [states.posts, person, assignmentRows])
 
   const decorate = useCallback((post: PostState): BoardPost => {
     const client = clientById.get(post.client_id) ?? null
@@ -185,7 +193,8 @@ export function usePostBoard(person: ScopeViewer | null) {
     clock,
     channelsOf,
     zoneOf,
-    loading: live.loading || postsLoading,
+    // who may see a post rests on the team and who looks after whom, so the first paint waits for those too
+    loading: person === null || postsLoading || clientsLoading || teamLoading || assignmentsLoading,
     onLanes,
     onCalendar,
     cancelled,
