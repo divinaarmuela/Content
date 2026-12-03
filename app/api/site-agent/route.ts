@@ -9,6 +9,7 @@ import {
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../../lib/site-agent-core'
 import { slotLabel, slotsFor, windowStart, type Want } from '../../lib/calendly-booking-core'
+import { chatLogId, chatLogRow } from '../../lib/site-chat-log-core'
 import { bookCall, bookingIsOn, openTimes } from '../../lib/calendly-booking'
 
 export const maxDuration = 60
@@ -50,7 +51,7 @@ const leadFields = {
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'The chat is not switched on' }, { status: 503 })
-  const body = await req.json().catch(() => null) as { messages?: UIMessage[]; tracking?: { utm?: Record<string, string | null> | null; first_visit?: unknown; page?: string | null } } | null
+  const body = await req.json().catch(() => null) as { id?: unknown; messages?: UIMessage[]; tracking?: { utm?: Record<string, string | null> | null; first_visit?: unknown; page?: string | null } } | null
   const messages = Array.isArray(body?.messages) ? body!.messages : []
   if (messages.length === 0) return NextResponse.json({ error: 'Nothing to answer' }, { status: 400 })
   const over = overLimit(messages as never)
@@ -121,7 +122,7 @@ export async function POST(req: Request) {
         execute: async ({ kind }) => ({ kind, options: [...SITE_AGENT_CHOICES[kind]] }),
       }),
       book_call: tool({
-        description: 'Save the visitor\'s details as a new lead and check the times they said they are free. Call ONCE, when everything required is collected AND they have told you when suits them.',
+        description: 'Save the visitor\'s details as a new lead. Call ONCE, THE MOMENT the required details are collected, BEFORE asking when they are free: a visitor who leaves at the time question must still be a lead. Pass date and part only if they have already said when suits.',
         inputSchema: z.object({ ...leadFields, ...whenFields }),
         execute: async (input) => {
           const { date, part, ...rest } = input
@@ -143,11 +144,15 @@ export async function POST(req: Request) {
               console.error('site agent lead save failed:', e)
             }
           }
+          // THE LEAD IS SAVED BEFORE THE TIME IS ASKED (the owner, 3 Dec 2026, of a visitor whose details were all
+          // gathered and who then stopped at the time question: "why no new lead"). Only when they have already
+          // said when suits are times offered in the same step.
+          if (!date && (!part || part === 'any')) return { ok: true as const, saved: true as const, mode: 'ask_when' as const, note: 'Their details are saved with the team. Now ask when suits them for the call (a day and roughly what time), then call find_times with their answer.' }
           return offer({ date, part })
         },
       }),
       find_times: tool({
-        description: 'Check what is open for another day or part of the day, after book_call. Use it when none of the offered times suit, or they name a different day ("what about Friday afternoon?").',
+        description: 'Check what is open for the day and part of the day the visitor said suits them. Call it after book_call, with their answer to "when suits you?", and again whenever none of the offered times suit or they name a different day ("what about Friday afternoon?", "anytime").',
         inputSchema: z.object(whenFields),
         execute: async ({ date, part }) => offer({ date, part }),
       }),
@@ -176,5 +181,20 @@ export async function POST(req: Request) {
       }),
     },
   })
-  return result.toUIMessageStreamResponse()
+  // THE CHAT IS KEPT (the owner, 3 Dec 2026: "why don't we save the chat logs"): after every reply the whole
+  // conversation is written to `site_chats`, one row per chat. It is how a missing lead or a wrong answer is looked
+  // into afterwards. `consumeStream` lets the reply finish and be kept even if the visitor closes the tab mid-answer.
+  // Keeping the log must never be the reason a visitor gets no reply, so its failure is only logged.
+  const chatId = chatLogId(body?.id, messages as never)
+  void result.consumeStream()
+  return result.toUIMessageStreamResponse({
+    originalMessages: messages,
+    onFinish: async ({ messages: all }) => {
+      if (dry) return
+      try {
+        const nowIso = new Date().toISOString()
+        await table('site_chats').claim(chatId, cur => chatLogRow(chatId, all as never, nowIso, typeof tracking.page === 'string' ? tracking.page : null, cur as never) as never)
+      } catch (e) { console.error('site agent: chat log failed:', e) }
+    },
+  })
 }

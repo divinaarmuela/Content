@@ -110,6 +110,7 @@ export type TableName =
   | 'schedule_entries'
   | 'schedule_notes'
   | 'shoot_proposals'
+  | 'site_chats'
   | 'social_accounts'
   | 'social_accounts_retired'
   | 'social_posts'
@@ -1868,6 +1869,21 @@ export interface ShootProposal {
   gcal_event_id: string | null
 }
 
+export interface SiteChat {
+  id: string
+  started_at: string
+  page: string | null
+  turns: number
+  outcome: string
+  lead_email: string | null
+  lead_name: string | null
+  lead_business: string | null
+  booked_for: string | null
+  messages: unknown
+  created_at: string
+  updated_at: string
+}
+
 export interface SocialAccount {
   id: string
   client_id: string | null
@@ -2331,6 +2347,7 @@ export const TABLE_COLUMNS = {
   schedule_entries: ['external_match_state', 'id', 'created_at', 'item_id', 'platform', 'scheduled_at', 'scheduler_id', 'tool_url', 'live_url', 'publish_status', 'published_at'],
   schedule_notes: ['id', 'client_id', 'at', 'text', 'created_by', 'created_at', 'updated_at'],
   shoot_proposals: ['batch_id', 'id', 'token', 'client_id', 'title', 'starts_at', 'ends_at', 'location', 'note', 'send_to', 'status', 'created_by', 'responded_at', 'created_at', 'notify_emails', 'gcal_event_id'],
+  site_chats: ['id', 'started_at', 'page', 'turns', 'outcome', 'lead_email', 'lead_name', 'lead_business', 'booked_for', 'messages', 'created_at', 'updated_at'],
   social_accounts: ['id', 'client_id', 'platform', 'provider_account_id', 'name', 'username', 'avatar_url', 'active', 'connected_at', 'last_synced_at', 'health', 'contact_id', 'detached_from'],
   social_accounts_retired: ['id', 'client_id', 'platform', 'provider_account_id', 'username', 'row', 'retired_at'],
   social_posts: ['id', 'client_id', 'item_id', 'version_id', 'version_number', 'slides', 'caption', 'per_channel', 'channels', 'scheduled_for', 'timezone', 'status', 'publish_job_ids', 'created_by', 'created_at', 'updated_at', 'sent_at', 'approved_at', 'approved_by', 'approval_mode', 'note', 'stage', 'rev', 'stage_at', 'draft_version', 'sent_version', 'approval_steps', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'problem', 'cancelled', 'assigned_to', 'source_item_id', 'source_deleted', 'sending', 'automation', 'batch', 'if_no_answer', 'client_review', 'review_asked', 'client_reviews', 'client_review_by', 'split_from'],
@@ -2464,6 +2481,7 @@ export const NULLABLE_COLUMNS = {
   schedule_entries: ['external_match_state', 'scheduled_at', 'scheduler_id', 'tool_url', 'live_url', 'published_at'],
   schedule_notes: ['created_by'],
   shoot_proposals: ['batch_id', 'location', 'note', 'created_by', 'responded_at', 'notify_emails', 'gcal_event_id'],
+  site_chats: ['page', 'lead_email', 'lead_name', 'lead_business', 'booked_for'],
   social_accounts: ['client_id', 'name', 'username', 'avatar_url', 'health', 'contact_id', 'detached_from'],
   social_accounts_retired: ['client_id', 'username'],
   social_posts: ['version_id', 'version_number', 'caption', 'scheduled_for', 'created_by', 'sent_at', 'approved_at', 'approved_by', 'approval_mode', 'note', 'stage', 'rev', 'stage_at', 'draft_version', 'sent_version', 'approval_steps', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'problem', 'cancelled', 'assigned_to', 'source_item_id', 'source_deleted', 'sending', 'automation', 'batch', 'if_no_answer', 'client_review', 'review_asked', 'client_reviews', 'client_review_by', 'split_from'],
@@ -2604,6 +2622,7 @@ export const JSON_COLUMNS = {
   schedule_entries: [],
   schedule_notes: [],
   shoot_proposals: [],
+  site_chats: ['messages'],
   social_accounts: ['health'],
   social_accounts_retired: ['row'],
   social_posts: ['slides', 'per_channel', 'channels', 'publish_job_ids', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'cancelled', 'sending', 'automation', 'batch', 'client_review', 'review_asked', 'client_reviews', 'client_review_by'],
@@ -2743,6 +2762,7 @@ export const JSON_ARRAY_COLUMNS = {
   schedule_entries: [],
   schedule_notes: [],
   shoot_proposals: [],
+  site_chats: [],
   social_accounts: [],
   social_accounts_retired: [],
   social_posts: ['slides', 'channels', 'publish_job_ids', 'client_reviews'],
@@ -2768,7 +2788,7 @@ export const JSON_ARRAY_COLUMNS = {
   workflow_activity: [],
 } as const satisfies Record<TableName, readonly string[]>
 
-export const UPDATED_AT_TABLES: ReadonlySet<TableName> = new Set<TableName>(['agency_credentials', 'audience_snapshots', 'automation_sends', 'batches', 'board_items', 'boards', 'campaign_creators', 'client_agreements', 'client_contacts', 'client_credentials', 'client_notes', 'client_reports', 'comment_automations', 'content_items', 'creator_campaigns', 'creators', 'data_deletion_requests', 'drive_pulls', 'drive_seen', 'drive_sources', 'drive_uploads', 'encode_jobs', 'inbox_touches', 'instagram_videos', 'journal_posts', 'post_comments', 'projects', 'report_settings', 'schedule_notes', 'social_posts', 'team_users', 'todo_comments', 'todo_sections', 'todos', 'upsells', 'video_frames'])
+export const UPDATED_AT_TABLES: ReadonlySet<TableName> = new Set<TableName>(['agency_credentials', 'audience_snapshots', 'automation_sends', 'batches', 'board_items', 'boards', 'campaign_creators', 'client_agreements', 'client_contacts', 'client_credentials', 'client_notes', 'client_reports', 'comment_automations', 'content_items', 'creator_campaigns', 'creators', 'data_deletion_requests', 'drive_pulls', 'drive_seen', 'drive_sources', 'drive_uploads', 'encode_jobs', 'inbox_touches', 'instagram_videos', 'journal_posts', 'post_comments', 'projects', 'report_settings', 'schedule_notes', 'site_chats', 'social_posts', 'team_users', 'todo_comments', 'todo_sections', 'todos', 'upsells', 'video_frames'])
 
 export function encodeKey(s: string): string {
   return s.replace(/[.#$\[\]\/%]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))

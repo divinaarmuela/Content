@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -70,7 +70,12 @@ describe('the navbar\'s pages', () => {
   })
   it('asks when they are free and books in the conversation: no calendar, no form (the owner, 3 Dec 2026)', () => {
     const words = siteAgentInstructions('now')
-    expect(words).toContain('9. when they are free for the call')
+    expect(words).toContain('THE MOMENT you have 1 to 6 and 8, call book_call ONCE with everything, in that same turn, BEFORE asking about times.')
+    expect(words).toContain('when suits them for the call')
+    // the lead is saved before the time is asked (the owner, 3 Dec 2026: "why no new lead")
+    const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
+    expect(route.indexOf("JSON.stringify(submitBodyFor(lead, tracking))")).toBeLessThan(route.indexOf("mode: 'ask_when' as const"))
+    expect(route).toContain("if (!date && (!part || part === 'any')) return { ok: true as const, saved: true as const, mode: 'ask_when' as const")
     expect(words).toContain('There is NO calendar and NO form in this chat.')
     expect(words).toContain('call find_times with the new date and part')
     expect(words).toContain('our team will ring them to lock in a time')
@@ -81,6 +86,32 @@ describe('the navbar\'s pages', () => {
     const words = siteAgentInstructions('now')
     for (const fact of ['market and competitor audit', 'Not logo-only', 'founder-led content', 'release drops or collections', 'scheduled for Instagram and Facebook', 'booked on /events', 'the client owns their website']) expect(words.toLowerCase(), fact).toContain(fact.toLowerCase())
     expect(words).toContain('Never tell a visitor "we don\'t do that" about digital work near what we do')
+  })
+})
+
+describe('the visitor’s chat stays with them from page to page (the owner, 3 Dec 2026)', () => {
+  const NOW = Date.parse('2026-12-03T08:30:00Z')
+  const msgs = [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }, { id: 'm2', role: 'assistant', parts: [{ type: 'text', text: 'Hey!' }] }]
+  it('what is written is read back whole: same id, same messages', () => {
+    const text = savedChatText('c12345678', msgs, NOW)!
+    expect(readSavedChat(text, NOW + 60_000)).toEqual({ id: 'c12345678', at: NOW, messages: msgs })
+  })
+  it('nothing to keep before the first message; nothing read from junk, an empty chat, a bad id or a broken message', () => {
+    expect(savedChatText('c12345678', [], NOW)).toBeNull()
+    for (const raw of [null, '', 'not json', '{}', JSON.stringify({ id: 'c12345678', at: NOW, messages: [] }), JSON.stringify({ id: 'a/b', at: NOW, messages: msgs }), JSON.stringify({ id: 'c12345678', at: NOW, messages: [{ role: 'user' }] })]) expect(readSavedChat(raw, NOW), String(raw)).toBeNull()
+  })
+  it('a chat older than a week starts fresh', () => {
+    const text = savedChatText('c12345678', msgs, NOW)!
+    expect(readSavedChat(text, NOW + SAVED_CHAT_DAYS * 86_400_000 - 1000)).not.toBeNull()
+    expect(readSavedChat(text, NOW + SAVED_CHAT_DAYS * 86_400_000 + 1000)).toBeNull()
+  })
+  it('a new chat gets an id the log can key on, and the visitor can start one', () => {
+    expect(newChatId()).toMatch(/^[A-Za-z0-9_-]{6,64}$/)
+    expect(newChatId(() => 0.1)).not.toBe(newChatId(() => 0.9))
+    const ui = readFileSync('app/components/SiteAgent.tsx', 'utf8')
+    expect(ui).toContain('data-new-chat>New chat</button>')
+    expect(ui).toContain('useChat({ id: chat.id, messages: chat.messages, transport })')
+    expect(ui).toContain('window.localStorage.removeItem(SAVED_CHAT_KEY)')
   })
 })
 

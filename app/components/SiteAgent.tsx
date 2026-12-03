@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessage } from 'ai'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
-import { SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, raisesSiteAgent, showsSiteAgent } from '../lib/site-agent-core'
+import { SAVED_CHAT_KEY, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, newChatId, raisesSiteAgent, readSavedChat, savedChatText, showsSiteAgent } from '../lib/site-agent-core'
 import './site-agent.css'
 
 /**
@@ -26,7 +26,7 @@ const GREETING = 'Hi, I’m the assistant by MD Media. Ask me anything about wha
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 type ToolOut = {
-  ok?: boolean; mode?: 'times' | 'team'
+  ok?: boolean; mode?: 'times' | 'team' | 'ask_when'
   slots?: { start: string; label: string }[]
   booked?: { label: string; timezone?: string; reschedule_url?: string | null }
 }
@@ -64,8 +64,30 @@ export default function SiteAgent() {
     // the ad that brought them and the page they are on ride along, so the lead carries them as a form lead does
     body: () => ({ tracking: { utm: visitUtm(), first_visit: readFirstVisit(), page: window.location.pathname } }),
   }), [])
-  const { messages, sendMessage, status, error } = useChat({ transport })
+  // THE CHAT STAYS WITH THE VISITOR FROM PAGE TO PAGE (site-agent-core `readSavedChat`): read back from their own
+  // browser when a page loads, written after every finished reply, cleared by "New chat".
+  const [chat, setChat] = useState<{ id: string; messages: UIMessage[] }>(() => {
+    try {
+      const saved = typeof window === 'undefined' ? null : readSavedChat(window.localStorage.getItem(SAVED_CHAT_KEY), Date.now())
+      if (saved) return { id: saved.id, messages: saved.messages as UIMessage[] }
+    } catch { /* no storage: a fresh chat */ }
+    return { id: newChatId(), messages: [] }
+  })
+  const { messages, sendMessage, status, error } = useChat({ id: chat.id, messages: chat.messages, transport })
   const busy = status === 'submitted' || status === 'streaming'
+  useEffect(() => {
+    if (busy) return
+    try {
+      const text = savedChatText(chat.id, messages, Date.now())
+      if (text) window.localStorage.setItem(SAVED_CHAT_KEY, text)
+    } catch { /* storage full or switched off: the chat still works, it just is not kept */ }
+  }, [messages, busy, chat.id])
+  const startNewChat = () => {
+    try { window.localStorage.removeItem(SAVED_CHAT_KEY) } catch { /* nothing kept */ }
+    setChat({ id: newChatId(), messages: [] }); setText('')
+  }
+  // a visitor with a chat under way goes straight back into it, not to the home card
+  const hasChat = messages.length > 0
   const full = messages.length >= SITE_AGENT_LIMITS.messages
 
   /**
@@ -142,7 +164,7 @@ export default function SiteAgent() {
               </div>
               <div className="sa-cards">
                 <button type="button" className="sa-row sa-row-main" onClick={() => setView('chat')}>
-                  <span><b>Chat with us</b><small>Our assistant replies straight away</small></span>
+                  <span><b>{hasChat ? 'Continue your chat' : 'Chat with us'}</b><small>{hasChat ? 'Pick up where you left off' : 'Our assistant replies straight away'}</small></span>
                   <span className="sa-row-go">{Icon.go}</span>
                 </button>
                 {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS AND ITS ORDER (the owner, 3 Dec 2026: "look at this navbar"):
@@ -167,6 +189,7 @@ export default function SiteAgent() {
                 <button type="button" className="sa-icon" onClick={() => setView('home')} aria-label="Back">{Icon.back}</button>
                 <span className="sa-avatar" aria-hidden>MD</span>
                 <p className="sa-title">MD Media<small>Assistant by MD Media</small></p>
+                {hasChat && !busy && <button type="button" className="sa-new" onClick={startNewChat} data-new-chat>New chat</button>}
                 <button type="button" className="sa-icon" onClick={() => setOpen(false)} aria-label="Close the chat">{Icon.close}</button>
               </div>
 
@@ -264,14 +287,14 @@ export default function SiteAgent() {
           for anyone who asks for less motion. Pressing them opens the chat, as the button does. */}
       <div className={`sa-launch${open ? ' sa-launch-open' : ''}`}>
         {!open && (
-          <span className="sa-duo" aria-hidden onClick={() => { dismissNudge(); setOpen(true) }}>
+          <span className="sa-duo" aria-hidden onClick={() => { dismissNudge(); setOpen(true); if (hasChat) setView('chat') }}>
             <picture>
               <source media="(prefers-reduced-motion: reduce)" srcSet="/agent/founders-still.png" />
               <img src="/agent/founders.webp" alt="" width={240} height={156} decoding="async" />
             </picture>
           </span>
         )}
-        <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
+        <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); if (!open && hasChat) setView('chat'); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
           {open ? Icon.down : <span className="sa-badge-label">Ask MD Media</span>}
         </button>
       </div>

@@ -17,6 +17,7 @@ import {
 import PageTitle from '../../ui/PageTitle'
 import LeadTimeline from './LeadTimeline'
 import LeadDiscovery from './LeadDiscovery'
+import ChatLogs from '../ChatLogs'
 import Chip from '../../ui/Chip'
 import { LoadFailed } from '../../NotSetUp'
 import { useRole } from '../../useRole'
@@ -127,6 +128,9 @@ export default function LeadPage({ id }: { id: string }) {
       <LeadTimeline id={id} refreshKey={JSON.stringify(lead)} />
 
       <LeadDiscovery id={id} />
+
+      {/* their conversation with the website's assistant, when they had one (the owner, 3 Dec 2026) */}
+      <ChatLogs email={lead.email ?? null} />
 
       <section aria-label="What they wrote" className="rounded-card border border-border bg-card">
         <h2 className={`border-b border-border px-4 py-3 ${H}`}>What they wrote</h2>

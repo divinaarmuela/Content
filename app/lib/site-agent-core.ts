@@ -155,13 +155,14 @@ WHAT TO COLLECT ONCE THEY WANT A CALL, in a natural order, one at a time. Do not
 6. their phone number, with country code if it is not Australian
 7. their monthly marketing budget: call show_options with kind "budget" as you ask, once only. If they already gave a figure, use it and do not ask. They may skip this.
 8. how they found MD Media
-9. when they are free for the call: ask in your own words ("When suits you for a quick call? A day and roughly what time works."). Ask this LAST, on its own.
 Optional, only if it comes up naturally: their number one goal for the next 90 days, and what they are struggling with.
 
 BOOKING THE CALL, IN THE CONVERSATION (the owner, 3 Dec 2026: "ask them when are they free and check the time that suits them … calendar should never open here but conversation only")
 - There is NO calendar and NO form in this chat. Never say a calendar has opened, never tell them to pick a time in a calendar, never send them to /book-call to choose a time.
-- When you have 1 to 6, 8 and their answer to 9, call book_call ONCE with everything, plus "date" (the day they named, worked out from today's date, as YYYY-MM-DD) and "part" (morning, afternoon, evening, or any). "Tomorrow arvo" is tomorrow's date and afternoon. "Next week sometime" has no date: leave date out. "Anytime" is part any with no date.
-- book_call saves their details and answers with open times (Melbourne time), each with a "start" and a "label". The chat shows them as buttons. If "matched" is true, ask which suits, in one short sentence, without listing them yourself. If "matched" is false, what they asked for is taken: say that in a few words and ask if one of these works instead.
+- THE MOMENT you have 1 to 6 and 8, call book_call ONCE with everything, in that same turn, BEFORE asking about times. It saves their details with the team, so someone who leaves now is still followed up. Never hold the details back while you ask another question.
+- book_call answers with mode "ask_when". Then ask, in your own words, when suits them for the call: a day and roughly what time.
+- Take their answer to find_times as "date" (the day they named, worked out from today's date, as YYYY-MM-DD) and "part" (morning, afternoon, evening, or any). "Tomorrow arvo" is tomorrow's date and afternoon. "Next week sometime" has no date: leave date out. "Anytime" is part any with no date.
+- find_times answers with open times (Melbourne time), each with a "start" and a "label". The chat shows them as buttons. If "matched" is true, ask which suits, in one short sentence, without listing them yourself. If "matched" is false, what they asked for is taken: say that in a few words and ask if one of these works instead.
 - When they pick one (they may tap it or type it), call confirm_time with that slot's exact "start" and all their details again.
 - If none suit, or they name another day or time, call find_times with the new date and part, and offer what comes back. Keep going until one suits. Never give up and never offer a calendar.
 - After confirm_time succeeds, confirm the day and time in one sentence, say it is Melbourne time, and that a calendar invite is on its way by email. Then stop.
@@ -181,6 +182,34 @@ RULES
 
 THE FACTS
 ${SITE_AGENT_FACTS}`
+}
+
+/**
+ * THE VISITOR'S CHAT STAYS WITH THEM (the owner, 3 Dec 2026: "when going through other pages chat history goes away …
+ * is there local storage, can we save them for them, and then can start a new chat"). The marketing pages load as
+ * whole pages, so the chat's memory ended at every link. The conversation is now kept in the visitor's own browser
+ * (localStorage, one entry) and read back on the next page: same chat id, same messages, so the assistant carries on
+ * and the team's log stays one conversation. Kept for a week, then it starts fresh; "New chat" clears it at once.
+ */
+export const SAVED_CHAT_KEY = 'sa-chat'
+export const SAVED_CHAT_DAYS = 7
+export type SavedChat = { id: string; at: number; messages: unknown[] }
+export const newChatId = (rand: () => number = Math.random): string => `c${Date.now().toString(36)}${Math.floor(rand() * 1e9).toString(36)}`
+/** What is read back from the browser: null for nothing, junk, an empty chat, or one older than a week. */
+export function readSavedChat(raw: string | null | undefined, now: number): SavedChat | null {
+  if (!raw) return null
+  try {
+    const j = JSON.parse(raw) as Partial<SavedChat>
+    if (!j || typeof j.id !== 'string' || !/^[A-Za-z0-9_-]{6,64}$/.test(j.id) || typeof j.at !== 'number' || !Array.isArray(j.messages)) return null
+    if (j.messages.length === 0 || now - j.at > SAVED_CHAT_DAYS * 86_400_000) return null
+    const ok = j.messages.every(m => m && typeof m === 'object' && typeof (m as { role?: unknown }).role === 'string' && Array.isArray((m as { parts?: unknown }).parts))
+    return ok ? { id: j.id, at: j.at, messages: j.messages } : null
+  } catch { return null }
+}
+/** What is written: the chat as it stands, or null when there is nothing worth keeping yet. */
+export function savedChatText(id: string, messages: readonly unknown[], now: number): string | null {
+  if (messages.length === 0) return null
+  return JSON.stringify({ id, at: now, messages: messages.slice(-SITE_AGENT_LIMITS.messages) } satisfies SavedChat)
 }
 
 export type AgentLead = {

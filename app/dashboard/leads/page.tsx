@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import Chip, { type ChipTone } from '../ui/Chip'
 import Bookings from './Bookings'
+import ChatLogs from './ChatLogs'
 import { useRole } from '../useRole'
 import { LoadFailed } from '../NotSetUp'
 import PageTitle from '../ui/PageTitle'
@@ -89,7 +90,7 @@ export default function LeadsPage() {
   const [deleting, setDeleting] = useState<Lead | null>(null)
   const [busy, setBusy] = useState(false)
   // 11 Nov 2026: the enquiries list, or the all-time Calendly bookings count (managers only — it reads Calendly)
-  const [tab, setTab] = useState<'enquiries' | 'bookings'>('enquiries')
+  const [tab, setTab] = useState<'enquiries' | 'bookings' | 'chats'>('enquiries')
 
   const copyEmail = (l: Lead) => {
     void copyText(Promise.resolve(l.email ?? '')).then(ok => { if (ok) toast.success(`${l.email} copied`) })
@@ -314,7 +315,7 @@ export default function LeadsPage() {
 
       {manager && (
         <div role="tablist" aria-label="Leads views" className="flex w-fit gap-1 rounded-lg bg-foreground/[0.05] p-1">
-          {([['enquiries', 'Enquiries'], ['bookings', 'Bookings']] as const).map(([key, label]) => (
+          {([['enquiries', 'Enquiries'], ['bookings', 'Bookings'], ['chats', 'Chat logs']] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -329,7 +330,7 @@ export default function LeadsPage() {
         </div>
       )}
 
-      {tab === 'bookings' && manager ? <Bookings /> : <>
+      {tab === 'chats' && manager ? <ChatLogs /> : tab === 'bookings' && manager ? <Bookings /> : <>
 
       <div className="flex items-center gap-3">
         <Input
