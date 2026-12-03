@@ -117,3 +117,21 @@ describe('team boards (21 Sep 2026)', () => {
     expect(shell).toContain("{ href: '/dashboard/team-boards',   label: 'Boards',        icon: StickyNote },")
   })
 })
+
+describe('the list of boards does not carry the canvases (the owner, 4 Dec 2026)', () => {
+  it('a board for the list keeps everything but its cards, and says how many there are', async () => {
+    const { boardForList, cardCount } = await import('../app/lib/team-board-core')
+    const row = { id: 'b1', name: 'Inspo', client_id: null, canvas_cards: [{ kind: 'note' }, { kind: 'arrow' }, { kind: 'image' }] }
+    expect(boardForList(row)).toEqual({ id: 'b1', name: 'Inspo', client_id: null, card_count: 2 })
+    expect(cardCount(undefined)).toBe(0)
+    expect(cardCountWords(2)).toBe('2 cards')
+    expect(cardCountWords(0)).toBe('Empty')
+  })
+  it('the route sends the list that way, and the page asks the route instead of listening to the whole table', async () => {
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync('app/api/production/team-boards/route.ts', 'utf8')).toContain('sortTeamBoards(rows).map(boardForList)')
+    const page = readFileSync('app/dashboard/team-boards/page.tsx', 'utf8')
+    expect(page).not.toContain("useTable<Row>('team_boards')")
+    expect(page).toContain("fetch('/api/production/team-boards', { cache: 'no-store' })")
+  })
+})

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import type { Client, TeamBoard } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../lib/authz'
-import { cleanBoardName, cleanClientId, mayManageTeamBoards, sortTeamBoards } from '../../../lib/team-board-core'
+import { boardForList, cleanBoardName, cleanClientId, mayManageTeamBoards, sortTeamBoards } from '../../../lib/team-board-core'
 
 /**
  * TEAM BOARDS (the owner, 21 Sep 2026): the shoot brief's canvas, for the
@@ -20,7 +20,8 @@ export async function GET() {
     try {
       await requireRole('scheduler') // any team role; excludes `client`
       const rows = await table<TeamBoard>('team_boards').list()
-      return NextResponse.json({ boards: sortTeamBoards(rows) })
+      // the list's tiles: no canvases (team-board-core `boardForList`)
+      return NextResponse.json({ boards: sortTeamBoards(rows).map(boardForList) })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

@@ -72,10 +72,26 @@ export const INTERNAL_BOARD_WORD = 'Internal'
  * are, unread — nothing is deleted. */
 
 /** "12 cards" / "1 card" / "Empty" — the line under a board's name on the list */
-export function cardCountWords(cards: unknown): string {
+export function cardCount(cards: unknown): number {
   // arrows join cards; they are not something a person put on the board to read
-  const n = Array.isArray(cards) ? cards.filter(c => c && typeof c === 'object' && (c as { kind?: unknown }).kind !== 'arrow').length : 0
+  return Array.isArray(cards) ? cards.filter(c => c && typeof c === 'object' && (c as { kind?: unknown }).kind !== 'arrow').length : 0
+}
+
+/** "Empty", "1 card", "12 cards": from the cards themselves, or from a count already taken (the list) */
+export function cardCountWords(cards: unknown): string {
+  const n = typeof cards === 'number' ? cards : cardCount(cards)
   return n === 0 ? 'Empty' : n === 1 ? '1 card' : `${n} cards`
+}
+
+/**
+ * A BOARD AS THE LIST SHOWS IT: everything but what is on it (the owner, 4 Dec 2026: "boards take a while to load
+ * too"). The list page used to read the whole `team_boards` table to draw 81 tiles: 6.2 MB, of which 6.19 MB was
+ * every board's canvas, wanted only for the words "12 cards". The list now carries the count and leaves the canvas
+ * to the board's own page.
+ */
+export function boardForList<T extends { canvas_cards?: unknown }>(row: T): Omit<T, 'canvas_cards'> & { card_count: number } {
+  const { canvas_cards, ...rest } = row
+  return { ...rest, card_count: cardCount(canvas_cards) }
 }
 
 /** newest work first: the board somebody touched last leads the list */

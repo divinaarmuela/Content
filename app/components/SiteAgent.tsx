@@ -22,7 +22,7 @@ import './site-agent.css'
  */
 // no pitch in the hello (the owner, 3 Dec 2026): it asks about them; the call comes up when they are interested
 // …and no question either (the owner, 3 Dec 2026: "remove this from the first message"): the visitor speaks first
-const GREETING = 'Hi, I’m the assistant by MD Media. Ask me anything about what we do.'
+const GREETING = 'Hi, I’m the assistant by MD Media. Ask us anything about what we do.'
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 type ToolOut = {
@@ -283,7 +283,7 @@ export default function SiteAgent() {
       {nudge && !open && (
         <div className="sa-nudge" role="status">
           <button type="button" className="sa-nudge-text" onClick={() => { dismissNudge(); setOpen(true); setView('chat') }}>
-            Got a question? <b>Ask me anything</b> about what we do.
+            Got a question? <b>Ask us anything</b> about what we do.
           </button>
           <button type="button" className="sa-nudge-x" onClick={dismissNudge} aria-label="Dismiss">{Icon.close}</button>
         </div>

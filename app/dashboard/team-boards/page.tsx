@@ -4,7 +4,7 @@ import { isGlyphIcon } from '@/app/lib/board-icons-core'
 import { ALL_CLIENTS, NO_CLIENT_FILTER, boardForClient, clientsWithBoards } from '../../lib/milanote-briefs-core'
 import { ArchivedList, ArchivedToggle, setArchived } from '../ui/Archived'
 import { byArchive } from '../../lib/archive-core'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Link2, Pencil, Plus, Trash2, Archive } from 'lucide-react'
@@ -47,7 +47,40 @@ import {
  * on the team opens one, works on it, and copies its link.
  */
 
-type Row = TeamBoard & { canvas_cards?: unknown }
+type Row = Omit<TeamBoard, 'canvas_cards'> & { card_count?: number }
+
+/**
+ * THE LIST OF BOARDS, WITHOUT WHAT IS ON THEM (the owner, 4 Dec 2026: "boards take a while to load too").
+ * This page used to listen to the whole `team_boards` table: 6.2 MB on every open, nearly all of it the canvases
+ * of boards nobody had opened. It now asks the server for the tiles only (name, client, who, when, how many cards).
+ * Not a live listener any more, so it reads again after anything done here, when the tab is looked at again, and
+ * every 30 seconds while it is in view: somebody else's new board shows up within that.
+ */
+function useBoardList() {
+  const [rows, setRows] = useState<Row[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const reload = useCallback(async () => {
+    try {
+      const res = await fetch('/api/production/team-boards', { cache: 'no-store' })
+      const json = await res.json().catch(() => ({})) as { boards?: Row[]; error?: string }
+      if (!res.ok) throw new Error(json.error ?? 'The boards could not be read')
+      setRows(json.boards ?? []); setError(null)
+    } catch (e) {
+      // a failed re-read keeps what is on screen; only a first read that fails is shown as a failure
+      setError(prev => prev ?? (e instanceof Error ? e.message : 'The boards could not be read'))
+    } finally { setLoading(false) }
+  }, [])
+  useEffect(() => {
+    void reload()
+    const seen = () => { if (document.visibilityState === 'visible') void reload() }
+    const every = setInterval(seen, 30_000)
+    document.addEventListener('visibilitychange', seen)
+    window.addEventListener('focus', seen)
+    return () => { clearInterval(every); document.removeEventListener('visibilitychange', seen); window.removeEventListener('focus', seen) }
+  }, [reload])
+  return { rows, loading, error: rows.length ? null : error, reload }
+}
 const CLIENTS_BY_NAME: ['name', 'asc'][] = [['name', 'asc']]
 /** the Select cannot carry an empty value: the team's own board is "none" */
 const NO_CLIENT = 'none'
@@ -62,7 +95,7 @@ export default function TeamBoardsPage() {
   const router = useRouter()
   const { me } = useRole()
   const manager = mayManageTeamBoards(me)
-  const { rows, loading, error } = useTable<Row>('team_boards')
+  const { rows, loading, error, reload } = useBoardList()
   const { rows: team } = useTable<TeamUser>('team_users')
   const { rows: clients } = useTable<Client>('clients', { orderBy: CLIENTS_BY_NAME })
   const nameOf = (uid: string | null | undefined) => { const u = team.find(t => t.id === uid); return u ? personLabel(u.name, u.email) : null }
@@ -130,6 +163,7 @@ export default function TeamBoardsPage() {
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error ?? 'Could not save it')
       toast.success('Board saved')
       setEditing(null)
+      void reload()
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save it') } finally { setBusy(false) }
   }
 
@@ -141,6 +175,7 @@ export default function TeamBoardsPage() {
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error ?? 'Could not delete it')
       toast.success(`“${deleting.name}” deleted`)
       setDeleting(null)
+      void reload()
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not delete it') } finally { setBusy(false) }
   }
 
@@ -175,7 +210,7 @@ export default function TeamBoardsPage() {
             {/* the client's name leads the tile — the board is theirs (22 Sep 2026) */}
             <span className={`font-mono text-[10.5px] uppercase tracking-wider ${client ? 'text-accent-blue-deep' : 'text-muted-foreground'}`}>{client ?? INTERNAL_BOARD_WORD}</span>
             <span className="text-[16px] font-semibold leading-snug">{b.name}</span>
-            <span className="text-[13px] text-muted-foreground">{cardCountWords(b.canvas_cards)}{b.milanote_id ? ' · from Milanote' : ''}</span>
+            <span className="text-[13px] text-muted-foreground">{cardCountWords(b.card_count ?? 0)}{b.milanote_id ? ' · from Milanote' : ''}</span>
           </span>
         </Link>
         <p className="text-[12px] text-muted-foreground">
@@ -194,7 +229,7 @@ export default function TeamBoardsPage() {
               <Button variant="ghost" size="icon" className="ml-auto h-11 w-11 rounded-full text-muted-foreground" aria-label={`Edit ${b.name}`}
                 onClick={() => { setEditing(b); setEditName(b.name); setEditClient(b.client_id ?? NO_CLIENT) }}><Pencil className="h-4 w-4" aria-hidden /></Button>
               <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full text-muted-foreground" aria-label={`Archive ${b.name}`} title="Archive — off this page and the client's portal"
-                onClick={() => { void setArchived('board', b.id, true) }}><Archive className="h-4 w-4" aria-hidden /></Button>
+                onClick={() => { void setArchived('board', b.id, true).then(ok => { if (ok) void reload() }) }}><Archive className="h-4 w-4" aria-hidden /></Button>
               <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full text-muted-foreground hover:text-accent-red-deep" aria-label={`Delete ${b.name}`}
                 onClick={() => setDeleting(b)}><Trash2 className="h-4 w-4" aria-hidden /></Button>
             </>
@@ -237,7 +272,7 @@ export default function TeamBoardsPage() {
       {error ? (
         <LoadFailed what="the boards" detail={error} onRetry={() => window.location.reload()} />
       ) : showArchived && !loading ? (
-        <ArchivedList kind="board" rows={archivedBoards}
+        <ArchivedList kind="board" rows={archivedBoards} onChanged={() => void reload()}
           empty="Nothing archived. A board you archive waits here, off this page and the client's portal, until you bring it back." />
       ) : loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 w-full rounded-card" />)}</div>
@@ -288,7 +323,7 @@ export default function TeamBoardsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this board?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{deleting?.name}” and everything on it ({cardCountWords(deleting?.canvas_cards).toLowerCase()}) goes for everyone. It cannot be undone, and its link stops working.
+              “{deleting?.name}” and everything on it ({cardCountWords(deleting?.card_count ?? 0).toLowerCase()}) goes for everyone. It cannot be undone, and its link stops working.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

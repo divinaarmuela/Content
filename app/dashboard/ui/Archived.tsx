@@ -43,11 +43,13 @@ export function ArchivedToggle({ count, open, onToggle }: { count: number; open:
 export type ArchivedRow = { id: string; title: string; client?: string | null; archived_at?: string | null; note?: string | null }
 
 /** what was put away, newest first, each with Bring back */
-export function ArchivedList({ kind, rows, mayRestore = () => true, empty }: {
+export function ArchivedList({ kind, rows, mayRestore = () => true, empty, onChanged }: {
   kind: ArchiveKind
   rows: ArchivedRow[]
   mayRestore?: (row: ArchivedRow) => boolean
   empty: string
+  /** for a page whose list is not live (Boards): told when something was brought back, so it reads again */
+  onChanged?: () => void
 }) {
   const [busy, setBusy] = useState<string | null>(null)
   const sorted = [...rows].sort((a, b) => String(b.archived_at ?? '').localeCompare(String(a.archived_at ?? '')))
@@ -69,7 +71,7 @@ export function ArchivedList({ kind, rows, mayRestore = () => true, empty }: {
           {mayRestore(r) && (
             <Button variant="outline" disabled={busy === r.id}
               className="h-11 rounded-full border-border bg-surface px-4 text-[14px] font-semibold"
-              onClick={async () => { setBusy(r.id); await setArchived(kind, r.id, false); setBusy(null) }}>
+              onClick={async () => { setBusy(r.id); const ok = await setArchived(kind, r.id, false); setBusy(null); if (ok) onChanged?.() }}>
               <ArchiveRestore className="h-4 w-4" aria-hidden /> {archiveWords(kind, true).button}
             </Button>
           )}
