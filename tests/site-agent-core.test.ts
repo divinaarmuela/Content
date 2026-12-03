@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, linkParts, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -21,6 +21,22 @@ describe('where the badge shows', () => {
   })
   it('never on the dashboard, a portal, a form, sign-in, or /book-call itself', () => {
     for (const p of ['/dashboard', '/dashboard/leads', '/portal/abc/home', '/client', '/book-call', '/book/x', '/intake/abc', '/connect/abc', '/sign-in', '/shoot-plan/abc', '/servicesx', null, undefined]) expect(showsSiteAgent(p as never), String(p)).toBe(false)
+  })
+})
+
+describe('the navbar\'s pages', () => {
+  it('the home card lists the navbar\'s own links, in its words', () => {
+    const nav = readFileSync('app/components/SiteNav.tsx', 'utf8')
+    for (const l of SITE_AGENT_LINKS.filter(x => !x.href.startsWith('/book-call'))) expect(nav).toContain(`<Link href="${l.href}">${l.label}</Link>`)
+    expect(nav).toContain('Book a strategy call')
+    expect(SITE_AGENT_LINKS.at(-1)).toEqual({ label: 'Book a strategy call', href: '/book-call?cta=chat' })
+  })
+  it('a page the agent names becomes a link; anything else stays words', () => {
+    expect(linkParts('Have a look at /work and /services/hospitality.')).toEqual([
+      { text: 'Have a look at ' }, { text: '/work', href: '/work' }, { text: ' and ' }, { text: '/services/hospitality', href: '/services/hospitality' }, { text: '.' },
+    ])
+    expect(linkParts('See /dashboard or https://evil.example/work')).toEqual([{ text: 'See /dashboard or https://evil.example' }, { text: '/work', href: '/work' }])
+    expect(linkParts('no pages here')).toEqual([{ text: 'no pages here' }])
   })
 })
 

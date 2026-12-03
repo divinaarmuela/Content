@@ -15,11 +15,16 @@
 
 /* the launcher: one round button */
 .sa .sa-badge { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%;
-  background: var(--sa-ink); color: #FFFFFF; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); transition: transform 0.15s ease; }
+  /* BLUE, WITH A LIGHT RING (the owner, 3 Dec 2026: "badge almost not viewable because it's black"): the site is dark
+     in places and light in others, and the site's blue shows on both */
+  background: var(--sa-blue); color: #FFFFFF; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(255, 255, 255, 0.9); transition: transform 0.15s ease; }
 .sa .sa-badge:hover { transform: scale(1.05); }
 
 .sa .sa-panel { display: flex; flex-direction: column; padding: 0; margin: 0; width: 400px; max-width: calc(100vw - 24px); height: min(660px, calc(100vh - 116px));
-  background: var(--sa-bg); border-radius: 24px; overflow: hidden; box-shadow: 0 16px 56px rgba(0, 0, 0, 0.26), 0 0 0 1px rgba(0, 0, 0, 0.05); }
+  background: var(--sa-bg); border-radius: 24px; overflow: hidden; box-shadow: 0 16px 56px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.1); }
+/* the home card's top is dark, so the panel behind its rounded corners is dark too — a light panel showed as a pale
+   sliver at each top corner (the owner's screenshot, 3 Dec 2026: "weird rounded white glimpse top there") */
+.sa .sa-panel:has(.sa-home) { background: #111111; }
 .sa.sa-wide .sa-panel { width: 440px; height: min(780px, calc(100vh - 116px)); }
 
 .sa .sa-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; color: var(--sa-soft); flex-shrink: 0; }
@@ -28,13 +33,12 @@
 .sa .sa-icon-light:hover { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
 
 /* HOME: a dark top with the greeting, then plain white rows that overlap it */
-.sa .sa-home { display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
+.sa .sa-home { display: flex; flex-direction: column; height: 100%; overflow-y: auto; background: linear-gradient(180deg, #111111 0, #111111 140px, var(--sa-bg) 140px); }
 .sa .sa-hero { padding: 22px 24px 76px; background: linear-gradient(180deg, #111111 0%, #232323 100%); color: #FFFFFF; }
 .sa .sa-hero-top { display: flex; align-items: center; justify-content: space-between; }
-.sa .sa-mark { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.sa .sa-mark i { font-style: normal; color: var(--sa-blue); }
+.sa .sa-logo { display: block; height: 22px; width: auto; }
 .sa .sa-hello { margin-top: 56px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
-.sa .sa-cards { display: flex; flex-direction: column; gap: 12px; margin-top: -48px; padding: 0 16px 20px; }
+.sa .sa-cards { display: flex; flex-direction: column; gap: 12px; flex: 1; margin-top: -48px; padding: 0 16px 20px; background: linear-gradient(180deg, transparent 0, transparent 48px, var(--sa-bg) 48px); }
 .sa .sa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 14px 18px;
   background: #FFFFFF; font-size: 15px; font-weight: 500; text-align: left; color: var(--sa-ink); }
 .sa .sa-row:hover { background: #FAFAF8; }

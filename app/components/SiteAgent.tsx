@@ -6,7 +6,7 @@ import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
 import CallEmbed from '../book-call/CallEmbed'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
-import { SITE_AGENT_LIMITS, showsSiteAgent } from '../lib/site-agent-core'
+import { SITE_AGENT_LIMITS, SITE_AGENT_LINKS, linkParts, showsSiteAgent } from '../lib/site-agent-core'
 import type { CallAnswers } from '../lib/book-call-core'
 import './site-agent.css'
 
@@ -22,7 +22,8 @@ import './site-agent.css'
  * Nothing shouts. Its own stylesheet, every rule under `.sa`, because globals.css styles the site by bare element.
  */
 // no pitch in the hello (the owner, 3 Dec 2026): it asks about them; the call comes up when they are interested
-const GREETING = 'Hi, I’m MD Media’s AI assistant. Ask me anything about what we do. What’s your business, and what are you working on at the moment?'
+// …and no question either (the owner, 3 Dec 2026: "remove this from the first message"): the visitor speaks first
+const GREETING = 'Hi, I’m MD Media’s AI assistant. Ask me anything about what we do.'
 
 type Part = { type: string; text?: string; state?: string; toolCallId?: string; output?: unknown }
 
@@ -86,7 +87,9 @@ export default function SiteAgent() {
             <div className="sa-home">
               <div className="sa-hero">
                 <div className="sa-hero-top">
-                  <span className="sa-mark">MD<i>/</i>MEDIA</span>
+                  {/* the site's own logo, as the navbar draws it — never redrawn, never recoloured */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/MDLogo-trim.png" alt="MD Media Marketing" className="sa-logo" />
                   <button type="button" className="sa-icon sa-icon-light" onClick={() => setOpen(false)} aria-label="Close">{Icon.close}</button>
                 </div>
                 <p className="sa-hello">Hi there.<br />How can we help?</p>
@@ -96,10 +99,11 @@ export default function SiteAgent() {
                   <span><b>Chat with us</b><small>Our AI assistant replies straight away</small></span>
                   <span className="sa-row-go">{Icon.go}</span>
                 </button>
+                {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS (the owner, 3 Dec 2026: "look at our navbar"): SITE_AGENT_LINKS */}
                 <div className="sa-list">
-                  <a className="sa-row" href="/services"><span>What we do</span><span className="sa-row-go">{Icon.go}</span></a>
-                  <a className="sa-row" href="/work"><span>See our work</span><span className="sa-row-go">{Icon.go}</span></a>
-                  <a className="sa-row" href="/book-call"><span>Book a call</span><span className="sa-row-go">{Icon.go}</span></a>
+                  {SITE_AGENT_LINKS.map(l => (
+                    <a key={l.href} className="sa-row" href={l.href}><span>{l.label}</span><span className="sa-row-go">{Icon.go}</span></a>
+                  ))}
                 </div>
               </div>
             </div>
@@ -118,7 +122,12 @@ export default function SiteAgent() {
                   <div key={m.id} className="sa-turn">
                     {(m.parts as Part[]).map((p, i) => {
                       if (p.type === 'text' && p.text?.trim()) {
-                        return <div key={i} className={`sa-msg ${m.role === 'user' ? 'sa-me' : 'sa-bot'}`}><p>{p.text}</p></div>
+                        // a page the agent names ("/work") is a link the visitor can press
+                        return (
+                          <div key={i} className={`sa-msg ${m.role === 'user' ? 'sa-me' : 'sa-bot'}`}>
+                            <p>{m.role === 'user' ? p.text : linkParts(p.text).map((x, k) => (x.href ? <a key={k} href={x.href}>{x.text}</a> : x.text))}</p>
+                          </div>
+                        )
                       }
                       // the tappable answers — only under the newest message, and only until one is tapped
                       if (p.type === 'tool-show_options' && p.state === 'output-available' && m.id === lastId && !busy) {

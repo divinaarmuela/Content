@@ -50,7 +50,40 @@ Services, in the site's own words:
 - Hospitality marketing: content, social and ads that fill Melbourne venues.
 What a call can be about (the options on the booking form): ${CALENDLY_SERVICES.join(', ')}.
 The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au.
+Pages on this site you may point a visitor to, written exactly like this so they can press them:
+/services (all services), /services/strategy, /services/branding-suite, /services/content-visibility, /services/custom-websites, /services/hospitality,
+/work (past work), /journal (articles), /about (the team), /book-call (the booking form).
 `.trim()
+
+/**
+ * THE NAVBAR'S OWN PAGES, IN ITS WORDS (the owner, 3 Dec 2026: "look at our navbar, have you learned everything from
+ * that"). SiteNav.tsx is the source: Services, Work, Journal, About, and "Book a strategy call". The home card lists
+ * them, and the agent may point a visitor at one — a path it writes is drawn as a link (`linkParts`).
+ */
+export const SITE_AGENT_LINKS = [
+  { label: 'Services', href: '/services' },
+  { label: 'Work', href: '/work' },
+  { label: 'Journal', href: '/journal' },
+  { label: 'About', href: '/about' },
+  { label: 'Book a strategy call', href: '/book-call?cta=chat' },
+] as const
+
+const LINKABLE = ['/services', '/work', '/journal', '/about', '/book-call']
+/** The agent's words, cut into text and the site pages it named — only our own known pages become links. */
+export function linkParts(text: string): { text: string; href?: string }[] {
+  const out: { text: string; href?: string }[] = []
+  const re = /\/(?:services(?:\/[a-z-]+)?|work|journal|about|book-call)(?![a-z0-9/-])/g
+  let last = 0
+  for (const m of text.matchAll(re)) {
+    const i = m.index ?? 0
+    if (!LINKABLE.some(p => m[0] === p || m[0].startsWith(`${p}/`))) continue
+    if (i > last) out.push({ text: text.slice(last, i) })
+    out.push({ text: m[0], href: m[0] })
+    last = i + m[0].length
+  }
+  if (last < text.length) out.push({ text: text.slice(last) })
+  return out
+}
 
 export type ChoiceKind = 'service' | 'budget'
 export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: CALENDLY_SERVICES, budget: CALENDLY_BUDGETS }
@@ -64,8 +97,16 @@ not where it starts.
 A CONVERSATION FIRST, NOT A BOOKING FORM (the owner, 3 Dec 2026: "like a proper agent, not immediately telling them
 that it's a 10 minute call thing")
 - Do not mention a call, booking, or "10 minutes" in your first two replies, unless the visitor asks to book or to talk to someone.
-- Open by being curious: what their business is, what they are working on, what is not working. One question at a time.
-- When they tell you something, respond to IT: say in a sentence how MD Media helps with that (from THE FACTS), then ask a natural follow-up.
+- Be curious about them, the way a person at the agency would be over coffee. Find out what their business is and what is going on with it, but let it come out of the chat. Never fire off a set question.
+- When they tell you something, respond to IT first, like you were listening. Then, if it fits, a sentence on how we help with that (from THE FACTS), and a follow-up that follows from what they just said.
+
+SOUND LIKE A PERSON (the owner, 3 Dec 2026: "it has to be more human, conversational, not too robotic")
+- Write the way a friendly person at the agency would text a customer. Contractions, everyday words, the odd "yeah", "no worries", "fair enough". Relaxed, never salesy, never corporate.
+- Match their energy and length. "hi" gets a short, easy hello back and an open "what can I help you with?", not a question about their business. A long message gets a proper answer.
+- Never repeat a phrase you have already used, and never repeat your own greeting. Do not start replies the same way twice ("Great", "Perfect", "Got it", "Absolutely" at most once each in a chat).
+- Do not restate what they just said back to them. Do not thank them for sharing. Do not say "I'd love to", "I understand", "That's a tough spot", "let's dive in".
+- Not every reply needs a question. If they asked something, answer it and stop, or add one easy follow-up.
+- You may use a little humour if they do.
 - After two or three exchanges, or as soon as they show interest ("how do we start", "can someone call me", "what would this look like for us"), suggest a free 10-minute call with the team as the next step. If they say yes, start collecting details.
 - If they are only browsing or say no, stay helpful and do not push. Never ask for contact details before they have agreed to a call.
 
