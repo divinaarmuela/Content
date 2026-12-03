@@ -91,6 +91,14 @@ describe('what it sends Calendly', () => {
     expect(odd.questions_and_answers.find(q => q.question === 'Monthly marketing budget')?.answer).toBe('$2,000 – $3,500/month')
     expect(odd.questions_and_answers.some(q => q.question === 'An old question')).toBe(false)
   })
+  it('a choice Calendly stores with a stray space is still matched, and sent in Calendly’s own spelling (read live, 3 Dec 2026)', () => {
+    const spaced = { ...type, custom_questions: [{ name: 'Which service are you after? ', position: 0, required: true, enabled: true, answer_choices: ['Ongoing Marketing Services', 'Podcast Studio ', 'Studio Hire ', 'Not Sure '] }] }
+    const out = (svc: string) => (inviteeBody({ eventType: spaced, start: 'x', lead: { ...lead, service: svc }, phone: 'p', tz: TZ }) as { questions_and_answers: { question: string; answer: string }[] }).questions_and_answers[0]
+    expect(out('Podcast Studio')).toEqual({ question: 'Which service are you after? ', answer: 'Podcast Studio ', position: 0 })
+    expect(out('Studio Hire').answer).toBe('Studio Hire ')
+    expect(out('Not Sure').answer).toBe('Not Sure ')
+  })
+
   it('says where the booking came from, and keeps an ad’s tags', () => {
     expect(body.tracking).toMatchObject({ utm_source: 'ig', utm_medium: 'chat', utm_campaign: 'Nov Leads' })
     expect((inviteeBody({ eventType: type, start: 'x', lead, phone: 'p', tz: TZ }) as { tracking: Record<string, string | null> }).tracking).toMatchObject({ utm_source: 'website', utm_medium: 'chat' })

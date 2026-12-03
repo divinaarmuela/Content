@@ -89,7 +89,9 @@ export function inviteeBody(input: {
     let answer = ours[i] ?? ''
     const choices = (q.answer_choices ?? []).filter(Boolean)
     if (choices.length > 0 && answer && !choices.includes(answer)) {
-      const loose = choices.find(c => c.toLowerCase() === answer.toLowerCase())
+      // Calendly keeps a choice exactly as it was typed, stray spaces and all (read live, 3 Dec 2026: "Podcast Studio ",
+      // "Studio Hire ", "Not Sure "), so ours is matched ignoring case and outer spaces, and THEIR spelling is what is sent
+      const loose = choices.find(c => c.trim().toLowerCase() === answer.trim().toLowerCase())
       answer = loose ?? ''
     }
     if (!answer && q.required) answer = choices.length > 0 ? choices[choices.length - 1] : 'Not provided'
