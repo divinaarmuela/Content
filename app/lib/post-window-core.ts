@@ -337,7 +337,7 @@ const PROMPT: Partial<Record<PostAction, { prompt: string; go: string; stay?: st
   cancel: { prompt: 'Cancel the WHOLE post? It will not go out at all. To stop editing instead, just close this window — your changes are kept as a draft.', go: 'Yes, cancel the post', stay: 'Keep the post' },
   delete_draft: { prompt: 'Delete this draft? It has never been sent, so nothing else changes.', go: 'Delete draft', stay: 'Keep it' },
   set_steps: { prompt: 'Who approves this post?', go: 'Save' },
-  duplicate: { prompt: 'Which days should the copies go out? Each copy is a post of its own: you can change its picture, caption, time and channels.', go: 'Make the copies' },
+  duplicate: { prompt: 'Tick the days to copy this post to.', go: 'Make the copies' },
 }
 
 /**

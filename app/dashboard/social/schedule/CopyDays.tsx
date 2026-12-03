@@ -71,6 +71,13 @@ export default function CopyDays({ tz, copy, chosen, trial = '', onChange }: {
           )}
         </div>
       )}
+      {/* SAID BEFORE THE PRESS (3 Dec 2026: Renee copied a draft she had just made onto ten days and got ten drafts,
+          and nothing had told her). A post that is not approved has no approval to hand to its copies. */}
+      {!copy.mayKeep && (
+        <p className="text-[12px] font-medium text-muted-foreground" data-copies-draft>
+          This post is not approved yet, so its copies will be drafts too. To have them booked in, get this one approved first, then duplicate it.
+        </p>
+      )}
       {copy.mayKeep && !(trial && !copy.igOnPost) && (
         <div className="flex flex-col gap-1.5" role="group" aria-label="What the copies need">
           <div className="flex flex-wrap gap-1.5">
@@ -81,8 +88,8 @@ export default function CopyDays({ tz, copy, chosen, trial = '', onChange }: {
           </div>
           <p className="text-[12px] text-muted-foreground">
             {keep
-              ? 'The copies are booked in as they are, with no new check. Change one afterwards and it goes back for approval.'
-              : 'The copies go through the usual checks before they can go out.'}
+              ? 'Booked in as they are. Change one afterwards and it goes back for approval.'
+              : 'Each copy goes through approval before it can go out.'}
           </p>
         </div>
       )}

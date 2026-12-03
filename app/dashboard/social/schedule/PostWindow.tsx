@@ -1781,7 +1781,10 @@ export default function PostWindow({
              (decision 2; audit W8). ── */}
         <div className="sticky bottom-0 z-20 mt-auto flex flex-col gap-2 border-t border-border bg-popover p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-4 lg:px-4 lg:py-2">
           {/* what is said above the buttons never gets less than 20rem: when the buttons leave less, they take the next line */}
-          <div ref={messagesRef} className="flex flex-col gap-2 scroll-mt-4 lg:min-w-[20rem] lg:max-w-[560px] lg:flex-1 lg:gap-1.5">
+          {/* DUPLICATE TAKES THE WHOLE ROW (the owner's screenshot, 3 Dec 2026: "duplication ui is broken … just keep it
+              simple"): its fourteen days sat in a narrow column with one button stranded far to the right. With the
+              question open it is the full width and the buttons go on the line under it. */}
+          <div ref={messagesRef} className={cn('flex flex-col gap-2 scroll-mt-4 lg:min-w-[20rem] lg:flex-1 lg:gap-1.5', asking?.q.needs.includes('copies') ? 'lg:basis-full' : 'lg:max-w-[560px]')}>
             {/* WHAT CAN CHANGE ON A BOOKED POST, AND UNTIL WHEN (the owner, 2 Nov 2026) */}
             {saved?.stage === 'booked' && editsUntil && (
               <p className={cn('rounded-inner border px-3 py-1.5 text-[12px] leading-snug', lockedSoon ? 'border-accent-amber/50 bg-tint-amber' : 'border-border bg-muted/40')} data-booked-edits>
