@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
-import { table, withRequestCache } from '@/lib/db'
-import type { Client, ContentItem, SocialPost } from '@/lib/db-types'
+import { withRequestCache } from '@/lib/db'
 import { requireSignedIn, authzErrorResponse } from '@/app/lib/authz'
-import { accessibleClientIds } from '@/app/lib/production-access'
-import { clientCommentRows, mayReadClientComments, type CommentIn, type PostIn } from '@/app/lib/client-comments-core'
+import { mayReadClientComments } from '@/app/lib/client-comments-core'
+import { loadClientCommentRows } from '@/app/lib/client-comments'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,20 +15,8 @@ export async function GET() {
     try {
       const user = await requireSignedIn()
       if (!mayReadClientComments(user as never)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-      const [comments, posts, clients, items, mine] = await Promise.all([
-        table<CommentIn>('post_comments').list({ where: r => r.author_role === 'client', fresh: true }),
-        table<SocialPost>('social_posts').list(),
-        table<Client>('clients').list(),
-        table<ContentItem>('content_items').list(),
-        accessibleClientIds(user),
-      ])
-      const clientName = new Map(clients.map(c => [c.id, String(c.name ?? '')]))
-      const itemTitle = new Map(items.map(i => [i.id, String((i as { title?: string | null }).title ?? '')]))
-      const rows = clientCommentRows({
-        comments, posts: posts as unknown as PostIn[],
-        clientName: id => clientName.get(id), itemTitle: id => itemTitle.get(id),
-        allowed: mine === null ? null : new Set(mine),
-      })
+      // one loader for the view and its PDF (client-comments.ts), so both list exactly the same rows
+      const { rows } = await loadClientCommentRows(user)
       return NextResponse.json({ rows })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
