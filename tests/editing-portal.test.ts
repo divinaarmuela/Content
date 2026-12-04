@@ -80,6 +80,10 @@ describe('the client’s tick per clip (pure)', () => {
     expect(portal).toContain('const backToAll = () => { setFocus(false); const y = listAt.current;')
     expect(portal).toContain('data-back-to-all')
     expect(portal).toContain('data-walk-bar')
+    // Approve and Comment are in that bar, so nothing for one design needs a scroll ("she has to scroll down?")
+    expect(portal).toContain('data-bar-approve')
+    expect(portal).toContain('data-bar-comment')
+    expect(portal).toContain("setError('Type your name first, then press Approve.')")
     expect(portal).toContain("const listOnly = many && !focus ? ' max-lg:hidden' : ''")
   })
 

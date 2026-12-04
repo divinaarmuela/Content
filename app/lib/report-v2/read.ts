@@ -38,6 +38,9 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
  * post's views, likes and comments are read live from its public page. Returns what to say on the report about it.
  */
 export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<string[]>
+/** FROM NOVEMBER 2026 (the owner, 4 Dec 2026: "starting November is ScrapeCreators, October is Zernio"): a month before
+ *  it is reported from Zernio alone, as it was read at the time, so November is compared with October as October stood */
+export const OWN_NUMBERS_FROM = '2026-11'
 const ourNumbers: OwnNumbers = async (raw, posts) => {
   const notes: string[] = []
   try {
@@ -45,7 +48,7 @@ const ourNumbers: OwnNumbers = async (raw, posts) => {
     if (raw.followerStats.ok) {
       raw.followerStats = { ok: true, data: await withOurFollowerDays(raw.followerStats.data, raw.account.id, raw.account.rowId, [previousMonth(raw.month), raw.month]) as never }
     }
-    if (posts) {
+    if (posts && raw.month >= OWN_NUMBERS_FROM) {
       const t = await liveNumbersOnto(raw.account.platform, raw.posts, { deadlineMs: 15_000 })
       if (t.asked) notes.push(`${t.asked - t.failed} of this month's posts had their views, likes and comments read live from the platform when this report was opened${t.failed ? ` (${t.failed} could not be read live and show Zernio's last count)` : ''}; reach and saves are Zernio's last count`)
     }

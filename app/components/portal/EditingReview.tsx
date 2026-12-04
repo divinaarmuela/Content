@@ -234,7 +234,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
 
   return (
     <div data-review data-one-open={many && focus ? '' : undefined}
-      className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]${many && focus ? ' max-lg:fixed max-lg:inset-0 max-lg:z-[70] max-lg:block max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-background max-lg:p-4 max-lg:pb-28' : ''}`}>
+      className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]${many && focus ? ' max-lg:fixed max-lg:inset-0 max-lg:z-[70] max-lg:block max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-background max-lg:p-4 max-lg:pb-44' : ''}`}>
       {/* ── the clip ── */}
       <section className="flex min-w-0 flex-col gap-4" aria-label="The clip">
         {many && focus && (
@@ -250,7 +250,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
           </p>
         )}
         {/* the count follows the version chosen (22 Sep 2026) */}
-        {data.rounds.length <= 1 && clips.length > 0 && <p className="text-[12px] text-muted-foreground">{clips.length} {clips.length === 1 ? words.one : words.many}</p>}
+        {data.rounds.length <= 1 && clips.length > 0 && <p className={`text-[12px] text-muted-foreground${oneOnly}`}>{clips.length} {clips.length === 1 ? words.one : words.many}</p>}
         {data.rounds.length > 1 && (
           <div className={`flex w-full max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]${oneOnly}`} role="tablist" aria-label="Versions of the whole set">
             <span className="shrink-0 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">The whole set</span>
@@ -287,7 +287,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
             <div className={`overflow-hidden rounded-2xl border border-border bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]${listOnly}`}>
               {isImage ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the picture handed in
-                <img key={clip.id} src={clip.src} alt={clip.name} className="mx-auto max-h-[68vh] w-full bg-black object-contain" />
+                <img key={clip.id} src={clip.src} alt={clip.name} className={`mx-auto max-h-[68vh] w-full bg-black object-contain${many && focus ? ' max-lg:max-h-[46vh] max-lg:min-h-[34vh]' : ''}`} />
               ) : (
               <video key={clip.id} ref={video} controls playsInline preload="metadata"
                 className="mx-auto max-h-[68vh] w-full bg-black"
@@ -327,7 +327,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
               {/* an earlier version or an earlier cut is looked at, not approved — the approval is on the latest */}
               {(!latest || lookingBack) ? null : approved ? (
                 <button type="button" onClick={() => void approve(true)} disabled={approving}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-400 px-5 text-[14px] font-semibold text-black hover:bg-emerald-300 disabled:opacity-60"
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-400 px-5 text-[14px] font-semibold text-black hover:bg-emerald-300 disabled:opacity-60${many && focus ? ' max-lg:hidden' : ''}`}
                   title={`Approved by ${approved.by}, ${when(approved.at)} — press to take it back`}>
                   <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> Approved
                 </button>
@@ -342,7 +342,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
                   )}
                   <button type="button" onClick={() => void approve(false)} disabled={approving || !name.trim()}
                     title={name.trim() ? undefined : 'Type your name first — the approval carries it'}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/30 px-5 text-[14px] font-semibold text-foreground hover:border-foreground hover:bg-foreground/10 disabled:opacity-60">
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/30 px-5 text-[14px] font-semibold text-foreground hover:border-foreground hover:bg-foreground/10 disabled:opacity-60${many && focus ? ' max-lg:hidden' : ''}`}>
                     <Check className="h-4 w-4" aria-hidden /> {approving ? 'Saving…' : many ? `Approve ${words.one} ${current + 1} of ${clips.length}` : `Approve this ${words.one}`}
                   </button>
                 </span>
@@ -358,7 +358,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
         {/* ── the other clips ── */}
         {clips.length > 1 && (
           // THE FOLDERS OF THE LINK (19 Oct 2026): each folder a heading by its whole name, its clips under it
-          <div className={`flex flex-col gap-4${oneOnly}`} aria-label="All the clips">
+          <div className={`flex flex-col gap-4${oneOnly}${many ? ' max-lg:order-1' : ''}`} aria-label="All the clips">
             {folderSections(clips).map(section => (
               <section key={section.path || 'top'} className="flex flex-col gap-2">
                 {section.title && (
@@ -460,7 +460,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
 
       {/* ── the comments on this clip ── */}
       <aside className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card${listOnly}${many && focus ? ' max-lg:mt-5' : ''}`} aria-label="Your comments on this clip">
-        <div className="border-b border-border px-5 py-4">
+        <div className={`border-b border-border px-5 py-4${many && focus ? ' max-lg:hidden' : ''}`}>
           <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground" style={{ fontFamily: 'var(--p-mono-font, monospace)' }}>Your comments</p>
           <p className="mt-1 text-[13px] text-muted-foreground">{clip?.kind === 'image' ? 'Write what you’d like changed on this design.' : 'Pause the clip where you have something to say and write it here — the second is stamped on it.'} {data.am_name ? `${data.am_name} is told each time.` : 'Your account manager is told each time.'}</p>
         </div>
@@ -520,13 +520,42 @@ export default function EditingReview({ data, approved: clientApproved = false }
           </button>
         </div>
       </aside>
-      {/* walking the set on a phone: always under the thumb, whatever the length of the comments above */}
+      {/* EVERYTHING FOR THIS DESIGN, UNDER THE THUMB (the owner, 4 Dec 2026, after the first version of this went live:
+          "once tapped, no scroll indicator to scroll down to leave a comment or approve — she has to scroll down?").
+          Approve and Comment are in the bar that never leaves the screen, above Previous and Next. Approve needs a
+          name, so without one it takes her to the box for it; Comment takes her to the box to write in. */}
       {many && focus && (
-        <div className="fixed inset-x-0 bottom-0 z-[71] flex items-center gap-2 border-t border-border bg-background p-3 lg:hidden" data-walk-bar>
-          <button type="button" disabled={current === 0} onClick={() => setCurrent(current - 1)}
-            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-border px-4 text-[15px] font-semibold disabled:opacity-40">← Previous</button>
-          <button type="button" disabled={current >= clips.length - 1} onClick={() => setCurrent(current + 1)}
-            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-4 text-[15px] font-semibold text-background disabled:opacity-40">Next →</button>
+        <div className="fixed inset-x-0 bottom-0 z-[71] flex flex-col gap-2 border-t border-border bg-background p-3 lg:hidden" data-walk-bar>
+          <div className="flex items-center gap-2">
+            {latest && !lookingBack && (approved ? (
+              <button type="button" disabled={approving} onClick={() => void approve(true)} data-bar-approve="done"
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-emerald-400 px-4 text-[15px] font-semibold text-black disabled:opacity-60">
+                <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> Approved
+              </button>
+            ) : (
+              <button type="button" disabled={approving} data-bar-approve
+                onClick={() => {
+                  if (name.trim()) { void approve(false); return }
+                  setError('Type your name first, then press Approve.')
+                  const box = document.querySelector<HTMLInputElement>('[data-review] [data-comment-form] input')
+                  box?.scrollIntoView({ block: 'center' }); box?.focus()
+                }}
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-emerald-400 px-4 text-[15px] font-semibold text-black disabled:opacity-60">
+                <Check className="h-4 w-4" aria-hidden /> {approving ? 'Saving…' : 'Approve this one'}
+              </button>
+            ))}
+            <button type="button" data-bar-comment
+              onClick={() => { const box = document.querySelector<HTMLTextAreaElement>('[data-review] [data-comment-form] textarea'); box?.scrollIntoView({ block: 'center' }); box?.focus() }}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-foreground/40 px-4 text-[15px] font-semibold">
+              <Send className="h-4 w-4" aria-hidden /> {onClip.length > 0 ? `Comment (${onClip.length})` : 'Comment'}
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={current === 0} onClick={() => setCurrent(current - 1)} data-bar-prev
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-border px-4 text-[14px] font-semibold disabled:opacity-40">← Previous</button>
+            <button type="button" disabled={current >= clips.length - 1} onClick={() => setCurrent(current + 1)} data-bar-next
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-foreground px-4 text-[14px] font-semibold text-background disabled:opacity-40">Next →</button>
+          </div>
         </div>
       )}
     </div>
