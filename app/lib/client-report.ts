@@ -363,6 +363,11 @@ export async function loadReportData(clientId: string, m: MonthKey): Promise<Rep
     month: m, fetchedAt: now.toISOString(), platforms, audience, gaps,
     candidates: candidates.sort((a, b) => String(b.publishedAt ?? '').localeCompare(String(a.publishedAt ?? ''))),
   }
+  // THE SAVED FIGURES ARE THE PAGE'S FIGURES (the owner, 4 Dec 2026, on Alia's October: the cards said 3,458 Facebook
+  // views from Meta and the written report's own tiles said 19). The tiles, the PDF and the client's portal all draw
+  // on this saved data, so the page's figures are laid over it before it is kept, not only handed to the writer.
+  const v2Now = await readReportV2(clientId, m).catch(() => null)
+  if (v2Now) Object.assign(data, overlayV2(data, v2Now))
   const id = reportId(clientId, m)
   const stamp = now.toISOString()
   // the month's saved post breakdowns keep our own copies of their pictures too — no AI asked again (2 Nov 2026)
@@ -431,6 +436,8 @@ export async function generateReport(clientId: string, m: MonthKey, by: string, 
     ...(cur ?? { id, client_id: clientId, month: m, created_at: now }),
     // the report it replaces is kept, never lost (4 Nov 2026)
     history: keepVersion(cur, by, now) as never,
+    // the figures the writer was given are the figures kept beside what it wrote (4 Dec 2026)
+    ...(v2 ? { data: all as never } : {}),
     // a new draft is Markdown: the document the last one was edited as goes with that version, into the history
     body, body_doc: null, objective: opts.objective || null, notes: opts.notes || null, checks: {} as never,
     generated_at: now, generated_by: by, updated_by: by, updated_at: now,

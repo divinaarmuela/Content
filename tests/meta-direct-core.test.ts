@@ -117,3 +117,34 @@ describe('each number says who gave it', () => {
     expect([followerProvider('m'), followerProvider('s'), followerProvider('z')]).toEqual(['Meta', 'Our scraper', 'Zernio'])
   })
 })
+
+describe('the written report\'s own figures are the page\'s figures (4 Dec 2026, Alia\'s October)', () => {
+  it('a Meta-read account: the page\'s numbers, no start that contradicts the gain, and the chart adds up to the tile', async () => {
+    const { overlayPlatform } = await import('../app/lib/report-v2/to-report-data')
+    const fig = (value: number) => ({ state: 'value' as const, value, source: 'x' })
+    const none = { state: 'not_given' as const, value: null, source: null }
+    const old = { platform: 'facebook', views: 19, reach: 41, interactions: 0, daily: [{ date: '2026-10-28', views: 9, engagement: 2, followersGained: 0 }], topPosts: [], followers: { start: null, end: null, previousEnd: null, gained: null } } as never
+    const v = {
+      platform: 'facebook', via: 'meta', countedAs: 'month', posts: [],
+      figures: { views: fig(3458), reach: fig(2182), interactions: fig(304), likes: fig(0), comments: fig(0), shares: fig(0), saves: none, profileVisits: none, linkTaps: none },
+      previous: { views: fig(0), reach: fig(0), interactions: fig(0) },
+      followers: { gained: fig(34), previousGained: fig(3), start: 86, end: 113, follows: 40, unfollows: 6, trackedFrom: null },
+      dailyViews: [{ date: '2026-10-27', views: 100 }, { date: '2026-10-28', views: 3358 }],
+    } as never
+    const out = overlayPlatform(old, v) as unknown as { views: number; reach: number; interactions: number; daily: { date: string; views: number; engagement: number }[]; followers: { start: number | null; end: number | null; gained: number | null } }
+    expect([out.views, out.reach, out.interactions]).toEqual([3458, 2182, 304])
+    expect(out.followers).toMatchObject({ start: null, end: 113, gained: 34 })
+    expect(out.daily.reduce((n, d) => n + d.views, 0)).toBe(3458)
+    expect(out.daily.find(d => d.date === '2026-10-28')?.engagement).toBe(2)
+  })
+  it('the saved data is overlaid on every read and kept on every build', () => {
+    const src = readFileSync('app/lib/client-report.ts', 'utf8')
+    expect(src).toContain('if (v2Now) Object.assign(data, overlayV2(data, v2Now))')
+    expect(src).toContain('...(v2 ? { data: all as never } : {}),')
+  })
+  it('the writer is given its rules as rules, never to be repeated in the report', () => {
+    const src = readFileSync('app/lib/client-report-core.ts', 'utf8')
+    expect(src).toContain('RULES TO FOLLOW SILENTLY')
+    expect(src).not.toContain('Mention stories only as their own line about how the stories did')
+  })
+})

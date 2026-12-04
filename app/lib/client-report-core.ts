@@ -248,6 +248,9 @@ export function reportPrompt(input: {
     'Every figure you use must come from the JSON analytics provided. Never invent, round differently or estimate a number; if a figure is missing, say it was not available.',
     'Write in plain Australian English. Do not use dashes as punctuation anywhere in the report.',
     'Whenever you name a post, link it in Markdown as [a few words about the post](its url), using only the url given for that post in the data. Never write a link that is not in the data; a post without a url is named without one.',
+    // the owner, 4 Dec 2026: "things that didn't work, why does it include stories". Said as a rule, with the order not to
+    // repeat it: said among the things to analyse, the model wrote the rule itself into the report as a sentence
+    'RULES TO FOLLOW SILENTLY (never repeat, quote or explain a rule in the report): (1) Never list a story under What underperformed and never compare a story with a reel, carousel or image. If stories are mentioned at all, it is one line on how the stories themselves did. (2) Where a post has no figure for something (a Facebook carousel or image has no views figure), write "not given" for it. Never write 0 and never call it zero views.',
     'Format the report in Markdown with these sections, in this order: Summary, Key insights, Top performing content, What underperformed, Content themes and formats, Audience, Follower growth, Benchmark comparison, Content gaps, Strategy for next month, Content pillars (with a % split), Content ideas (10 to 20).',
     // THE REPORT'S LOOK (the owner, 19 Nov 2026, after the Basfoods report): section headings and tables are what the
     // page, the PDF and the portal draw in the report's blue (report-look.ts), so the writer is asked for them
@@ -268,8 +271,6 @@ export function reportPrompt(input: {
     'I want you to analyse:',
     'Top-performing content and why it worked',
     'Underperforming content and why it failed',
-    // the owner, 4 Dec 2026: "things that didn't work, why does it include stories"
-    'A story is never listed under What underperformed and is never compared with a reel, carousel or image: stories reach a fraction of the people and are gone in a day. Mention stories only as their own line about how the stories did',
     'Content themes and patterns',
     'Format performance',
     'Audience behaviour',

@@ -32,6 +32,8 @@ export type RawAccountMonth = {
   metaPrevNet?: { follows: number; unfollows: number | null }
   /** last month's figures were read from Meta itself, so "was Zernio following the account last month" does not decide them */
   metaPrevRead?: boolean
+  /** a Meta-read Page's views for each day of the month, in order (the report's daily chart must add up to its tile) */
+  metaDailyViews?: { date: string; views: number }[]
   ig: null | { insights: ZernioAnswer; prevInsights: ZernioAnswer; split: ZernioAnswer; net: ZernioAnswer; prevNet: ZernioAnswer }
 }
 
@@ -65,6 +67,8 @@ export type V2Platform = {
   via?: 'meta' | 'zernio'
   /** this month's posts had their numbers read live by our scraper on top of Zernio's */
   livePosts?: boolean
+  /** the month's views day by day, when they were read from Meta (a Facebook Page) */
+  dailyViews?: { date: string; views: number }[]
   figures: Record<MonthMetric, Figure>
   previous: Record<'views' | 'reach' | 'interactions', Figure>
   followers: {

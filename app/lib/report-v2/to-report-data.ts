@@ -13,8 +13,20 @@ const n = (f: Figure | null | undefined): number | null => (hasValue(f) ? f.valu
 
 export function overlayPlatform(old: PlatformFigures, v: V2Platform): PlatformFigures {
   const f = v.figures
+  // A META-READ ACCOUNT'S FOLLOWERS (4 Dec 2026: Alia's October said "started at 86, ended at 113, gained 34"): the
+  // gain is Meta's follows − unfollows, and the daily count's first day is not the month's start when it does not
+  // agree with it. The end and the gain are kept; a start that contradicts them is not said.
+  const gainedNow = n(v.followers.gained)
+  const startAgrees = v.followers.start != null && v.followers.end != null && gainedNow != null && v.followers.end - v.followers.start === gainedNow
+  const start = v.via === 'meta' && !startAgrees ? null : v.followers.start
+  // the views day by day, when Meta gave them: the report's chart then adds up to the tile beside it
+  const byDay = new Map((v.dailyViews ?? []).map(d => [d.date, d.views] as const))
+  const daily = byDay.size
+    ? [...new Set([...old.daily.map(d => d.date), ...byDay.keys()])].sort().map(date => { const o = old.daily.find(d => d.date === date); return { date, views: byDay.get(date) ?? o?.views ?? 0, engagement: o?.engagement ?? 0, followersGained: o?.followersGained ?? 0 } })
+    : old.daily
   return {
     ...old,
+    daily,
     countedAs: v.countedAs,
     views: n(f.views), reach: n(f.reach), interactions: n(f.interactions),
     likes: n(f.likes), comments: n(f.comments), shares: n(f.shares), saves: n(f.saves),
@@ -22,7 +34,7 @@ export function overlayPlatform(old: PlatformFigures, v: V2Platform): PlatformFi
     profileVisits: n(f.profileVisits), linkTaps: n(f.linkTaps),
     previous: { views: n(v.previous.views), reach: n(v.previous.reach), interactions: n(v.previous.interactions) },
     followers: {
-      start: v.followers.start, end: v.followers.end, previousEnd: v.followers.start,
+      start, end: v.followers.end, previousEnd: start,
       gained: n(v.followers.gained), previousGained: n(v.followers.previousGained),
       followsIn: v.followers.follows, unfollowsOut: v.followers.unfollows, trackedFrom: v.followers.trackedFrom,
     },

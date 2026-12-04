@@ -197,6 +197,9 @@ const total = (v: unknown): number | null => { const n = (v as { summary?: { tot
 async function pageMonth(pa: Auth, pageId: string, w: { since: number; until: number }) {
   const days = await get(pa, `${pageId}/insights`, { metric: 'page_media_view', period: 'day', since: w.since, until: w.until })
   const views = metricValues(days).page_media_view ?? null
+  // each day's own figure, in the order Meta gives them (one per day of the window)
+  const dayRow = (days as { data?: { name?: string; values?: { value?: unknown }[] }[] } | null)?.data?.find(r => r.name === 'page_media_view')
+  const perDay = Array.isArray(dayRow?.values) ? dayRow!.values.map(v => (typeof v?.value === 'number' ? v.value : 0)) : []
   const reach28 = lastValue(await get(pa, `${pageId}/insights`, { metric: 'page_total_media_view_unique', period: 'days_28', since: w.until - 3 * 86400, until: w.until }).catch(() => null), 'page_total_media_view_unique')
   const follows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_follows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_follows_unique ?? null
   const unfollows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_unfollows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_unfollows_unique ?? null
@@ -205,7 +208,7 @@ async function pageMonth(pa: Auth, pageId: string, w: { since: number; until: nu
   // post engagements for the month. Meta's figure counts every reaction, comment, share and click on anything of the
   // Page's during the month, older posts and ads included, and it is the number Meta's own dashboard shows.
   const engagements = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_post_engagements', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_post_engagements ?? null
-  return { views, reach28, follows, unfollows, engagements }
+  return { views, reach28, follows, unfollows, engagements, perDay }
 }
 
 /** a Page's posts in a window, each with its reactions, comments and shares (and, when asked, its views and reach) */
@@ -258,6 +261,7 @@ async function facebookOnto(auth: Auth, pageId: string, raw: RawAccountMonth, zo
   if (raw.dash.ok) { const d = raw.dash.data as { totals?: Dict }; d.totals = { ...(d.totals ?? {}), ...totalsOf(cur, list) } }
   // followers gained: Meta's own new follows − unfollows for the month
   if (cur.follows != null) raw.metaNet = { follows: cur.follows, unfollows: cur.unfollows }
+  if (cur.perDay.length) raw.metaDailyViews = cur.perDay.map((views, i) => ({ date: `${raw.month}-${String(i + 1).padStart(2, '0')}`, views }))
   raw.fromMeta = true
   // "last month" on the cards, read the same way
   const before = previousMonth(raw.month as never)
