@@ -31,7 +31,9 @@ export default function ReportV2() {
   const [clients, setClients] = useState<{ id: string; name: string }[] | null>(null)
   const setView = useCallback((patch: Partial<V2View>) => {
     const q = viewQuery({ ...view, month, ...patch })
-    router.replace(`${pathname}${q ? `?${q}` : ''}`, { scroll: false })
+    // the address is changed in place, with no trip to the server: a sort or filter used to re-load the page and throw
+    // the reader back to the top (the owner, 4 Dec 2026: "when I sort here why does it bring me back up")
+    window.history.replaceState(null, '', `${pathname}${q ? `?${q}` : ''}`)
   }, [view, month, router, pathname])
   useEffect(() => {
     fetch('/api/reports/preview').then(r => r.json()).then(j => setClients(j.clients ?? [])).catch(() => setClients([]))
@@ -81,7 +83,9 @@ export function ReportV2Body({ clientId, month, showShareBox = false, onChecks, 
 
   const setView = useCallback((patch: Partial<V2View>) => {
     const q = viewQuery({ ...view, client: clientId, month, ...patch })
-    router.replace(`${pathname}${q ? `?${q}` : ''}`, { scroll: false })
+    // the address is changed in place, with no trip to the server: a sort or filter used to re-load the page and throw
+    // the reader back to the top (the owner, 4 Dec 2026: "when I sort here why does it bring me back up")
+    window.history.replaceState(null, '', `${pathname}${q ? `?${q}` : ''}`)
   }, [view, clientId, month, router, pathname])
 
   useEffect(() => {

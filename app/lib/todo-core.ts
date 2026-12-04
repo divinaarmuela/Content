@@ -137,6 +137,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** A patch, cleaned: unknown keys dropped, strings trimmed and capped, the
  *  date checked, the status one of two words. `ok: false` says what is wrong. */
+/** the most a to-do's description may hold: room for any brief (it was 4,000, and cut one in silence) */
+export const NOTE_MAX = 50_000
 export function sanitiseTodoPatch(raw: unknown): { ok: true; patch: Partial<Todo> } | { ok: false, reason: string } {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const patch: Partial<Todo> = {}
@@ -148,7 +150,9 @@ export function sanitiseTodoPatch(raw: unknown): { ok: true; patch: Partial<Todo
     if (t.length > 2000) return { ok: false, reason: 'That title is too long — put the detail in the description' }
     patch.title = t
   }
-  if ('note' in p) patch.note = clean(p.note)?.slice(0, 4000) ?? null
+  // A DESCRIPTION IS NEVER CUT SHORT IN SILENCE (4 Dec 2026): the limit was 4,000 characters and a copywriter's stories and
+  // three more carousel copies, added to a long brief, were dropped on save with nothing said. 50,000 is room for any brief.
+  if ('note' in p) patch.note = clean(p.note)?.slice(0, NOTE_MAX) ?? null
   if ('status' in p) {
     if (p.status !== 'open' && p.status !== 'done') return { ok: false, reason: 'A to-do is open or done' }
     patch.status = p.status

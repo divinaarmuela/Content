@@ -120,3 +120,12 @@ describe('a to-do just marked complete stays in the Incomplete list', () => {
     expect(groupInPlace(rows, new Set(), r => groupTodos(r, '2026-11-25'))).toEqual(groupTodos(rows, '2026-11-25'))
   })
 })
+
+describe('a long description is kept whole (4 Dec 2026: stories and three carousel copies were cut off at 4,000 characters)', () => {
+  it('keeps 12,000 characters', async () => {
+    const { sanitiseTodoPatch } = await import('../app/lib/todo-core')
+    const long = 'copy '.repeat(2400)
+    const r = sanitiseTodoPatch({ note: long })
+    expect(r.ok && r.patch.note?.length).toBe(long.trim().length)
+  })
+})
