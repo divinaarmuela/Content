@@ -169,3 +169,11 @@ describe('the model\'s question and answer', () => {
     expect(breakdownLines([], [p])).toEqual([])
   })
 })
+
+describe('stories are not judged as posts (the owner, 4 Dec 2026)', () => {
+  it('the explanations leave stories out of what is explained and what it is compared with', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('app/lib/post-breakdown.ts', 'utf8')
+    expect(src).toContain("const history = (await postsBetween(ig, minusDays(from, HISTORY_DAYS), to)).filter(p => postKindOf(p.format) !== 'story')")
+  })
+})

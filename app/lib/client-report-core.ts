@@ -268,6 +268,8 @@ export function reportPrompt(input: {
     'I want you to analyse:',
     'Top-performing content and why it worked',
     'Underperforming content and why it failed',
+    // the owner, 4 Dec 2026: "things that didn't work, why does it include stories"
+    'A story is never listed under What underperformed and is never compared with a reel, carousel or image: stories reach a fraction of the people and are gone in a day. Mention stories only as their own line about how the stories did',
     'Content themes and patterns',
     'Format performance',
     'Audience behaviour',

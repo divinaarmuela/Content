@@ -1,7 +1,7 @@
 import 'server-only'
 import { table } from '@/lib/db'
 import type { ClientReport } from '@/lib/db-types'
-import { monthRange, readReportData, reportId, type MonthKey, type TopPost, includedIds } from './client-report-core'
+import { monthRange, readReportData, reportId, type MonthKey, type TopPost, includedIds, postKindOf } from './client-report-core'
 import { accountsOf, postsBetween } from './client-report'
 import { keepPictures } from './report-pictures'
 import { aiClient, aiError, inlinePicture, postsModel } from './ai-gateway'
@@ -60,7 +60,10 @@ export async function explainMonth(clientId: string, m: MonthKey): Promise<{ ok:
   const followers = data?.platforms.find(p => p.platform === 'instagram')?.followers.end ?? null
 
   const { from, to } = monthRange(m)
-  const history = await postsBetween(ig, minusDays(from, HISTORY_DAYS), to)
+  // A STORY IS NOT JUDGED AS A POST (the owner, 4 Dec 2026: "things that didn't work, why does it include stories"): it is
+  // seen by a fraction of the people a reel or carousel reaches and is gone in a day, so against the account's posts it
+  // always "fell behind". Stories are left out of what is explained and out of what a post is compared with.
+  const history = (await postsBetween(ig, minusDays(from, HISTORY_DAYS), to)).filter(p => postKindOf(p.format) !== 'story')
   // META'S OWN NUMBERS FOR A CLIENT CONNECTED THROUGH OUR META APP (the owner, 4 Dec 2026: "is it using Meta's posts,
   // right?"): each post's views, reach, likes, comments, shares and saves are Meta's, laid over Zernio's copy by the
   // post's link, so the scores and reasons rest on the same figures the report shows. Not connected: nothing changes.
