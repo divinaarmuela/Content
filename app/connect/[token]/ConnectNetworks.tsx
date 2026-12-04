@@ -28,7 +28,9 @@ import PlatformIcon, { brandFor } from '@/app/dashboard/social/PlatformIcon'
  *   · the WRONG account got connected — "Connect a different account"
  *     runs the sign-in again, and the network's own picker takes over.
  */
-export default function ConnectNetworks({ token, networks, networksParam, initial, justConnected, returnError, forContact = null, off = [] }: {
+export default function ConnectNetworks({ token, networks, networksParam, initial, justConnected, returnError, forContact = null, off = [], meta = false }: {
+  /** the link also asks for the monthly report's Meta connect: carried through a network's sign-in and back */
+  meta?: boolean
   /** what the link switched off (connect-link-core parseOff): those areas are not asked of the network */
   off?: readonly string[]
   token: string
@@ -95,7 +97,7 @@ export default function ConnectNetworks({ token, networks, networksParam, initia
       const res = await fetch(`/api/connect/${encodeURIComponent(token)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, networks: networksParam, for: forContact, off: off.length ? off.join(',') : undefined }),
+        body: JSON.stringify({ platform, networks: networksParam, for: forContact, off: off.length ? off.join(',') : undefined, meta: meta ? '1' : undefined }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(String(json?.error ?? 'Could not start the sign-in'))

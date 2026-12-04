@@ -48,7 +48,10 @@ export function parseNetworks(param: string | null | undefined): Platform[] {
  * that person's own; no `for` means the client's official business accounts.
  * The link cannot tell who pressed it, so the manager says so when making it.
  */
-export function connectLinkPath(token: string, networks: readonly Platform[], forContact?: string | null, off: readonly OptionalArea[] = []): string {
+/** is the report's Meta connect on this link (`meta=1`) */
+export const parseMeta = (param: unknown): boolean => String(Array.isArray(param) ? param[0] : param ?? '') === '1'
+
+export function connectLinkPath(token: string, networks: readonly Platform[], forContact?: string | null, off: readonly OptionalArea[] = [], meta = false): string {
   const picked = CONNECTABLE.filter(p => networks.includes(p))
   const parts: string[] = []
   if (picked.length > 0 && picked.length < CONNECTABLE.length) parts.push(`networks=${picked.join(',')}`)
@@ -57,6 +60,10 @@ export function connectLinkPath(token: string, networks: readonly Platform[], fo
   // WHAT THE CLIENT IS NOT ASKED FOR (16 Oct 2026): only what is switched off travels — a link without it means everything
   const left = OPTIONAL_AREAS.filter(x => off.includes(x))
   if (left.length > 0) parts.push(`off=${left.join(',')}`)
+  // ONE LINK FOR BOTH (the owner, 4 Dec 2026: "that link there when we are connecting, add ticks for the Meta ones"): the
+  // scheduler posts through Zernio, the monthly report reads Instagram and Facebook through our own Meta app, and a
+  // client was being sent two links. `meta=1` puts the report's connect on the same page as the networks.
+  if (meta) parts.push('meta=1')
   return `/connect/${encodeURIComponent(token)}${parts.length ? `?${parts.join('&')}` : ''}`
 }
 

@@ -4,7 +4,7 @@ import type { Client, SocialAccount } from '@/lib/db-types'
 import { connectLinkFor } from '@/app/lib/social-connect'
 import { syncSocialAccounts } from '@/app/lib/publish'
 import { refreshClientAccountsHealth } from '@/app/lib/account-health'
-import { connectLinkPath, isConnectable, isShareToken, parseFor, parseNetworks, parseOff, scopesFor, type ConnectedAccount } from '@/app/lib/connect-link-core'
+import { connectLinkPath, isConnectable, isShareToken, parseFor, parseMeta, parseNetworks, parseOff, scopesFor, type ConnectedAccount } from '@/app/lib/connect-link-core'
 import { needsReconnect, readStoredHealth } from '@/app/lib/account-health-core'
 
 /**
@@ -68,7 +68,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     const { token } = await ctx.params
     const client = await clientFor(token)
     if (!client) return NextResponse.json({ error: 'This link is not valid' }, { status: 404 })
-    const body = await req.json().catch(() => ({})) as { platform?: unknown; networks?: unknown; for?: unknown; off?: unknown; inbox?: unknown }
+    const body = await req.json().catch(() => ({})) as { platform?: unknown; networks?: unknown; for?: unknown; off?: unknown; inbox?: unknown; meta?: unknown }
     if (!isConnectable(body.platform)) {
       return NextResponse.json({ error: 'That network cannot be connected here' }, { status: 400 })
     }
@@ -82,7 +82,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     const forContact = await contactOnClient(client.id, parseFor(body.for))
     // what the link switched off (16 Oct 2026): those areas are left out of what Zernio asks the network for
     const off = parseOff(body.off, body.inbox)
-    const link = await connectLinkFor(client.id, body.platform, { path: connectLinkPath(token, allowed, forContact, off) }, { scopes: scopesFor(body.platform, off) })
+    const link = await connectLinkFor(client.id, body.platform, { path: connectLinkPath(token, allowed, forContact, off, parseMeta(body.meta) && !forContact) }, { scopes: scopesFor(body.platform, off) })
     if ('error' in link) return NextResponse.json({ error: link.error }, { status: link.status })
     return NextResponse.json({ authUrl: link.authUrl })
   })

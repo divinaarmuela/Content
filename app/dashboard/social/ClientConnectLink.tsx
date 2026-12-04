@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Check, Copy, Link2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { BarChart3, Check, Copy, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { publicUrl } from '@/app/lib/public-url'
@@ -36,6 +36,20 @@ export default function ClientConnectLink({ token, clientId, clientName, connect
     CONNECTABLE.filter(p => !connected.includes(p)).slice(0, 3))
   const [copied, setCopied] = useState(false)
   const [open, setOpen] = useState(false)
+  /** META, FOR THE MONTHLY REPORT (the owner, 4 Dec 2026): ticked unless the client's Facebook and Instagram are
+   *  already connected to our Meta app, read when the panel opens. null = not read yet. */
+  const [metaLinked, setMetaLinked] = useState<boolean | null>(null)
+  const [meta, setMeta] = useState(true)
+  useEffect(() => {
+    if (!open || metaLinked !== null) return
+    let live = true
+    void fetch(`/api/meta/md-app?clientId=${encodeURIComponent(clientId)}`).then(r => r.json()).then(j => {
+      if (!live) return
+      const linked = !!j?.connection && Array.isArray(j?.assets) && j.assets.some((a: { picked?: boolean; kind?: string }) => a.picked && a.kind !== 'ad_account')
+      setMetaLinked(linked); if (linked) setMeta(false)
+    }).catch(() => { if (live) setMetaLinked(false) })
+    return () => { live = false }
+  }, [open, clientId, metaLinked])
   /** WHO THE LINK IS FOR (the owner, 15 Sep 2026: "say it's for their
    *  business — we send them the link; the other option is the client's
    *  personal one"): 'company', or one of the client's contacts */
@@ -69,7 +83,9 @@ export default function ClientConnectLink({ token, clientId, clientName, connect
   const contacts = useTable<ClientContact>('client_contacts', { by: useMemo(() => ({ client_id: clientId }), [clientId]) }).rows
 
   // every link asks for everything (the owner, 16 Oct 2026, on the permission ticks: "can you remove this")
-  const link = useMemo(() => publicUrl(connectLinkPath(token, picked, contactIdOf(linkFor))), [token, picked, linkFor])
+  // the report's connect is the business's own: it is not offered on a link made for one of their people
+  const forBusiness = linkFor === 'company'
+  const link = useMemo(() => publicUrl(connectLinkPath(token, picked, contactIdOf(linkFor), [], meta && forBusiness)), [token, picked, linkFor, meta, forBusiness])
 
   const toggle = (p: Platform) =>
     setPicked(cur => cur.includes(p) ? cur.filter(x => x !== p) : CONNECTABLE.filter(x => x === p || cur.includes(x)))
@@ -139,6 +155,20 @@ export default function ClientConnectLink({ token, clientId, clientName, connect
               )
             })}
           </div>
+          {forBusiness && (
+            <div className="flex flex-col gap-1.5 rounded-inner border border-border bg-background p-3" data-meta-tick>
+              <span className="text-[12px] font-semibold text-muted-foreground">Also on this link, for the monthly report</span>
+              <label className={`flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium ${meta ? 'border-foreground bg-foreground text-background' : 'border-border bg-surface hover:bg-muted'}`}>
+                <input type="checkbox" className="sr-only" checked={meta} onChange={() => setMeta(m => !m)} />
+                <BarChart3 className="h-4 w-4" aria-hidden />
+                Facebook and Instagram insights
+                {metaLinked && <span className="opacity-70">· connected</span>}
+              </label>
+              <span className="text-[12px] leading-snug text-muted-foreground">
+                The scheduler posts through the networks above. This one lets the monthly report read the client&rsquo;s own Facebook and Instagram numbers, the same ones they see in Insights. It is a second sign-in to Facebook on the same page.
+              </span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <input readOnly value={link} onFocus={e => e.currentTarget.select()}
               aria-label="The client's connect link"
