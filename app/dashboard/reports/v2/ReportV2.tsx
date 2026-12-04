@@ -60,7 +60,12 @@ export default function ReportV2() {
  * beside client and month. Read live and read only. `onChecks` hands the share blockers up, so the page's Share can
  * say why it is blocked.
  */
-export function ReportV2Body({ clientId, month, showShareBox = false, onChecks }: {
+export function ReportV2Body({ clientId, month, showShareBox = false, onChecks, refreshKey, onReading }: {
+  /** ONE "Read the figures again" (the owner, 4 Dec 2026: "multiple unnecessary CTAs"): on the Reports page the page's
+   *  own button reads these figures too, by changing this number, and this body shows no second button */
+  refreshKey?: number
+  /** tells the page while the figures are being read, so it does not show notes about them underneath meanwhile */
+  onReading?: (reading: boolean) => void
   clientId: string; month: string; showShareBox?: boolean; onChecks?: (blockers: string[]) => void
 }) {
   const router = useRouter()
@@ -89,7 +94,8 @@ export function ReportV2Body({ clientId, month, showShareBox = false, onChecks }
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientId, month, nonce])
+  }, [clientId, month, nonce, refreshKey])
+  useEffect(() => { onReading?.(loading) }, [loading, onReading])
 
   const platforms = report?.platforms ?? []
   const shownPlatforms = view.account === 'all' ? platforms : platforms.filter(p => p.platform === view.account)
@@ -102,9 +108,11 @@ export function ReportV2Body({ clientId, month, showShareBox = false, onChecks }
           {monthLabel(month)}, compared with {monthLabel(previousMonth(month))}
           {report ? ` · read ${new Date(report.readAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}
         </span>
-        <Button variant="outline" size="sm" onClick={() => setNonce(n => n + 1)} disabled={loading} className="rounded-full">
-          <RefreshCw className={`mr-1 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />Read the figures again
-        </Button>
+        {refreshKey === undefined && (
+          <Button variant="outline" size="sm" onClick={() => setNonce(n => n + 1)} disabled={loading} className="rounded-full">
+            <RefreshCw className={`mr-1 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />Read the figures again
+          </Button>
+        )}
       </div>
       {loading && <ReadingFigures />}
       {loading && <div className="grid gap-3 sm:grid-cols-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}

@@ -106,6 +106,9 @@ function ReportsInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // ONE "Read the figures again": it reads the live figures and the saved ones together (the owner, 4 Dec 2026)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [figuresReading, setFiguresReading] = useState(false)
   const load = useCallback(async (refresh = false) => {
     if (!clientId) return
     setLoading(true); setError(null)
@@ -175,16 +178,11 @@ function ReportsInner() {
           <SelectTrigger className="h-11 w-[200px] rounded-full"><SelectValue /></SelectTrigger>
           <SelectContent>{months.map(m => <SelectItem key={m} value={m}>{monthLabel(m)}{m === months[0] ? ' (so far)' : ''}</SelectItem>)}</SelectContent>
         </Select>
-        {data && (
-          <>
-            <span className="text-[13px] text-muted-foreground">Read {new Date(data.fetchedAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-          </>
-        )}
         <HowItWorks />
         {data && (
           <>
-            <Button variant="outline" onClick={() => void load(true)} disabled={loading} className="h-10 gap-2 rounded-full">
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden /> Read the figures again
+            <Button variant="outline" onClick={() => { setRefreshKey(k => k + 1); void load(true) }} disabled={loading || figuresReading} className="h-10 gap-2 rounded-full">
+              <RefreshCw className={`h-4 w-4 ${loading || figuresReading ? 'animate-spin' : ''}`} aria-hidden /> Read the figures again
             </Button>
           </>
         )}
@@ -202,12 +200,12 @@ function ReportsInner() {
         </div>
       )}
       {/* THE FIGURES, POSTS AND CHECKS: report v2, read live (5 Nov 2026) */}
-      {clientId && <ReportV2Body clientId={clientId} month={month} onChecks={setBlockers} />}
+      {clientId && <ReportV2Body clientId={clientId} month={month} onChecks={setBlockers} refreshKey={refreshKey} onReading={setFiguresReading} />}
 
       {clientId && loading && !report && <LoadingFigures />}
       {clientId && !loading && (
         <>
-          {data && <FreshnessCard state={state} month={data.month} fetchedAt={data.fetchedAt} />}
+          {data && !figuresReading && <FreshnessCard state={state} month={data.month} fetchedAt={data.fetchedAt} />}
           {/* WHY THE POSTS WORKED, RIGHT ABOVE THE REPORT — filled by Build report, no button of its own */}
           {data?.platforms.some(p => p.platform === 'instagram') && (
             <PostBreakdowns raw={report?.posts_explained} clientId={clientId} month={month} onChange={r => setReport(r as Saved)} noButton
@@ -812,12 +810,12 @@ function EarlierVersions({ history, people }: { history: ReportVersion[]; people
  */
 function HowItWorks() {
   const [open, setOpen] = useState(false)
-  // brought up to date with the rebuilt report (5 Nov 2026)
+  // brought up to date with the three sources and their tags (4 Dec 2026: "and how the report works is wrong?")
   const steps: { title: string; body: string }[] = [
-    { title: '1. The figures are read from the client’s own accounts',
-      body: 'Every number comes from the client’s connected Instagram, Facebook, TikTok and LinkedIn accounts. Nothing is typed in by hand and nothing is posted or changed. “Read the figures again” fetches them fresh.' },
+    { title: '1. Where the figures come from',
+      body: 'Three places, and every number carries a tag saying which. Meta: Instagram and Facebook read through the client’s own Meta connection, the same numbers as their Insights screen. Zernio: any account not connected to Meta, plus TikTok and LinkedIn. Our scraper: each post’s live views, likes and comments, and the follower count, read from the account’s public page. Nothing is typed in by hand and nothing is posted or changed. “Read the figures again” fetches them fresh.' },
     { title: 'Followers',
-      body: 'Instagram: its own follows minus unfollows for the month, the same number as Instagram’s app (e.g. 82 follows − 38 unfollows = +44). Facebook, TikTok and LinkedIn: the daily follower count, first day of the month to the last. Counts only exist from the day an account was connected, so the card says “first day tracked” when that was mid-month, and “not available” when it was less than a week.' },
+      body: '“Followers now” is the count as last read, with the day. “Followers gained”: on Instagram, and on a Facebook Page connected to Meta, it is follows minus unfollows for the month, as the platform counts them (e.g. 82 follows − 38 unfollows = +44). Everywhere else it is our own daily count, taken every morning: last day of the month minus the first. A count only exists from the day we started counting, so the card says “first day tracked” when that was mid-month.' },
     { title: 'Views, reach and interactions',
       body: 'What happened during the month, on any post, including older posts and stories. “Last month” is the calendar month before. Views count every time something was seen; reach counts different people. Interactions are broken into likes, comments, shares, saves and anything else the platform counted.' },
     { title: 'Every number says what it is',
@@ -825,7 +823,7 @@ function HowItWorks() {
     { title: '2. Which posts the report is about',
       body: 'In Build report, the posts MD Media published are ticked to start. Tick any other post from the month to add it, or untick one to leave it out. The explanations and the written report are about the ticked posts; the account totals stay as context. Below the figures, all the month’s posts can be filtered by account, type and who posted them, nine at a time.' },
     { title: '3. The posts are explained',
-      body: 'Each ticked post is compared with the account’s own posts from the 90 days around it — not other accounts. The 5 best and up to 3 that fell behind are explained: the picture, the caption and the numbers, and why it did well or fell behind.' },
+      body: 'Each ticked post is compared with the account’s own posts from the 90 days around it, not other accounts. For a client connected to Meta, the posts’ numbers are Meta’s. The 5 best and up to 3 that fell behind are explained: the picture, the caption and the numbers, and why it did well or fell behind.' },
     { title: '4. The report is written',
       body: 'The AI writes the report from the numbers shown on this page, the post explanations, and the objective and notes you give it. It uses only these numbers.' },
     { title: '5. Automatic checks',
