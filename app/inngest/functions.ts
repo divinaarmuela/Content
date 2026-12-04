@@ -784,10 +784,19 @@ export const accountHealthDaily = inngest.createFunction(
     concurrency: { limit: 1 },
   },
   async ({ step }) => withRequestCache(async () => {
-    return step.run('check-accounts', async () => {
+    const health = await step.run('check-accounts', async () => {
       const { checkAllAccountsHealth } = await import('../lib/account-health')
       return checkAllAccountsHealth(new Date())
     })
+    // …AND TODAY'S FOLLOWER COUNT FOR EVERY ACCOUNT (the owner, 4 Dec 2026: "from now on let's track daily follower
+    // count"). It rides this daily job rather than a function of its own, because a NEW Inngest function does nothing
+    // until the app is re-synced (CLAUDE.md trap 5b). Its own step, so a failure here never re-runs the check above.
+    const followers = await step.run('record-followers', async () => {
+      const { recordFollowersToday } = await import('../lib/scrape-stats')
+      const r = await recordFollowersToday(new Date())
+      return { accounts: r.accounts, scraped: r.scraped, fromZernio: r.fromZernio, missed: r.missed }
+    })
+    return { health, followers }
   })
 )
 

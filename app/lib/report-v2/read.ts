@@ -5,7 +5,7 @@ import { previousMonth } from '../client-report-core'
 import { runChecks } from './checks'
 import { readAccountMonth } from './fetch'
 import { normaliseAccount } from './normalise'
-import { V2_PLATFORMS, type V2Account, type V2Platform, type V2PlatformId, type V2Report, type ZernioFetch } from './types'
+import { V2_PLATFORMS, type RawAccountMonth, type V2Account, type V2Platform, type V2PlatformId, type V2Report, type ZernioFetch } from './types'
 import { liveZernio } from './zernio'
 
 /**
@@ -17,7 +17,7 @@ export async function accountsOfClient(clientId: string): Promise<V2Account[]> {
     .list({ where: a => a.client_id === clientId && a.active !== false && (V2_PLATFORMS as readonly string[]).includes(a.platform) && !!a.provider_account_id })
   const seen = new Set<string>()
   return rows.filter(a => !seen.has(a.platform) && seen.add(a.platform))
-    .map(a => ({ id: String(a.provider_account_id), platform: a.platform as V2PlatformId, handle: a.username ?? a.name ?? null }))
+    .map(a => ({ id: String(a.provider_account_id), platform: a.platform as V2PlatformId, handle: a.username ?? a.name ?? null, rowId: a.id }))
     .sort((a, b) => V2_PLATFORMS.indexOf(a.platform) - V2_PLATFORMS.indexOf(b.platform))
 }
 
@@ -28,21 +28,53 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
   const accounts = await accountsOfClient(clientId)
   const profileId = String((client as { social_profile_id?: string | null }).social_profile_id ?? '') || null
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
-  return readFromAccounts(z, { clientId, clientName: client.name, profileId, accounts }, month, today, !!opts.compareWithLastMonth)
+  // the live app reads our own numbers over Zernio's; a test that hands in recorded Zernio answers reads those alone
+  return readFromAccounts(z, { clientId, clientName: client.name, profileId, accounts }, month, today, !!opts.compareWithLastMonth, opts.z ? undefined : ourNumbers)
+}
+
+/**
+ * OUR OWN NUMBERS OVER ZERNIO'S (the owner, 4 Dec 2026; scrape-stats-core.ts): before a month is worked out, the
+ * account's follower days get our own daily counts laid over Zernio's, and (the month being reported only) each
+ * post's views, likes and comments are read live from its public page. Returns what to say on the report about it.
+ */
+export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<string[]>
+const ourNumbers: OwnNumbers = async (raw, posts) => {
+  const notes: string[] = []
+  try {
+    const { withOurFollowerDays, liveNumbersOnto } = await import('../scrape-stats')
+    if (raw.followerStats.ok) {
+      raw.followerStats = { ok: true, data: await withOurFollowerDays(raw.followerStats.data, raw.account.id, raw.account.rowId, [previousMonth(raw.month), raw.month]) as never }
+    }
+    if (posts) {
+      const t = await liveNumbersOnto(raw.account.platform, raw.posts, { deadlineMs: 15_000 })
+      if (t.asked) notes.push(`${t.asked - t.failed} of this month's posts had their views, likes and comments read live from the platform when this report was opened${t.failed ? ` (${t.failed} could not be read live and show Zernio's last count)` : ''}; reach and saves are Zernio's last count`)
+    }
+  } catch (e) { console.error('[report] our own numbers could not be read', e instanceof Error ? e.message : e) }
+  return notes
 }
 
 /** the same, from accounts already known (the fixture tests call this) */
-export async function readFromAccounts(z: ZernioFetch, c: { clientId: string; clientName: string; profileId: string | null; accounts: V2Account[] }, month: string, today: string, compareWithLastMonth = false): Promise<V2Report> {
+export async function readFromAccounts(z: ZernioFetch, c: { clientId: string; clientName: string; profileId: string | null; accounts: V2Account[] }, month: string, today: string, compareWithLastMonth = false, own?: OwnNumbers): Promise<V2Report> {
   const gaps: string[] = []
   if (!c.accounts.length) gaps.push('This client has no account connected in Zernio')
   const platforms: V2Platform[] = []
   // one account at a time: Zernio allows about 10 calls per 2 seconds
-  for (const a of c.accounts) platforms.push(normaliseAccount(await readAccountMonth(z, a, c.profileId, month, today)))
+  for (const a of c.accounts) {
+    const raw = await readAccountMonth(z, a, c.profileId, month, today)
+    const said = own ? await own(raw, true) : []
+    const p = normaliseAccount(raw)
+    p.notes.push(...said)
+    platforms.push(p)
+  }
   let previous: { platforms: V2Platform[] } | null = null
   if (compareWithLastMonth) {
     const pm = previousMonth(month)
     previous = { platforms: [] }
-    for (const a of c.accounts) previous.platforms.push(normaliseAccount(await readAccountMonth(z, a, c.profileId, pm, today)))
+    for (const a of c.accounts) {
+      const raw = await readAccountMonth(z, a, c.profileId, pm, today)
+      if (own) await own(raw, false)
+      previous.platforms.push(normaliseAccount(raw))
+    }
   }
   return {
     clientId: c.clientId, clientName: c.clientName, month, readAt: new Date().toISOString(),

@@ -1415,6 +1415,22 @@ const GHOST_TABLES = {
     ['created_at', col('string', false)],
     ['updated_at', col('string', false)],
   ],
+  // follower_months — EVERY CONNECTED ACCOUNT'S FOLLOWER COUNT, DAY BY DAY, KEPT FOR GOOD (the owner, 4 Dec 2026: "from
+  // now on let's track daily follower count as well"; scrape-stats-core.ts). One row per account per month, id
+  // `{social_accounts id}__{YYYY-MM}`, the days inside it (`days`: 'YYYY-MM-DD' Melbourne → count; `sources`: the same
+  // days → 's' ScrapeCreators or 'z' Zernio), so a month is one read by id and the table is never read whole.
+  follower_months: [
+    ['id', col('string', false)],
+    ['account_id', col('string', false)],
+    ['provider_account_id', col('string', true)],
+    ['client_id', col('string', true)],
+    ['platform', col('string', false)],
+    ['month', col('string', false)],
+    ['days', col('unknown', false, true, false)],
+    ['sources', col('unknown', true, true, false)],
+    ['created_at', col('string', false)],
+    ['updated_at', col('string', false)],
+  ],
   // site_chats — EVERY CONVERSATION WITH THE WEBSITE'S ASSISTANT, KEPT (the owner, 3 Dec 2026: "why don't we save the
   // chat logs"; site-chat-log-core.ts). One row per chat (the id the browser gives the conversation), rewritten after
   // each reply: what was said, what the assistant did (saved a lead, offered times, booked), and how far it got.
@@ -1447,7 +1463,7 @@ for (const [ghost, cols] of Object.entries(GHOST_TABLES)) {
 }
 // Ghost tables have no `create trigger` line to be read from, so the ones that
 // carry updated_at say so here — lib/db.ts stamps the column from this set.
-for (const ghost of ['social_posts', 'post_comments', 'todos', 'todo_comments', 'todo_sections', 'schedule_notes', 'drive_uploads', 'drive_pulls', 'encode_jobs', 'drive_sources', 'drive_seen', 'video_frames', 'boards', 'board_items', 'instagram_videos', 'inbox_touches', 'comment_automations', 'automation_sends', 'data_deletion_requests', 'client_reports', 'audience_snapshots', 'site_chats', 'upsells', 'creator_campaigns', 'creators', 'campaign_creators']) updatedAt.add(ghost)
+for (const ghost of ['social_posts', 'post_comments', 'todos', 'todo_comments', 'todo_sections', 'schedule_notes', 'drive_uploads', 'drive_pulls', 'encode_jobs', 'drive_sources', 'drive_seen', 'video_frames', 'boards', 'board_items', 'instagram_videos', 'inbox_touches', 'comment_automations', 'automation_sends', 'data_deletion_requests', 'client_reports', 'audience_snapshots', 'site_chats', 'follower_months', 'upsells', 'creator_campaigns', 'creators', 'campaign_creators']) updatedAt.add(ghost)
 
 // Columns the code writes but no SQL ever created.
 //   notification_log.claimed_at — when a retrier last took the row. The stale

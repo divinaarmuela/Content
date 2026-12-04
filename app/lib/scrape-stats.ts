@@ -1,0 +1,192 @@
+import 'server-only'
+import { table } from '@/lib/db'
+import {
+  followerRequest, followersFrom, melbourneDay, mergeFollowerDays, overlayStats, postRequest, postStatsFrom,
+  type LiveStats, type ScrapeRequest,
+} from './scrape-stats-core'
+
+/**
+ * OUR OWN READ OF THE PUBLIC NUMBERS, the half that asks (scrape-stats-core.ts has the why and the rules).
+ *
+ *   recordFollowersToday  once a day: every connected account's follower count, kept for good in `follower_months`
+ *   followerDaysFor       the report's reader of those days
+ *   liveNumbersOnto       a month's posts, their views / likes / comments read live and laid over Zernio's copy
+ *
+ * NOTHING HERE MAY BREAK A REPORT OR A JOB: no key, a refused call, an answer in another shape, a slow network all
+ * read as "nothing", and the caller keeps Zernio's number.
+ */
+const BASE = 'https://api.scrapecreators.com'
+const ZERNIO = process.env.ZERNIO_API_URL ?? 'https://zernio.com/api/v1'
+
+export type ScrapeAnswer = { ok: true; data: unknown } | { ok: false; error: string }
+
+export const scrapeKeySet = () => !!process.env.SCRAPECREATORS_API_KEY?.trim()
+
+export async function scrapeGet(r: ScrapeRequest, timeoutMs = 25_000): Promise<ScrapeAnswer> {
+  const key = process.env.SCRAPECREATORS_API_KEY?.trim()
+  if (!key) return { ok: false, error: 'ScrapeCreators is not connected (no API key)' }
+  try {
+    const res = await fetch(`${BASE}${r.path}?${new URLSearchParams(r.query)}`, { headers: { 'x-api-key': key }, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
+    const body = await res.json().catch(() => null)
+    if (!res.ok) return { ok: false, error: `ScrapeCreators ${res.status}${body && typeof body === 'object' && 'message' in body ? `: ${String((body as { message?: unknown }).message).slice(0, 140)}` : ''}` }
+    return { ok: true, data: body }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'ScrapeCreators could not be reached' }
+  }
+}
+
+/** a few at a time, in order */
+async function pooled<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await work(items[i]) }
+  }))
+  return out
+}
+
+/* ── followers, day by day ───────────────────────────────────────────────── */
+
+type AccountRow = { id: string; client_id: string | null; platform: string; provider_account_id: string | null; username: string | null; active?: boolean | null }
+type ZernioAccount = { _id?: string; platform?: string; username?: string; profileUrl?: string; followersCount?: number; metadata?: { accountType?: string } }
+export type FollowerMonthRow = {
+  id: string; account_id: string; provider_account_id: string | null; client_id: string | null; platform: string; month: string
+  /** 'YYYY-MM-DD' (Melbourne) → the count read that day */
+  days: Record<string, number>
+  /** the same days → where the count came from: 's' ScrapeCreators, 'z' Zernio */
+  sources: Record<string, string>
+  updated_at?: string
+}
+
+/** Zernio's own list of connected accounts: each one's public link, its LinkedIn kind, and Zernio's last count */
+async function zernioAccounts(): Promise<Map<string, ZernioAccount>> {
+  const out = new Map<string, ZernioAccount>()
+  const key = process.env.ZERNIO_API_KEY
+  if (!key) return out
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`${ZERNIO}/accounts?limit=100&page=${page}`, { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(25_000) })
+      if (!res.ok) break
+      const j = await res.json().catch(() => ({})) as { accounts?: ZernioAccount[]; data?: ZernioAccount[] }
+      const list = j.accounts ?? j.data ?? []
+      const before = out.size
+      for (const a of list) if (a?._id) out.set(String(a._id), a)
+      if (list.length < 100 || out.size === before) break
+    }
+  } catch (e) { console.error('[followers] Zernio accounts could not be read', e instanceof Error ? e.message : e) }
+  return out
+}
+
+export type FollowerRead = { account_id: string; platform: string; username: string | null; followers: number | null; source: 'scrapecreators' | 'zernio' | null; note: string | null }
+
+/** read one account's follower count now: ScrapeCreators where it can, else Zernio's own last count */
+export async function readFollowers(row: AccountRow, z: ZernioAccount | undefined): Promise<FollowerRead> {
+  const base = { account_id: row.id, platform: row.platform, username: row.username }
+  const asked = followerRequest({ platform: row.platform, username: z?.username ?? row.username, profileUrl: z?.profileUrl ?? null, accountType: z?.metadata?.accountType ?? null })
+  let note: string | null = asked.request ? null : asked.why
+  if (asked.request) {
+    const a = await scrapeGet(asked.request)
+    if (a.ok) {
+      const n = followersFrom(row.platform, a.data)
+      if (n != null) return { ...base, followers: n, source: 'scrapecreators', note: null }
+      note = 'the answer carried no follower count'
+    } else note = a.error
+  }
+  const fallback = typeof z?.followersCount === 'number' && Number.isFinite(z.followersCount) ? Math.round(z.followersCount) : null
+  return { ...base, followers: fallback, source: fallback != null ? 'zernio' : null, note }
+}
+
+/**
+ * ONCE A DAY: every connected account's follower count, filed under today (Melbourne). One row per account per month,
+ * the days inside it, so a month's days are one read by id and the table never has to be read whole.
+ */
+export async function recordFollowersToday(now = new Date(), opts: { onlyAccountId?: string } = {}): Promise<{ accounts: number; scraped: number; fromZernio: number; missed: number; reads: FollowerRead[] }> {
+  const rows = (await table<AccountRow>('social_accounts').list({ where: a => a.active !== false && !!a.client_id && !!a.provider_account_id }))
+    .filter(a => !opts.onlyAccountId || a.id === opts.onlyAccountId)
+  const zs = await zernioAccounts()
+  const day = melbourneDay(now)
+  const month = day.slice(0, 7)
+  const reads = await pooled(rows, 5, async row => {
+    const read = await readFollowers(row, zs.get(String(row.provider_account_id)))
+    if (read.followers == null || !read.source) return read
+    const id = `${row.id}__${month}`
+    try {
+      await table<FollowerMonthRow>('follower_months').claim(id, cur => ({
+        id, account_id: row.id, provider_account_id: row.provider_account_id, client_id: row.client_id, platform: row.platform, month,
+        days: { ...(cur?.days ?? {}), [day]: read.followers! },
+        sources: { ...(cur?.sources ?? {}), [day]: read.source === 'scrapecreators' ? 's' : 'z' },
+      }))
+    } catch (e) { read.note = `could not be saved: ${e instanceof Error ? e.message : e}` }
+    return read
+  })
+  return {
+    accounts: rows.length,
+    scraped: reads.filter(r => r.source === 'scrapecreators').length,
+    fromZernio: reads.filter(r => r.source === 'zernio').length,
+    missed: reads.filter(r => !r.source).length,
+    reads,
+  }
+}
+
+/** our own days for one account over the months named ('YYYY-MM'), oldest first */
+export async function followerDaysFor(accountRowId: string, months: readonly string[]): Promise<{ day: string; followers: number }[]> {
+  const out: { day: string; followers: number }[] = []
+  for (const m of [...new Set(months)]) {
+    const row = await table<FollowerMonthRow>('follower_months').get(`${accountRowId}__${m}`).catch(() => null)
+    for (const [day, followers] of Object.entries(row?.days ?? {})) if (typeof followers === 'number') out.push({ day, followers })
+  }
+  return out.sort((a, b) => a.day.localeCompare(b.day))
+}
+
+/** Zernio's follower-stats answer for one account, with our own days laid over it (ours win a shared day) */
+export async function withOurFollowerDays(answerData: unknown, providerAccountId: string, accountRowId: string | null | undefined, months: readonly string[]): Promise<unknown> {
+  if (!accountRowId) return answerData
+  const ours = await followerDaysFor(accountRowId, months)
+  if (!ours.length) return answerData
+  const data = (answerData && typeof answerData === 'object' ? answerData : {}) as { stats?: Record<string, unknown> }
+  return { ...data, stats: { ...(data.stats ?? {}), [providerAccountId]: mergeFollowerDays(data.stats?.[providerAccountId], ours) } }
+}
+
+/* ── a month's posts, read live ──────────────────────────────────────────── */
+
+type RawPost = Record<string, unknown> & { analytics?: Record<string, unknown>; platforms?: { platform?: string; platformPostUrl?: string }[] }
+
+const urlOfPost = (p: RawPost, platform: string): string | null => {
+  const own = typeof p.platformPostUrl === 'string' ? p.platformPostUrl : null
+  const onPlatform = Array.isArray(p.platforms) ? p.platforms.find(x => String(x?.platform ?? '') === platform)?.platformPostUrl : null
+  return own || (typeof onPlatform === 'string' ? onPlatform : null) || null
+}
+
+/**
+ * LAY THE LIVE NUMBERS OVER A MONTH'S POSTS, in place, on Zernio's own answers (`{ posts: [...] }`), before the report
+ * works anything out from them, so a post and the totals built from posts agree. Stories are left alone (no public
+ * page). Bounded: at most `max` posts, a few at a time, and it stops asking at the deadline; whatever was not reached
+ * keeps Zernio's number.
+ */
+export async function liveNumbersOnto(platform: string, answers: readonly { ok: boolean; data?: unknown }[], opts: { max?: number; deadlineMs?: number } = {}): Promise<{ asked: number; changed: number; failed: number }> {
+  const tally = { asked: 0, changed: 0, failed: 0 }
+  if (!scrapeKeySet()) return tally
+  const posts: RawPost[] = []
+  for (const a of answers) {
+    const list = a.ok ? (a.data as { posts?: unknown } | undefined)?.posts : null
+    if (Array.isArray(list)) for (const p of list) if (p && typeof p === 'object') posts.push(p as RawPost)
+  }
+  const todo = posts
+    .filter(p => String(p.mediaProductType ?? '').toUpperCase() !== 'STORY')
+    .map(p => ({ p, request: postRequest(platform, urlOfPost(p, platform)) }))
+    .filter((x): x is { p: RawPost; request: ScrapeRequest } => !!x.request)
+    .slice(0, opts.max ?? 80)
+  const stopAt = Date.now() + (opts.deadlineMs ?? 25_000)
+  await pooled(todo, 8, async ({ p, request }) => {
+    if (Date.now() > stopAt) return
+    tally.asked++
+    const a = await scrapeGet(request, 15_000)
+    if (!a.ok) { tally.failed++; return }
+    const live: LiveStats = postStatsFrom(platform, a.data)
+    const held = p.analytics ?? (p as { metrics?: unknown }).metrics
+    const before = (held && typeof held === 'object' ? held : {}) as Record<string, unknown>
+    const after = overlayStats(before, live, new Date().toISOString())
+    if (after !== before) { p.analytics = after; tally.changed++ }
+  })
+  return tally
+}

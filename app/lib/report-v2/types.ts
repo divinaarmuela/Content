@@ -7,7 +7,8 @@ import type { AccountMetric, Figure, PostExtra, PostKind, PostStat } from './def
 export type V2PlatformId = 'instagram' | 'facebook' | 'tiktok' | 'linkedin'
 export const V2_PLATFORMS: readonly V2PlatformId[] = ['instagram', 'facebook', 'tiktok', 'linkedin']
 
-export type V2Account = { id: string; platform: V2PlatformId; handle: string | null }
+/** `id` is Zernio's id for the account; `rowId` is our own `social_accounts` row (our follower days are filed under it) */
+export type V2Account = { id: string; platform: V2PlatformId; handle: string | null; rowId?: string }
 
 /** what a Zernio read gave back */
 export type ZernioAnswer<T = Record<string, unknown>> = { ok: true; data: T } | { ok: false; error: string }
