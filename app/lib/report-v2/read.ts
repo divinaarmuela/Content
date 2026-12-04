@@ -29,7 +29,8 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
   const profileId = String((client as { social_profile_id?: string | null }).social_profile_id ?? '') || null
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
   // the live app reads our own numbers over Zernio's; a test that hands in recorded Zernio answers reads those alone
-  return readFromAccounts(z, { clientId, clientName: client.name, profileId, accounts }, month, today, !!opts.compareWithLastMonth, opts.z ? undefined : ourNumbers)
+  const zone = String((client as { timezone?: string | null }).timezone ?? '').trim() || 'Australia/Melbourne'
+  return readFromAccounts(z, { clientId, clientName: client.name, profileId, accounts }, month, today, !!opts.compareWithLastMonth, opts.z ? undefined : ourNumbersFor(clientId, zone))
 }
 
 /**
@@ -37,23 +38,38 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
  * account's follower days get our own daily counts laid over Zernio's, and (the month being reported only) each
  * post's views, likes and comments are read live from its public page. Returns what to say on the report about it.
  */
-export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<string[]>
+export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<{ notes: string[]; latest?: V2Platform['followers']['latest'] }>
 /** FROM NOVEMBER 2026 (the owner, 4 Dec 2026: "starting November is ScrapeCreators, October is Zernio"): a month before
  *  it is reported from Zernio alone, as it was read at the time, so November is compared with October as October stood */
 export const OWN_NUMBERS_FROM = '2026-11'
-const ourNumbers: OwnNumbers = async (raw, posts) => {
+const ourNumbersFor = (clientId: string, zone: string): OwnNumbers => async (raw, posts) => {
   const notes: string[] = []
+  let latest: V2Platform['followers']['latest'] = null
+  // META FIRST (the owner, 4 Dec 2026: "if a Meta account is connected, override it with that … for FB and Instagram"):
+  // a client connected through our own Meta app has that account's figures read from Meta itself (meta-direct.ts)
+  let fromMeta = false
   try {
-    const { withOurFollowerDays, liveNumbersOnto } = await import('../scrape-stats')
+    const { metaDirectOnto } = await import('./meta-direct')
+    const meta = await metaDirectOnto(clientId, raw, zone, posts)
+    if (meta) { fromMeta = meta.used; if (posts) notes.push(...meta.notes) }
+  } catch (e) { console.error('[report] the Meta read failed', e instanceof Error ? e.message : e) }
+  try {
+    const { withOurFollowerDays, liveNumbersOnto, latestFollowers, officeViewsOnto } = await import('../scrape-stats')
+    if (posts) latest = await latestFollowers(raw.account.rowId)
     if (raw.followerStats.ok) {
       raw.followerStats = { ok: true, data: await withOurFollowerDays(raw.followerStats.data, raw.account.id, raw.account.rowId, [previousMonth(raw.month), raw.month]) as never }
     }
-    if (posts && raw.month >= OWN_NUMBERS_FROM) {
+    if (posts && raw.month >= OWN_NUMBERS_FROM && !(fromMeta && raw.account.platform === 'instagram')) {
       const t = await liveNumbersOnto(raw.account.platform, raw.posts, { deadlineMs: 15_000 })
+      // the reels a scraper is refused (age restricted) go to our own signed-in reader, one read for the lot
+      if (raw.account.platform === 'instagram' && t.restricted.length) {
+        const said = await officeViewsOnto(raw.account.handle, t.restricted).catch(() => null)
+        if (said) notes.push(said)
+      }
       if (t.asked) notes.push(`${t.asked - t.failed} of this month's posts had their views, likes and comments read live from the platform when this report was opened${t.failed ? ` (${t.failed} could not be read live and show Zernio's last count)` : ''}; reach and saves are Zernio's last count`)
     }
   } catch (e) { console.error('[report] our own numbers could not be read', e instanceof Error ? e.message : e) }
-  return notes
+  return { notes, latest }
 }
 
 /** the same, from accounts already known (the fixture tests call this) */
@@ -64,9 +80,9 @@ export async function readFromAccounts(z: ZernioFetch, c: { clientId: string; cl
   // one account at a time: Zernio allows about 10 calls per 2 seconds
   for (const a of c.accounts) {
     const raw = await readAccountMonth(z, a, c.profileId, month, today)
-    const said = own ? await own(raw, true) : []
+    const said = own ? await own(raw, true) : null
     const p = normaliseAccount(raw)
-    p.notes.push(...said)
+    if (said) { p.notes.push(...said.notes); p.followers.latest = said.latest ?? null }
     platforms.push(p)
   }
   let previous: { platforms: V2Platform[] } | null = null

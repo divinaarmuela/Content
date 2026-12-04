@@ -101,6 +101,16 @@ describe('Build report writes from the same numbers the page shows', () => {
   })
 })
 
+describe('the follower count itself is on the report, from the account scrape (the owner, 4 Dec 2026)', () => {
+  it('the report reads the newest count we hold for the account and the page draws it as "Followers now"', () => {
+    expect(readFileSync('app/lib/scrape-stats.ts', 'utf8')).toContain('export async function latestFollowers(')
+    expect(readFileSync('app/lib/report-v2/read.ts', 'utf8')).toContain('if (posts) latest = await latestFollowers(raw.account.rowId)')
+    const page = readFileSync('app/dashboard/reports/v2/PlatformSection.tsx', 'utf8')
+    expect(page).toContain('<FigureCard label="Followers now" platformName={name}')
+    expect(page).toContain('public page for the account, read once a day')
+  })
+})
+
 describe('where it is wired', () => {
   it('the daily accounts job records the day\'s followers as its own step (no new function to re-sync)', () => {
     const fn = readFileSync('app/inngest/functions.ts', 'utf8')
@@ -114,10 +124,42 @@ describe('where it is wired', () => {
     expect(read).toContain('liveNumbersOnto(raw.account.platform, raw.posts')
     // November 2026 onwards; October and earlier stay Zernio's ("starting November is ScrapeCreators, October is Zernio")
     expect(read).toContain("export const OWN_NUMBERS_FROM = '2026-11'")
-    expect(read).toContain('if (posts && raw.month >= OWN_NUMBERS_FROM) {')
+    expect(read).toContain("if (posts && raw.month >= OWN_NUMBERS_FROM && !(fromMeta && raw.account.platform === 'instagram')) {")
   })
   it('the check route is a super admin\'s', () => {
     const r = readFileSync('app/api/reports/scrape-check/route.ts', 'utf8')
     expect(r.match(/requireRole\('super_admin'\)/g)?.length).toBe(2)
+  })
+})
+
+describe('a figure says whose number it is, not the address it was read from (the owner, 4 Dec 2026: "why say Zernio")', () => {
+  it('the platform is named, and the connection is not', async () => {
+    const { sourceWords, DEFINITIONS } = await import('../app/lib/report-v2/definitions')
+    for (const [platform, name] of [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['linkedin', 'LinkedIn']] as const) {
+      for (const def of Object.values(DEFINITIONS[platform])) {
+        const words = sourceWords(def!.source, name)
+        expect(words, def!.source).not.toMatch(/zernio|analytics|granularity/i)
+        expect(words.length).toBeGreaterThan(8)
+      }
+    }
+    expect(sourceWords(DEFINITIONS.instagram.views!.source, 'Instagram')).toBe('Instagram’s own insights for the account, the calendar month')
+    expect(sourceWords("the month's posts' own numbers (Zernio /analytics)", 'TikTok')).toBe('added up from this month’s posts')
+    expect(sourceWords(null, 'Instagram')).toBe('')
+  })
+  it('the card shows those words and keeps the technical line on hover', () => {
+    const card = readFileSync('app/dashboard/reports/v2/FigureCard.tsx', 'utf8')
+    expect(card).toContain('title={figure.source} data-source>From {sourceWords(figure.source, platformName)}</span>')
+  })
+})
+
+describe('Instagram followers gained is our own count from November 2026 (the owner, 4 Dec 2026)', () => {
+  it('the rule and where it is applied', async () => {
+    const { OWN_FOLLOWERS_FROM } = await import('../app/lib/report-v2/definitions')
+    expect(OWN_FOLLOWERS_FROM).toBe('2026-11')
+    const n = readFileSync('app/lib/report-v2/normalise.ts', 'utf8')
+    expect(n).toContain('const ownCount = (month: string, daily: Figure) => month >= OWN_FOLLOWERS_FROM && hasValue(daily)')
+    expect(n).toContain('if (!ownCount(raw.month, dailyGained)) { gained = val(net.follows - net.unfollows')
+    // the month it is compared with follows the same rule: October stays Instagram's own count
+    expect(n).toContain('if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily))')
   })
 })

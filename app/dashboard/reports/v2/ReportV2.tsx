@@ -106,6 +106,7 @@ export function ReportV2Body({ clientId, month, showShareBox = false, onChecks }
           <RefreshCw className={`mr-1 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />Read the figures again
         </Button>
       </div>
+      {loading && <ReadingFigures />}
       {loading && <div className="grid gap-3 sm:grid-cols-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>}
       {error && <p className="rounded-md border border-accent-red/40 bg-accent-red/10 p-3 text-[14px] text-accent-red">{error}</p>}
 
@@ -177,5 +178,42 @@ function Pick({ label, value, options, onChange, placeholder, wide = false }: {
         {options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
+  )
+}
+
+/**
+ * WHILE THE FIGURES ARE READ (the owner, 4 Dec 2026: "read figures taking a while, at least put a nice animation").
+ * A report is read fresh every time: each platform's month, every post live from its public page, the follower
+ * counts. That is twenty seconds to a minute, and all the page showed was three grey boxes. This says what is being
+ * read and how long it has been; the list is what a read does, not a progress meter, so nothing is ticked off.
+ */
+function ReadingFigures() {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => { const t = setInterval(() => setSeconds(n => n + 1), 1000); return () => clearInterval(t) }, [])
+  const steps = [
+    'Each platform’s figures for the month',
+    'Every post’s views, likes and comments, read live from its page',
+    'Followers: today’s count against the month before',
+    'A check that the numbers add up',
+  ]
+  return (
+    <div role="status" aria-live="polite" data-reading-figures className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[16px] font-semibold">Reading the figures…</p>
+        <p className="text-[13px] tabular-nums text-muted-foreground">{seconds} s · usually 20 to 60 seconds</p>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
+        <div className="h-full w-1/3 rounded-full bg-accent-blue [animation:reading-slide_1.4s_ease-in-out_infinite] motion-reduce:[animation:none] motion-reduce:w-full motion-reduce:opacity-40" />
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {steps.map((t, i) => (
+          <li key={t} className="flex items-center gap-2.5 text-[14px] text-muted-foreground">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-blue [animation:reading-dot_1.6s_ease-in-out_infinite] motion-reduce:[animation:none]" style={{ animationDelay: `${i * 0.3}s` }} />
+            {t}
+          </li>
+        ))}
+      </ul>
+      <style>{'@keyframes reading-slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } } @keyframes reading-dot { 0%, 100% { opacity: 0.25; transform: scale(0.8) } 50% { opacity: 1; transform: scale(1.15) } }'}</style>
+    </div>
   )
 }

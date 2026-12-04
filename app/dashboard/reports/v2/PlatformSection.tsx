@@ -24,9 +24,11 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
   const given = (k: AccountMetric) => !!defs[k]
   const byPosts = p.countedAs === 'posts'
   const f = p.followers
-  const followerNote = f.follows != null && f.unfollows != null
-    ? `${f.follows.toLocaleString('en-AU')} follows − ${f.unfollows.toLocaleString('en-AU')} unfollows, as Instagram counts them`
-    : f.start != null && f.end != null && f.trackedFrom ? `${f.start.toLocaleString('en-AU')} on ${f.trackedFrom} → ${f.end.toLocaleString('en-AU')} (Zernio's daily count)` : null
+  // which count the gain is: Instagram's own follows − unfollows, or the daily follower count (first day → last day)
+  const igOwn = f.follows != null && f.unfollows != null ? `${f.follows.toLocaleString('en-AU')} follows − ${f.unfollows.toLocaleString('en-AU')} unfollows, as Instagram counts them` : null
+  const byCount = f.start != null && f.end != null && f.trackedFrom ? `${f.start.toLocaleString('en-AU')} on ${f.trackedFrom} → ${f.end.toLocaleString('en-AU')}, the follower count read once a day` : null
+  const gainIsIgOwn = /follows_and_unfollows/.test(String(f.gained.source ?? ''))
+  const followerNote = gainIsIgOwn ? igOwn : byCount ? (igOwn ? `${byCount}. Instagram’s own count for the month: ${igOwn}` : byCount) : igOwn
   return (
     <section className="flex flex-col gap-4" data-platform={p.platform}>
       <header className="flex flex-wrap items-baseline gap-2">
@@ -41,6 +43,13 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
         {p.notes.map(n => <div key={n} className="mt-1 text-muted-foreground">{n}</div>)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* THE COUNT ITSELF, FROM THE ACCOUNT SCRAPE (the owner, 4 Dec 2026: "we can still get the followers count … from the
+            account scrape"): what the account's own page says, as last read, beside what it gained */}
+        {f.latest && (
+          <FigureCard label="Followers now" platformName={name}
+            figure={{ state: 'value', value: f.latest.count, source: f.latest.source === 's' ? `${name}’s public page for the account, read once a day` : `${name}’s own count, read once a day` }}
+            note={`as read on ${new Date(`${f.latest.day}T00:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`} />
+        )}
         <FigureCard label="Followers gained" figure={f.gained} previous={f.previousGained} platformName={name} note={followerNote} signed />
         {HEADLINE.filter(given).map(k => (
           <FigureCard key={k} label={byPosts ? `${LABEL[k]} on the month's posts` : `${LABEL[k]} in the month`} figure={p.figures[k]} previous={p.previous[k as 'views']} platformName={name}

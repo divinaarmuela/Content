@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
-import { changeOf, figureWords, hasValue, type Figure } from '../../../lib/report-v2/definitions'
+import { changeOf, figureWords, hasValue, sourceWords, type Figure } from '../../../lib/report-v2/definitions'
 
 /** REPORT V2 — one number with its state: a value, or in words why there is none. No % against a non-value or a 0. */
 export default function FigureCard({ label, figure, previous, platformName, note, signed = false }: {
@@ -23,7 +23,7 @@ export default function FigureCard({ label, figure, previous, platformName, note
         {previous && <span className="text-muted-foreground">last month: {hasValue(previous) ? previous.value!.toLocaleString('en-AU') : figureWords(previous, platformName).toLowerCase()}</span>}
       </span>
       {note && <span className="text-[12px] leading-snug text-muted-foreground">{note}</span>}
-      {figure.source && <span className="text-[11px] leading-snug text-muted-foreground/80" title={figure.source}>Source: {figure.source}</span>}
+      {figure.source && <span className="text-[11px] leading-snug text-muted-foreground/80" title={figure.source} data-source>From {sourceWords(figure.source, platformName)}</span>}
     </div>
   )
 }

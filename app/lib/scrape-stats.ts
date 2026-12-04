@@ -1,5 +1,6 @@
 import 'server-only'
 import { table } from '@/lib/db'
+import { isAgeRestricted, shortcodeOf } from './office-reader-core'
 import {
   followerRequest, followersFrom, melbourneDay, mergeFollowerDays, overlayStats, postRequest, postStatsFrom,
   type LiveStats, type ScrapeRequest,
@@ -138,6 +139,24 @@ export async function followerDaysFor(accountRowId: string, months: readonly str
   return out.sort((a, b) => a.day.localeCompare(b.day))
 }
 
+/**
+ * THE ACCOUNT'S FOLLOWERS NOW, FROM THE ACCOUNT SCRAPE (the owner, 4 Dec 2026: "we can still get the followers count
+ * … from the account scrape"): the newest count we hold for it, the day it was read, and whether that read was the
+ * account's own public page ('s') or Zernio's count ('z', where the page gives none). Null before the first read.
+ */
+export async function latestFollowers(accountRowId: string | null | undefined, now = new Date()): Promise<{ count: number; day: string; source: 's' | 'z' } | null> {
+  if (!accountRowId) return null
+  const thisMonth = melbourneDay(now).slice(0, 7)
+  const lastMonth = new Date(Date.UTC(Number(thisMonth.slice(0, 4)), Number(thisMonth.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7)
+  for (const m of [thisMonth, lastMonth]) {
+    const row = await table<FollowerMonthRow>('follower_months').get(`${accountRowId}__${m}`).catch(() => null)
+    const days = Object.keys(row?.days ?? {}).filter(d => typeof row!.days[d] === 'number').sort()
+    const day = days[days.length - 1]
+    if (row && day) return { count: row.days[day], day, source: row.sources?.[day] === 's' ? 's' : 'z' }
+  }
+  return null
+}
+
 /** Zernio's follower-stats answer for one account, with our own days laid over it (ours win a shared day) */
 export async function withOurFollowerDays(answerData: unknown, providerAccountId: string, accountRowId: string | null | undefined, months: readonly string[]): Promise<unknown> {
   if (!accountRowId) return answerData
@@ -148,6 +167,32 @@ export async function withOurFollowerDays(answerData: unknown, providerAccountId
 }
 
 /* ── a month's posts, read live ──────────────────────────────────────────── */
+
+/**
+ * THE REELS NO SCRAPER MAY SEE, THROUGH THE OFFICE READER (the owner, 4 Dec 2026: "build the office reader"). The posts
+ * ScrapeCreators refused as age restricted get their views from one read of the account's Reels tab by our own
+ * signed-in reader (office-reader.ts). Reels only: a picture has no public view count for anybody. Returns what to
+ * say on the report, or null when there was nothing to ask.
+ */
+export async function officeViewsOnto(handle: string | null | undefined, restricted: readonly RawPost[]): Promise<string | null> {
+  const reels = restricted.map(p => ({ p, code: shortcodeOf(urlOfPost(p, 'instagram')), reel: /\/reels?\//i.test(String(urlOfPost(p, 'instagram') ?? '')) })).filter(x => x.code && x.reel)
+  if (!reels.length || !handle) return null
+  const { officeReelPlays } = await import('./office-reader')
+  const r = await officeReelPlays(handle, 60_000)
+  const n = reels.length, word = n === 1 ? 'reel is' : 'reels are'
+  if (!r.ok) return `${n} ${word} age-restricted on Instagram, so only a signed-in adult can see ${n === 1 ? 'its' : 'their'} views; our office reader could not read ${n === 1 ? 'it' : 'them'} just now (${r.why}), so ${n === 1 ? 'it shows' : 'they show'} Zernio’s last count`
+  let read = 0
+  for (const { p, code } of reels) {
+    const plays = r.plays[code!]
+    if (!plays) continue
+    const held = p.analytics ?? (p as { metrics?: unknown }).metrics
+    const before = (held && typeof held === 'object' ? held : {}) as Record<string, unknown>
+    const after = overlayStats(before, { views: plays }, r.readAt)
+    if (after !== before) p.analytics = after
+    read++
+  }
+  return `${n} ${word} age-restricted on Instagram; ${read} had ${read === 1 ? 'its' : 'their'} views read by our own office reader${read < n ? ` (${n - read} not found on the Reels tab)` : ''}`
+}
 
 type RawPost = Record<string, unknown> & { analytics?: Record<string, unknown>; platforms?: { platform?: string; platformPostUrl?: string }[] }
 
@@ -163,8 +208,10 @@ const urlOfPost = (p: RawPost, platform: string): string | null => {
  * page). Bounded: at most `max` posts, a few at a time, and it stops asking at the deadline; whatever was not reached
  * keeps Zernio's number.
  */
-export async function liveNumbersOnto(platform: string, answers: readonly { ok: boolean; data?: unknown }[], opts: { max?: number; deadlineMs?: number } = {}): Promise<{ asked: number; changed: number; failed: number }> {
-  const tally = { asked: 0, changed: 0, failed: 0 }
+export async function liveNumbersOnto(platform: string, answers: readonly { ok: boolean; data?: unknown }[], opts: { max?: number; deadlineMs?: number } = {}): Promise<{ asked: number; changed: number; failed: number; restricted: RawPost[] }> {
+  /** the posts the scraper was refused as age restricted: only a signed-in adult sees them (office-reader-core.ts) */
+  const restricted: RawPost[] = []
+  const tally = { asked: 0, changed: 0, failed: 0, restricted }
   if (!scrapeKeySet()) return tally
   const posts: RawPost[] = []
   for (const a of answers) {
@@ -181,7 +228,7 @@ export async function liveNumbersOnto(platform: string, answers: readonly { ok: 
     if (Date.now() > stopAt) return
     tally.asked++
     const a = await scrapeGet(request, 15_000)
-    if (!a.ok) { tally.failed++; return }
+    if (!a.ok) { tally.failed++; if (isAgeRestricted(a.error)) restricted.push(p); return }
     const live: LiveStats = postStatsFrom(platform, a.data)
     const held = p.analytics ?? (p as { metrics?: unknown }).metrics
     const before = (held && typeof held === 'object' ? held : {}) as Record<string, unknown>

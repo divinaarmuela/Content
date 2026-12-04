@@ -4,7 +4,7 @@
  */
 import { monthRange, previousMonth } from '../client-report-core'
 import {
-  accountGives, DEFINITIONS, followerGain, followerPoints, hasValue, igNetFollows, notGiven, notTracked, postExtraGiven, postGives, POST_STATS, unreadable, val,
+  accountGives, DEFINITIONS, OWN_FOLLOWERS_FROM, followerGain, followerPoints, hasValue, igNetFollows, notGiven, notTracked, postExtraGiven, postGives, POST_STATS, unreadable, val,
   type Figure, type MetricPlatform, type PostExtra, type PostKind, type PostStat,
 } from './definitions'
 import { MONTH_METRICS, type MonthMetric, type RawAccountMonth, type V2Platform, type V2PlatformId, type V2Post, type ZernioAnswer } from './types'
@@ -217,10 +217,12 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
     }
     // INSTAGRAM'S OWN NET (5 Nov 2026: Anthony October 82 follows − 38 unfollows = +44, the app's figure)
     const net = raw.ig.net.ok ? igNetFollows(raw.ig.net.data) : null
-    if (net) { follows = net.follows; unfollows = net.unfollows; gained = val(net.follows - net.unfollows, IG.followersGained?.source); gained.since = from }
+    // …from OWN_FOLLOWERS_FROM the gain is the daily count like every other platform; Instagram's own stays beside it
+    const ownCount = (month: string, daily: Figure) => month >= OWN_FOLLOWERS_FROM && hasValue(daily)
+    if (net) { follows = net.follows; unfollows = net.unfollows; if (!ownCount(raw.month, dailyGained)) { gained = val(net.follows - net.unfollows, IG.followersGained?.source); gained.since = from } }
     else notes.push("Instagram's own follows and unfollows could not be read, so the gain is from Zernio's daily count")
     const pnet = raw.ig.prevNet.ok ? igNetFollows(raw.ig.prevNet.data) : null
-    if (pnet) { previousGained = val(pnet.follows - pnet.unfollows, IG.followersGained?.source); previousGained.since = prevRange.from }
+    if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily)) { previousGained = val(pnet.follows - pnet.unfollows, IG.followersGained?.source); previousGained.since = prevRange.from }
   }
 
   return {

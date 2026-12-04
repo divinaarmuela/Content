@@ -67,6 +67,9 @@ export type V2Platform = {
     unfollows: number | null
     /** the daily-count gain, kept beside Instagram's net for the checks */
     dailyGained: Figure
+    /** the account's followers now, from our own daily read of the account (scrape-stats `latestFollowers`): the count,
+     *  the day it was read, and 's' = the account's public page, 'z' = Zernio's count */
+    latest?: { count: number; day: string; source: 's' | 'z' } | null
   }
   /** Instagram: total_interactions beyond likes + comments + shares + saves */
   interactionsOther: number | null

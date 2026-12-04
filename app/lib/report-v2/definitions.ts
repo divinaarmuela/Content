@@ -109,6 +109,23 @@ export const DEFINITIONS: Record<MetricPlatform, Partial<Record<AccountMetric, M
   },
 }
 
+/**
+ * WHERE A FIGURE COMES FROM, IN PLAIN WORDS (the owner, 4 Dec 2026, reading "Source: Zernio /analytics/instagram/
+ * account-insights …" under every figure: "why say Zernio"). The figure IS the platform's own; Zernio is only the
+ * connection it is read through, and its address means nothing to the person reading a report. The card says whose
+ * number it is; the technical line stays on hover for whoever has to trace one.
+ */
+export function sourceWords(source: string | null | undefined, platformName: string): string {
+  const s = String(source ?? '')
+  if (!s) return ''
+  if (/follows_and_unfollows/.test(s)) return `${platformName}’s own count of follows and unfollows`
+  if (/account-insights/.test(s)) return `${platformName}’s own insights for the account, the calendar month`
+  if (s.includes('analytics/dashboard')) return `${platformName}’s own figures, day by day over the month`
+  if (/follower-stats/.test(s)) return 'the follower count, read once a day'
+  if (/month's posts' own numbers/.test(s)) return 'added up from this month’s posts'
+  return s.replace(/^Zernio\s+/i, '').replace(/\s*\(Zernio[^)]*\)/i, '')
+}
+
 /** does the platform report this account-level number at all */
 export function accountGives(platform: string, metric: AccountMetric): boolean {
   return !!DEFINITIONS[platform as MetricPlatform]?.[metric]
@@ -182,6 +199,16 @@ export function followerGain(points: readonly FollowerPoint[], from: string, to:
   if (days < minDays) return { ...notTracked(first.date, FOLLOW) }
   return { state: 'value', value: last.followers - first.followers, since: first.date, source: FOLLOW, start: first.followers, end: last.followers, startDay: first.date, endDay: last.date }
 }
+
+/**
+ * INSTAGRAM'S FOLLOWERS GAINED IS OUR OWN COUNT, FROM NOVEMBER 2026 (the owner, 4 Dec 2026: "we can create our own
+ * follower counts … it's just on Instagram"; "starting November is ScrapeCreators, October is Zernio"). Every other
+ * platform's gain was already the daily count, last day minus first; Instagram alone used its own follows minus
+ * unfollows, read through Zernio. From this month on Instagram is counted the same way as the rest: the account's
+ * follower count, read once a day, last day of the month minus the first day we hold. Instagram's follows and
+ * unfollows are still shown beside it. A month where the daily count cannot give a figure keeps Instagram's own.
+ */
+export const OWN_FOLLOWERS_FROM = '2026-11'
 
 export const IG_FOLLOWS_SOURCE = 'Zernio /analytics/instagram/account-insights follows_and_unfollows by follow_type (Instagram\'s own net)'
 
