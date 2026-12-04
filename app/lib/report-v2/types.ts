@@ -58,6 +58,11 @@ export type V2Platform = {
   handle: string | null
   /** 'month' = what happened during the month on any post; 'posts' = the month's posts' own numbers (said as such) */
   countedAs: 'month' | 'posts'
+  /** WHO GAVE THE NUMBERS (the owner, 4 Dec 2026: "can the numbers mention where it got from, cuz right now we have
+   *  Meta, scraper and Zernio"): 'meta' = this client's own Meta connection, else Zernio */
+  via?: 'meta' | 'zernio'
+  /** this month's posts had their numbers read live by our scraper on top of Zernio's */
+  livePosts?: boolean
   figures: Record<MonthMetric, Figure>
   previous: Record<'views' | 'reach' | 'interactions', Figure>
   followers: {

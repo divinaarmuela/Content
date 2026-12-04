@@ -126,6 +126,25 @@ export function sourceWords(source: string | null | undefined, platformName: str
   return s.replace(/^Zernio\s+/i, '').replace(/\s*\(Zernio[^)]*\)/i, '')
 }
 
+/**
+ * WHO GAVE A NUMBER, in one or two words, shown on the number itself (the owner, 4 Dec 2026: "can the numbers mention
+ * where it got from, cuz right now we have Meta, scraper and Zernio").
+ *   - a follower count kept day by day is OUR OWN daily count (each day read from Meta, the scraper or Zernio)
+ *   - a platform read through the client's own Meta connection: Meta
+ *   - a figure added up from the month's posts, when those posts were read live: Zernio and our scraper
+ *   - everything else: Zernio
+ */
+export function providerOf(source: string | null | undefined, via: 'meta' | 'zernio' | undefined, livePosts = false): string {
+  const s = String(source ?? '')
+  if (!s) return ''
+  if (/follower-stats/.test(s)) return 'Our daily count'
+  if (via === 'meta') return 'Meta'
+  if (livePosts && /month's posts' own numbers/.test(s)) return 'Zernio + our scraper'
+  return 'Zernio'
+}
+/** the same for the "followers now" count: the day's read was Meta's ('m'), the scraper's ('s') or Zernio's ('z') */
+export const followerProvider = (source: 's' | 'z' | 'm'): string => (source === 'm' ? 'Meta' : source === 's' ? 'Our scraper' : 'Zernio')
+
 /** does the platform report this account-level number at all */
 export function accountGives(platform: string, metric: AccountMetric): boolean {
   return !!DEFINITIONS[platform as MetricPlatform]?.[metric]

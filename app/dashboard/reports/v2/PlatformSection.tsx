@@ -1,5 +1,5 @@
 import { platformLabel, monthLabel } from '../../../lib/client-report-core'
-import { DEFINITIONS, givesWords, hasValue, type AccountMetric, type MetricPlatform } from '../../../lib/report-v2/definitions'
+import { DEFINITIONS, followerProvider, givesWords, hasValue, providerOf, type AccountMetric, type MetricPlatform } from '../../../lib/report-v2/definitions'
 import type { MonthMetric, V2Platform } from '../../../lib/report-v2/types'
 import FigureCard from './FigureCard'
 
@@ -25,6 +25,7 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
   const byPosts = p.countedAs === 'posts'
   const f = p.followers
   // which count the gain is: Instagram's own follows − unfollows, or the daily follower count (first day → last day)
+  const by = (fig: { source?: string | null }) => providerOf(fig.source, p.via, p.livePosts)
   const igOwn = f.follows != null && f.unfollows != null ? `${f.follows.toLocaleString('en-AU')} follows − ${f.unfollows.toLocaleString('en-AU')} unfollows, as ${name} counts them` : null
   const byCount = f.start != null && f.end != null && f.trackedFrom ? `${f.start.toLocaleString('en-AU')} on ${f.trackedFrom} → ${f.end.toLocaleString('en-AU')}, the follower count read once a day` : null
   const gainIsIgOwn = /follows_and_unfollows/.test(String(f.gained.source ?? ''))
@@ -46,22 +47,22 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
         {/* THE COUNT ITSELF, FROM THE ACCOUNT SCRAPE (the owner, 4 Dec 2026: "we can still get the followers count … from the
             account scrape"): what the account's own page says, as last read, beside what it gained */}
         {f.latest && (
-          <FigureCard label="Followers now" platformName={name}
+          <FigureCard label="Followers now" platformName={name} via={followerProvider(f.latest.source)}
             figure={{ state: 'value', value: f.latest.count, source: f.latest.source === 'm' ? `${name}’s own count, read from Meta on this client’s connection once a day` : f.latest.source === 's' ? `${name}’s public page for the account, read once a day` : `${name}’s own count, read once a day` }}
             note={`as read on ${new Date(`${f.latest.day}T00:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`} />
         )}
-        <FigureCard label="Followers gained" figure={f.gained} previous={f.previousGained} platformName={name} note={followerNote} signed />
+        <FigureCard label="Followers gained" figure={f.gained} previous={f.previousGained} platformName={name} note={followerNote} signed via={by(f.gained)} />
         {HEADLINE.filter(given).map(k => (
-          <FigureCard key={k} label={byPosts ? `${LABEL[k]} on the month's posts` : `${LABEL[k]} in the month`} figure={p.figures[k]} previous={p.previous[k as 'views']} platformName={name}
+          <FigureCard key={k} label={byPosts ? `${LABEL[k]} on the month's posts` : `${LABEL[k]} in the month`} figure={p.figures[k]} previous={p.previous[k as 'views']} platformName={name} via={by(p.figures[k])}
             note={k === 'interactions' && p.interactionsOther ? `includes ${p.interactionsOther.toLocaleString('en-AU')} other (reposts, replies…) beyond the parts below` : null} />
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {PARTS.map(k => <FigureCard key={k} label={LABEL[k]} figure={p.figures[k]} platformName={name} />)}
+        {PARTS.map(k => <FigureCard key={k} label={LABEL[k]} figure={p.figures[k]} platformName={name} via={by(p.figures[k])} />)}
       </div>
       {MORE.some(given) && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MORE.filter(given).map(k => <FigureCard key={k} label={LABEL[k]} figure={p.figures[k]} platformName={name} />)}
+          {MORE.filter(given).map(k => <FigureCard key={k} label={LABEL[k]} figure={p.figures[k]} platformName={name} via={by(p.figures[k])} />)}
         </div>
       )}
       {p.viewsFromFollowersPct != null && (

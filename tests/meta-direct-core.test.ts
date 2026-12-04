@@ -104,3 +104,16 @@ describe('where it is wired', () => {
     expect(readFileSync('app/lib/report-v2/normalise.ts', 'utf8')).toContain("if (p !== 'instagram' && raw.metaNet) {")
   })
 })
+
+describe('each number says who gave it', () => {
+  it('Meta, Zernio, our scraper, or our own daily count', async () => {
+    const { providerOf, followerProvider } = await import('../app/lib/report-v2/definitions')
+    expect(providerOf('Zernio account-insights', 'meta')).toBe('Meta')
+    expect(providerOf('Zernio account-insights', 'zernio')).toBe('Zernio')
+    expect(providerOf("the month's posts' own numbers", 'zernio', true)).toBe('Zernio + our scraper')
+    expect(providerOf("the month's posts' own numbers", 'zernio', false)).toBe('Zernio')
+    expect(providerOf('Zernio follower-stats', 'zernio')).toBe('Our daily count')
+    expect(providerOf(null, 'meta')).toBe('')
+    expect([followerProvider('m'), followerProvider('s'), followerProvider('z')]).toEqual(['Meta', 'Our scraper', 'Zernio'])
+  })
+})

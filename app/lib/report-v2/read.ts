@@ -38,7 +38,7 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
  * account's follower days get our own daily counts laid over Zernio's, and (the month being reported only) each
  * post's views, likes and comments are read live from its public page. Returns what to say on the report about it.
  */
-export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<{ notes: string[]; latest?: V2Platform['followers']['latest']; fromMeta?: boolean }>
+export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<{ notes: string[]; latest?: V2Platform['followers']['latest']; fromMeta?: boolean; livePosts?: boolean }>
 /** FROM NOVEMBER 2026 (the owner, 4 Dec 2026: "starting November is ScrapeCreators, October is Zernio"): a month before
  *  it is reported from Zernio alone, as it was read at the time, so November is compared with October as October stood */
 export const OWN_NUMBERS_FROM = '2026-11'
@@ -47,7 +47,7 @@ const ourNumbersFor = (clientId: string, zone: string): OwnNumbers => async (raw
   let latest: V2Platform['followers']['latest'] = null
   // META FIRST (the owner, 4 Dec 2026: "if a Meta account is connected, override it with that … for FB and Instagram"):
   // a client connected through our own Meta app has that account's figures read from Meta itself (meta-direct.ts)
-  let fromMeta = false
+  let fromMeta = false, livePosts = false
   try {
     const { metaDirectOnto } = await import('./meta-direct')
     const meta = await metaDirectOnto(clientId, raw, zone, posts)
@@ -66,10 +66,11 @@ const ourNumbersFor = (clientId: string, zone: string): OwnNumbers => async (raw
         const said = await officeViewsOnto(raw.account.handle, t.restricted).catch(() => null)
         if (said) notes.push(said)
       }
+      livePosts = t.asked - t.failed > 0
       if (t.asked) notes.push(`${t.asked - t.failed} of this month's posts had their views, likes and comments read live from the platform when this report was opened${t.failed ? ` (${t.failed} could not be read live and show Zernio's last count)` : ''}; reach and saves are Zernio's last count`)
     }
   } catch (e) { console.error('[report] our own numbers could not be read', e instanceof Error ? e.message : e) }
-  return { notes, latest, fromMeta }
+  return { notes, latest, fromMeta, livePosts }
 }
 
 /** the same, from accounts already known (the fixture tests call this) */
@@ -85,7 +86,7 @@ export async function readFromAccounts(z: ZernioFetch, c: { clientId: string; cl
     if (said) {
       // a month read from Meta itself does not "start when Zernio began following the account": that line is taken off
       if (said.fromMeta) p.notes = p.notes.filter(n => !n.startsWith('Zernio has followed this account only since'))
-      p.notes.push(...said.notes); p.followers.latest = said.latest ?? null
+      p.notes.push(...said.notes); p.followers.latest = said.latest ?? null; p.livePosts = said.livePosts === true
     }
     platforms.push(p)
   }

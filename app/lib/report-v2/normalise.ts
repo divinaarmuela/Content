@@ -238,6 +238,7 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
   return {
     platform: p, accountId: acc.id, handle: acc.handle,
     countedAs: byPosts ? 'posts' : 'month',
+    via: raw.fromMeta ? 'meta' : 'zernio',
     figures, previous,
     followers: { gained, previousGained, start, end, trackedFrom, follows, unfollows, dailyGained },
     interactionsOther, viewsFromFollowersPct,

@@ -2,8 +2,8 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { changeOf, figureWords, hasValue, sourceWords, type Figure } from '../../../lib/report-v2/definitions'
 
 /** REPORT V2 — one number with its state: a value, or in words why there is none. No % against a non-value or a 0. */
-export default function FigureCard({ label, figure, previous, platformName, note, signed = false }: {
-  label: string; figure: Figure; previous?: Figure | null; platformName: string; note?: string | null; signed?: boolean
+export default function FigureCard({ label, figure, previous, platformName, note, signed = false, via }: {
+  label: string; figure: Figure; previous?: Figure | null; platformName: string; note?: string | null; signed?: boolean; via?: string
 }) {
   const c = previous ? changeOf(figure, previous) : null
   const isValue = hasValue(figure)
@@ -23,7 +23,12 @@ export default function FigureCard({ label, figure, previous, platformName, note
         {previous && <span className="text-muted-foreground">last month: {hasValue(previous) ? previous.value!.toLocaleString('en-AU') : figureWords(previous, platformName).toLowerCase()}</span>}
       </span>
       {note && <span className="text-[12px] leading-snug text-muted-foreground">{note}</span>}
-      {figure.source && <span className="text-[11px] leading-snug text-muted-foreground/80" title={figure.source} data-source>From {sourceWords(figure.source, platformName)}</span>}
+      {figure.source && (
+        <span className="text-[11px] leading-snug text-muted-foreground/80" title={figure.source} data-source>
+          {via && <span className="mr-1.5 inline-block rounded-full border border-border bg-muted px-1.5 py-px font-semibold text-foreground" data-via>{via}</span>}
+          From {sourceWords(figure.source, platformName)}
+        </span>
+      )}
     </div>
   )
 }

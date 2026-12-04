@@ -148,7 +148,9 @@ describe('a figure says whose number it is, not the address it was read from (th
   })
   it('the card shows those words and keeps the technical line on hover', () => {
     const card = readFileSync('app/dashboard/reports/v2/FigureCard.tsx', 'utf8')
-    expect(card).toContain('title={figure.source} data-source>From {sourceWords(figure.source, platformName)}</span>')
+    expect(card).toContain('title={figure.source} data-source>')
+    expect(card).toContain('From {sourceWords(figure.source, platformName)}')
+    expect(card).toContain('data-via>{via}</span>')
   })
 })
 
