@@ -2,7 +2,7 @@ import 'server-only'
 import { authFor, mdGraph } from '../md-app'
 import {
   IG_MONTH_METRICS, IG_POST_METRICS, META_DIRECT_FROM, addRows, breakdownAsZernio, breakdownRows, cappedAt, codeOf, countWindows, igMonthAsZernio,
-  lastValue, metricValues, monthWindow, peopleNote, peopleWindow, postAnalytics,
+  lastValue, metricValues, monthWindow, peopleNote, peopleWindow, postAnalytics, zoneMidnight,
 } from './meta-direct-core'
 import type { RawAccountMonth, ZernioAnswer } from './types'
 import { previousMonth } from '../client-report-core'
@@ -40,7 +40,7 @@ export async function metaDirectOnto(clientId: string, raw: RawAccountMonth, zon
   } catch { return null }   // not connected through our Meta app: the report is Zernio's, as before
   if (!assetId) return null
   try {
-    return platform === 'instagram' ? await instagramOnto(auth, assetId, raw, zone, posts, now) : await facebookOnto(auth, assetId, raw, zone, now)
+    return platform === 'instagram' ? await instagramOnto(auth, assetId, raw, zone, posts, now) : await facebookOnto(auth, assetId, raw, zone, posts, now)
   } catch (e) {
     console.error('[report] Meta could not be read for', platform, e instanceof Error ? e.message : e)
     return { used: false, notes: [`Meta could not be read for this account just now (${e instanceof Error ? e.message.slice(0, 140) : 'no answer'}), so these are Zernio’s figures`] }
@@ -77,51 +77,160 @@ async function instagramOnto(auth: Auth, ig: string, raw: RawAccountMonth, zone:
     if (prev) { raw.ig.prevInsights = ok(prev.month); if (prev.net.length) raw.ig.prevNet = ok(breakdownAsZernio('follows_and_unfollows', prev.net)) }
   }
 
-  // the month's posts, each read from Meta and laid over Zernio's copy of the same post (matched by its link)
-  let matched = 0, listed = 0
+  // THE MONTH'S POSTS ARE META'S LIST (the owner, 4 Dec 2026: "why are we not doing this?"): which posts exist in the
+  // month, their words, pictures and numbers all come from Meta. Zernio's copy of the same post is kept under it only
+  // for what Meta cannot say (was it posted through this app). Stories are not in Meta's list after a day, so the
+  // stories Zernio recorded stay.
+  let listed = 0, fromApp = 0
   if (posts) {
+    const zernio = zernioPosts(raw)
     const mine = new Map<string, Record<string, unknown>>()
-    for (const a of raw.posts) if (a.ok) for (const p of (Array.isArray((a.data as { posts?: unknown }).posts) ? (a.data as { posts: Record<string, unknown>[] }).posts : [])) {
-      const link = String(p.platformPostUrl ?? (Array.isArray(p.platforms) ? (p.platforms as { platform?: string; platformPostUrl?: string }[]).find(x => x?.platform === 'instagram')?.platformPostUrl : '') ?? '')
-      const code = codeOf(link); if (code) mine.set(code, p)
-    }
-    const media: { id: string; permalink?: string; media_product_type?: string }[] = []
-    let page: { data?: unknown; paging?: { cursors?: { after?: string }; next?: string } } | null =
-      await get(auth, `${ig}/media`, { fields: 'id,permalink,timestamp,media_type,media_product_type', since: w.since, until: w.until, limit: 100 })
-    for (let i = 0; i < 5 && page; i++) {
-      for (const m of Array.isArray(page.data) ? page.data as typeof media : []) media.push(m)
-      const after: string | undefined = page.paging?.next ? page.paging.cursors?.after : undefined
-      page = after ? await get(auth, `${ig}/media`, { fields: 'id,permalink,timestamp,media_type,media_product_type', since: w.since, until: w.until, limit: 100, after }) : null
-    }
+    for (const p of zernio) { const code = codeOf(linkOf(p, 'instagram')); if (code) mine.set(code, p) }
+    const fields = 'id,caption,permalink,timestamp,media_type,media_product_type,media_url,thumbnail_url'
+    const media = (await listAll(auth, `${ig}/media`, { fields, since: w.since, until: w.until, limit: 100 })).filter(m => String(m.media_product_type ?? '').toUpperCase() !== 'STORY')
     listed = media.length
     const at = now.toISOString()
-    await pooled(media.filter(m => String(m.media_product_type ?? '').toUpperCase() !== 'STORY'), 6, async m => {
-      const post = mine.get(codeOf(m.permalink) ?? ''); if (!post) return
-      const read = await get(auth, `${m.id}/insights`, { metric: IG_POST_METRICS.join(',') }).catch(() => null)
-      const stats = postAnalytics(read)
-      if (!Object.keys(stats).length) return
-      const held = post.analytics ?? post.metrics
-      post.analytics = { ...(held && typeof held === 'object' ? held : {}), ...stats, liveReadAt: at, readFrom: 'meta' }
-      matched++
+    const built: Record<string, unknown>[] = new Array(media.length)
+    await pooled(media.map((m, i) => ({ m, i })), 6, async ({ m, i }) => {
+      const stats = postAnalytics(await get(auth, `${m.id}/insights`, { metric: IG_POST_METRICS.join(',') }).catch(() => null))
+      const known = mine.get(codeOf(String(m.permalink ?? '')) ?? '')
+      if (known) fromApp++
+      built[i] = {
+        ...(known ?? {}),
+        _id: known ? String(known._id ?? known.id ?? `meta_${m.id}`) : `meta_${m.id}`,
+        content: typeof m.caption === 'string' ? m.caption : String(known?.content ?? ''),
+        platformPostUrl: m.permalink ?? null, publishedAt: m.timestamp ?? null,
+        mediaType: m.media_type ?? null, mediaProductType: m.media_product_type ?? null,
+        thumbnailUrl: m.thumbnail_url ?? (String(m.media_type ?? '') === 'VIDEO' ? (known?.thumbnailUrl ?? null) : m.media_url ?? known?.thumbnailUrl ?? null),
+        analytics: { ...stats, liveReadAt: at, readFrom: 'meta' },
+      }
     })
+    const stories = zernio.filter(p => String(p.mediaProductType ?? '').toUpperCase() === 'STORY')
+    raw.posts = [ok({ posts: [...built.filter(Boolean), ...stories] })]
   }
-  notes.unshift(`Read straight from Meta through this client’s own connection: the month’s Instagram figures${posts ? `, and ${matched} of its posts` : ''}`)
-  return { used: true, notes, detail: { windows: counts.length, people_whole_month: people.whole, month: month.metrics, split, net, media_listed: listed, posts_matched: matched } }
+  notes.unshift(`Read straight from Meta through this client’s own connection: the month’s Instagram figures${posts ? `, and its ${listed} ${listed === 1 ? 'post' : 'posts'}` : ''}`)
+  return { used: true, notes, detail: { windows: counts.length, people_whole_month: people.whole, month: month.metrics, split, net, media_listed: listed, also_in_zernio: fromApp } }
 }
 
-async function facebookOnto(auth: Auth, pageId: string, raw: RawAccountMonth, zone: string, now: Date): Promise<MetaDirect> {
-  const pa = await pageAuth(auth, pageId)
-  const w = cappedAt(monthWindow(raw.month, zone), Math.floor(now.getTime() / 1000))
-  // views are counts: every day of the month added. People reached is NOT added across days (meta-direct-core.ts):
-  // Meta's own 28-day figure ending on the month's last day is the one used.
+/**
+ * EVERY INSTAGRAM POST'S NUMBERS BETWEEN TWO DAYS, FROM META, by shortcode (the owner, 4 Dec 2026, on "Why the posts
+ * worked": "for this, is it using Meta's posts, right?"). That section scores a month's posts against the ninety days
+ * before it, so the same Meta read is offered for any stretch of days. Null when the client is not connected through
+ * our Meta app or Meta does not answer: the caller keeps the numbers it had. Read only.
+ */
+export async function metaInstagramStats(clientId: string, fromDay: string, toDay: string, zone: string): Promise<Map<string, Record<string, number>> | null> {
+  try {
+    const { auth, picked } = await authFor(clientId)
+    const ig = picked.find(r => r.kind === 'instagram')?.asset_id
+    if (!ig) return null
+    const since = zoneMidnight(fromDay, zone), until = zoneMidnight(toDay, zone) + 86400
+    const media = (await listAll(auth, `${ig}/media`, { fields: 'id,permalink,media_product_type', since, until, limit: 100 })).filter(m => String(m.media_product_type ?? '').toUpperCase() !== 'STORY')
+    const out = new Map<string, Record<string, number>>()
+    await pooled(media, 6, async m => {
+      const code = codeOf(String(m.permalink ?? '')); if (!code) return
+      const stats = postAnalytics(await get(auth, `${m.id}/insights`, { metric: IG_POST_METRICS.join(',') }).catch(() => null))
+      if (Object.keys(stats).length) out.set(code, stats)
+    })
+    return out
+  } catch { return null }
+}
+
+/* ── shared ── */
+
+type Dict = Record<string, unknown>
+const zernioPosts = (raw: RawAccountMonth): Dict[] => raw.posts.flatMap(a => (a.ok && Array.isArray((a.data as { posts?: unknown }).posts) ? (a.data as { posts: Dict[] }).posts : []))
+const linkOf = (p: Dict, platform: string): string =>
+  String(p.platformPostUrl ?? (Array.isArray(p.platforms) ? (p.platforms as { platform?: string; platformPostUrl?: string }[]).find(x => x?.platform === platform)?.platformPostUrl : '') ?? '')
+
+/** every row of a Graph list, following its cursor, a few pages at most */
+async function listAll(auth: Auth, path: string, params: Record<string, string | number>): Promise<Dict[]> {
+  const out: Dict[] = []
+  let after: string | undefined
+  for (let i = 0; i < 6; i++) {
+    const page: { data?: unknown; paging?: { cursors?: { after?: string }; next?: string } } = await get(auth, path, { ...params, ...(after ? { after } : {}) })
+    for (const m of Array.isArray(page?.data) ? page.data as Dict[] : []) out.push(m)
+    after = page?.paging?.next ? page.paging.cursors?.after : undefined
+    if (!after) break
+  }
+  return out
+}
+
+/* ── Facebook ── */
+
+const total = (v: unknown): number | null => { const n = (v as { summary?: { total_count?: unknown } } | null)?.summary?.total_count; return typeof n === 'number' ? n : null }
+
+/** one Page month from Meta: views (days added), people reached (Meta's 28-day figure ending on the last day), new follows and unfollows */
+async function pageMonth(pa: Auth, pageId: string, w: { since: number; until: number }) {
   const days = await get(pa, `${pageId}/insights`, { metric: 'page_media_view', period: 'day', since: w.since, until: w.until })
   const views = metricValues(days).page_media_view ?? null
   const reach28 = lastValue(await get(pa, `${pageId}/insights`, { metric: 'page_total_media_view_unique', period: 'days_28', since: w.until - 3 * 86400, until: w.until }).catch(() => null), 'page_total_media_view_unique')
-  if (views == null && reach28 == null) throw new Error('Meta answered with no figures')
-  if (raw.dash.ok) {
-    const d = raw.dash.data as { totals?: Record<string, unknown> }
-    d.totals = { ...(d.totals ?? {}), ...(views != null ? { views, impressions: views } : {}), ...(reach28 != null ? { reach: reach28 } : {}) }
+  const follows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_follows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_follows_unique ?? null
+  const unfollows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_unfollows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_unfollows_unique ?? null
+  return { views, reach28, follows, unfollows }
+}
+
+/** a Page's posts in a window, each with its reactions, comments and shares (and, when asked, its views and reach) */
+async function pagePosts(pa: Auth, pageId: string, w: { since: number; until: number }, withInsights: boolean, at: string): Promise<Dict[]> {
+  const fields = 'id,message,created_time,permalink_url,full_picture,attachments{media_type,type},shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)'
+  const list = await listAll(pa, `${pageId}/posts`, { fields, since: w.since, until: w.until, limit: 100 })
+  const out: Dict[] = new Array(list.length)
+  await pooled(list.map((m, i) => ({ m, i })), 6, async ({ m, i }) => {
+    const ins = withInsights ? metricValues(await get(pa, `${m.id}/insights`, { metric: 'post_media_view,post_total_media_view_unique' }).catch(() => null)) : {}
+    const kind = String(((m.attachments as { data?: { media_type?: string; type?: string }[] } | undefined)?.data?.[0]?.media_type) ?? '')
+    const likes = total(m.reactions), comments = total(m.comments), shares = typeof (m.shares as { count?: unknown } | undefined)?.count === 'number' ? (m.shares as { count: number }).count : 0
+    out[i] = {
+      _id: `meta_${m.id}`, platformPostId: m.id, content: typeof m.message === 'string' ? m.message : '',
+      platformPostUrl: m.permalink_url ?? null, publishedAt: m.created_time ?? null, mediaType: kind || null, thumbnailUrl: m.full_picture ?? null,
+      analytics: {
+        ...(ins.post_media_view != null ? { views: ins.post_media_view } : {}), ...(ins.post_total_media_view_unique != null ? { reach: ins.post_total_media_view_unique } : {}),
+        ...(likes != null ? { likes } : {}), ...(comments != null ? { comments } : {}), shares, liveReadAt: at, readFrom: 'meta',
+      },
+    }
+  })
+  return out.filter(Boolean)
+}
+
+const sumOf = (posts: Dict[], k: string) => posts.reduce((n, p) => n + (typeof (p.analytics as Dict)?.[k] === 'number' ? (p.analytics as Record<string, number>)[k] : 0), 0)
+
+async function facebookOnto(auth: Auth, pageId: string, raw: RawAccountMonth, zone: string, posts: boolean, now: Date): Promise<MetaDirect> {
+  const pa = await pageAuth(auth, pageId)
+  const nowS = Math.floor(now.getTime() / 1000), at = now.toISOString()
+  const w = cappedAt(monthWindow(raw.month, zone), nowS)
+  const cur = await pageMonth(pa, pageId, w)
+  if (cur.views == null && cur.reach28 == null) throw new Error('Meta answered with no figures')
+  // the month's posts, from Meta: the list, each post's views and reach, its reactions, comments and shares
+  const list = await pagePosts(pa, pageId, w, posts, at).catch(() => null)
+  if (list && posts) {
+    // a post this app sent keeps Zernio's id, so "by MD Media" still knows it
+    const zernio = zernioPosts(raw)
+    const byUrl = new Map(zernio.map(p => [linkOf(p, 'facebook').replace(/[?#].*$/, '').replace(/\/$/, ''), p] as const).filter(([u]) => u))
+    for (const p of list) {
+      const known = byUrl.get(String(p.platformPostUrl ?? '').replace(/[?#].*$/, '').replace(/\/$/, '')) ?? zernio.find(z => String(z.platformPostId ?? '') === String(p.platformPostId))
+      if (known) p._id = String(known._id ?? known.id ?? p._id)
+    }
+    const stories = zernio.filter(p => String(p.mediaProductType ?? '').toUpperCase() === 'STORY')
+    raw.posts = [ok({ posts: [...list, ...stories] })]
   }
-  const notes = [`Read straight from Meta through this client’s own connection: the Page’s views for the month${reach28 != null ? ', and people reached as Meta’s own 28-day figure ending on the month’s last day (a person is counted once, which adding the days up would not do)' : ''}. Likes, comments and shares are Zernio’s`]
-  return { used: true, notes, detail: { views, reach_28_days: reach28 } }
+  const totalsOf = (m: { views: number | null; reach28: number | null }, ps: Dict[] | null) => ({
+    ...(m.views != null ? { views: m.views, impressions: m.views } : {}), ...(m.reach28 != null ? { reach: m.reach28 } : {}),
+    ...(ps ? { likes: sumOf(ps, 'likes'), comments: sumOf(ps, 'comments'), shares: sumOf(ps, 'shares'), saves: 0 } : {}),
+  })
+  if (raw.dash.ok) { const d = raw.dash.data as { totals?: Dict }; d.totals = { ...(d.totals ?? {}), ...totalsOf(cur, list) } }
+  // followers gained: Meta's own new follows − unfollows for the month
+  if (cur.follows != null) raw.metaNet = { follows: cur.follows, unfollows: cur.unfollows }
+  raw.fromMeta = true
+  // "last month" on the cards, read the same way
+  const before = previousMonth(raw.month as never)
+  if (before >= META_DIRECT_FROM) {
+    const pw = monthWindow(before, zone)
+    const prev = await pageMonth(pa, pageId, pw).catch(() => null)
+    const prevPosts = prev ? await pagePosts(pa, pageId, pw, false, at).catch(() => null) : null
+    if (prev && (prev.views != null || prev.reach28 != null)) {
+      raw.prevDash = ok({ totals: totalsOf(prev, prevPosts) })
+      if (prev.follows != null) raw.metaPrevNet = { follows: prev.follows, unfollows: prev.unfollows }
+    }
+  }
+  const n = list?.length ?? 0
+  const notes = [`Read straight from Meta through this client’s own connection: the Page’s views, new follows and unfollows for the month${list ? `, and its ${n} ${n === 1 ? 'post' : 'posts'} (likes, comments and shares are added up from those posts)` : ''}. People reached is Meta’s own 28-day figure ending on the month’s last day, so nobody is counted twice`]
+  return { used: true, notes, detail: { ...cur, posts: n } }
 }

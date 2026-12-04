@@ -61,6 +61,19 @@ export async function explainMonth(clientId: string, m: MonthKey): Promise<{ ok:
 
   const { from, to } = monthRange(m)
   const history = await postsBetween(ig, minusDays(from, HISTORY_DAYS), to)
+  // META'S OWN NUMBERS FOR A CLIENT CONNECTED THROUGH OUR META APP (the owner, 4 Dec 2026: "is it using Meta's posts,
+  // right?"): each post's views, reach, likes, comments, shares and saves are Meta's, laid over Zernio's copy by the
+  // post's link, so the scores and reasons rest on the same figures the report shows. Not connected: nothing changes.
+  try {
+    const { metaInstagramStats } = await import('./report-v2/meta-direct')
+    const { codeOf } = await import('./report-v2/meta-direct-core')
+    const zone = String(((await table<{ id: string; timezone?: string | null }>('clients').get(clientId).catch(() => null))?.timezone) ?? '').trim() || 'Australia/Melbourne'
+    const meta = await metaInstagramStats(clientId, minusDays(from, HISTORY_DAYS), to, zone)
+    if (meta) for (const p of history) {
+      const s = meta.get(codeOf(p.url) ?? '')
+      if (s) Object.assign(p, { ...(s.views != null ? { views: s.views } : {}), ...(s.reach != null ? { reach: s.reach } : {}), ...(s.likes != null ? { likes: s.likes } : {}), ...(s.comments != null ? { comments: s.comments } : {}), ...(s.shares != null ? { shares: s.shares } : {}), ...(s.saves != null ? { saves: s.saves } : {}) })
+    }
+  } catch (e) { console.error('[post-breakdown] Meta could not be read', e instanceof Error ? e.message : e) }
   const inMonth = (p: TopPost) => { const d = (p.publishedAt ?? '').slice(0, 10); return d >= from && d <= to }
   // only the posts in this report (5 Nov 2026), compared, still, with the whole account's usual
   const picked = data?.candidates?.length ? includedIds(saved?.included_post_ids, data.candidates) : null

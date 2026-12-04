@@ -5,6 +5,7 @@ import { postRequest, postStatsFrom } from '../../../lib/scrape-stats-core'
 import { followerDaysFor, recordFollowersToday, scrapeGet, scrapeKeySet } from '../../../lib/scrape-stats'
 import { officeReelPlays, officeStatus } from '../../../lib/office-reader'
 import { readReportV2 } from '../../../lib/report-v2/read'
+import { tokenFacts } from '../../../lib/md-app'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -35,6 +36,9 @@ export async function GET(req: Request) {
         out.office_reels = r.ok ? { from: r.from, read_at: r.readAt, reels: Object.keys(r.plays).length, plays: r.plays } : r
         out.office_after = await officeStatus()
       }
+      // ?meta_token=<client id>: what that client's Meta connection holds, as Meta says it (never the token itself)
+      const tokenOf = q.get('meta_token')
+      if (tokenOf) out.meta_token = await tokenFacts(tokenOf).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
       // ?report=<client id>&month=YYYY-MM: the report as it is read now, cut down to what shows where each number came from
       const reportOf = q.get('report')
       if (reportOf) {

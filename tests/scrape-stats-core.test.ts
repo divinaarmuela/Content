@@ -124,7 +124,7 @@ describe('where it is wired', () => {
     expect(read).toContain('liveNumbersOnto(raw.account.platform, raw.posts')
     // November 2026 onwards; October and earlier stay Zernio's ("starting November is ScrapeCreators, October is Zernio")
     expect(read).toContain("export const OWN_NUMBERS_FROM = '2026-11'")
-    expect(read).toContain("if (posts && raw.month >= OWN_NUMBERS_FROM && !(fromMeta && raw.account.platform === 'instagram')) {")
+    expect(read).toContain('if (posts && raw.month >= OWN_NUMBERS_FROM && !fromMeta) {')
   })
   it('the check route is a super admin\'s', () => {
     const r = readFileSync('app/api/reports/scrape-check/route.ts', 'utf8')

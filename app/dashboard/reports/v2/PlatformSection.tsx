@@ -25,7 +25,7 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
   const byPosts = p.countedAs === 'posts'
   const f = p.followers
   // which count the gain is: Instagram's own follows − unfollows, or the daily follower count (first day → last day)
-  const igOwn = f.follows != null && f.unfollows != null ? `${f.follows.toLocaleString('en-AU')} follows − ${f.unfollows.toLocaleString('en-AU')} unfollows, as Instagram counts them` : null
+  const igOwn = f.follows != null && f.unfollows != null ? `${f.follows.toLocaleString('en-AU')} follows − ${f.unfollows.toLocaleString('en-AU')} unfollows, as ${name} counts them` : null
   const byCount = f.start != null && f.end != null && f.trackedFrom ? `${f.start.toLocaleString('en-AU')} on ${f.trackedFrom} → ${f.end.toLocaleString('en-AU')}, the follower count read once a day` : null
   const gainIsIgOwn = /follows_and_unfollows/.test(String(f.gained.source ?? ''))
   const followerNote = gainIsIgOwn ? igOwn : byCount ? (igOwn ? `${byCount}. Instagram’s own count for the month: ${igOwn}` : byCount) : igOwn

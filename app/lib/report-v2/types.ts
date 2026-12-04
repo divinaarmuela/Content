@@ -27,6 +27,9 @@ export type RawAccountMonth = {
   late: ZernioAnswer | null
   /** this month's figures were read from Meta itself, on the client's own connection (meta-direct.ts) */
   fromMeta?: boolean
+  /** Meta's own new follows and unfollows for the month and for the month before (a Facebook Page; Instagram's are in `ig`) */
+  metaNet?: { follows: number; unfollows: number | null }
+  metaPrevNet?: { follows: number; unfollows: number | null }
   ig: null | { insights: ZernioAnswer; prevInsights: ZernioAnswer; split: ZernioAnswer; net: ZernioAnswer; prevNet: ZernioAnswer }
 }
 

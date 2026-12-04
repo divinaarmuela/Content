@@ -247,6 +247,32 @@ async function pageAuth(a: Auth, pageId: string): Promise<Auth> {
 /** For the Meta card's tabs (md-app-inbox.ts, 9 Nov 2026): the same signed Graph calls, the client's picked accounts, a Page token. */
 export const mdGraph = { get, post, postJson, del, pageAuth, pickedOf }
 
+/**
+ * WHAT A CONNECTION ACTUALLY HOLDS, AS META SAYS IT (4 Dec 2026). Ten clients' Pages were ticked in one Facebook
+ * dialog and the connection that came back listed one Page. Meta's docs say a system-user token belongs to ONE
+ * business portfolio and are silent on what a person with assets in several portfolios is given, so this asks Meta
+ * about the token itself: its kind, whose it is, when it expires, and which accounts each permission was granted on.
+ * READ ONLY, and the token is never returned: only what Meta says about it.
+ */
+export async function tokenFacts(clientId: string): Promise<Record<string, unknown>> {
+  const { auth } = await authFor(clientId)
+  const debug = await call(mdGraphUrl('debug_token', { input_token: auth.token, access_token: `${auth.appId}|${auth.appSecret}` })).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
+  const d = (debug as { data?: Record<string, unknown> })?.data ?? {}
+  const when = (v: unknown) => (typeof v === 'number' && v > 0 ? new Date(v * 1000).toISOString() : v === 0 ? 'never' : null)
+  const granular = Array.isArray(d.granular_scopes) ? (d.granular_scopes as { scope?: string; target_ids?: unknown[] }[]).map(s => ({ scope: s.scope, targets: Array.isArray(s.target_ids) ? s.target_ids.map(String) : 'all the person has' })) : null
+  const me = await get(auth, 'me', { fields: 'id,name,client_business_id' }).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
+  const pages = await get(auth, 'me/accounts', { fields: 'id,name,business', limit: 100 }).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
+  const businesses = await get(auth, 'me/businesses', { fields: 'id,name', limit: 100 }).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
+  return {
+    debug_error: (debug as { error?: string }).error ?? null,
+    type: d.type ?? null, is_valid: d.is_valid ?? null, expires_at: when(d.expires_at), data_access_expires_at: when(d.data_access_expires_at),
+    scopes: d.scopes ?? null, granular,
+    me: (me as { error?: string }).error ? me : { name: (me as { name?: string }).name ?? null, client_business_id: (me as { client_business_id?: string }).client_business_id ?? null },
+    pages_seen: Array.isArray((pages as { data?: unknown[] }).data) ? (pages as { data: { id: string; name?: string; business?: { id?: string; name?: string } }[] }).data.map(p => ({ id: p.id, name: p.name ?? null, business: p.business?.name ?? p.business?.id ?? null })) : pages,
+    businesses_seen: Array.isArray((businesses as { data?: unknown[] }).data) ? (businesses as { data: { id: string; name?: string }[] }).data.map(b => `${b.name ?? ''} (${b.id})`) : businesses,
+  }
+}
+
 /* ── Instagram ────────────────────────────────────────────────────────── */
 
 export const igApi = {

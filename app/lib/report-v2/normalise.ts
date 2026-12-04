@@ -227,6 +227,14 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
     if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily)) { previousGained = val(pnet.follows - pnet.unfollows, IG.followersGained?.source); previousGained.since = prevRange.from }
   }
 
+  // A FACEBOOK PAGE READ FROM META: followers gained is Meta's own new follows − unfollows for the month
+  if (p !== 'instagram' && raw.metaNet) {
+    const SRC = 'Meta page insights: follows_and_unfollows (new follows − unfollows, day by day)'
+    follows = raw.metaNet.follows; unfollows = raw.metaNet.unfollows
+    gained = val(raw.metaNet.follows - (raw.metaNet.unfollows ?? 0), SRC); gained.since = from
+    if (raw.metaPrevNet) { previousGained = val(raw.metaPrevNet.follows - (raw.metaPrevNet.unfollows ?? 0), SRC); previousGained.since = prevRange.from }
+  }
+
   return {
     platform: p, accountId: acc.id, handle: acc.handle,
     countedAs: byPosts ? 'posts' : 'month',

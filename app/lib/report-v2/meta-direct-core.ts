@@ -18,13 +18,15 @@
  *   - A Facebook Page's "people reached" is given per day; adding days counts a person once per day they came back.
  *     Meta's own 28-day figure, ending on the month's last day, is used instead and named as that.
  *
- * FROM NOVEMBER 2026 ("starting November is ScrapeCreators, October is Zernio" covers this too): a month before it
- * keeps Zernio's figures, so November is compared with October as October was reported.
+ * EVERY MONTH META WILL ANSWER FOR (the owner, 4 Dec 2026, on last month still being Zernio's: "why are we not doing
+ * this?"). The November floor that the scraper has does not apply here: Meta holds the account's own history, so a
+ * connected client's earlier months, and the "last month" beside each figure, are read from Meta too. A month Meta
+ * refuses (too far back) keeps what the report had.
  *
  * Pure: time windows and shapes. No I/O.
  */
 
-export const META_DIRECT_FROM = '2026-11'
+export const META_DIRECT_FROM = ''
 const DAY = 86400
 export const IG_MAX_WINDOW_S = 30 * DAY
 

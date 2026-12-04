@@ -34,8 +34,9 @@ describe('the month, in the client\'s own time', () => {
     const dec = monthWindow('2026-12', 'Australia/Melbourne')
     expect(cappedAt(dec, dec.since + 3 * DAY)).toEqual({ since: dec.since, until: dec.since + 3 * DAY })
   })
-  it('starts in November 2026: October stays as it was reported', () => {
-    expect(META_DIRECT_FROM).toBe('2026-11')
+  it('has no first month: every month Meta will answer for is read from Meta ("why are we not doing this?")', () => {
+    expect(META_DIRECT_FROM).toBe('')
+    expect('2026-10' >= META_DIRECT_FROM).toBe(true)
   })
 })
 
@@ -78,17 +79,28 @@ describe('where it is wired', () => {
   const io = readFileSync('app/lib/report-v2/meta-direct.ts', 'utf8')
   it('Meta is asked first, and an Instagram month read from Meta is not also asked of the scraper', () => {
     expect(read).toContain('const meta = await metaDirectOnto(clientId, raw, zone, posts)')
-    expect(read).toContain("if (posts && raw.month >= OWN_NUMBERS_FROM && !(fromMeta && raw.account.platform === 'instagram')) {")
+    expect(read).toContain('if (posts && raw.month >= OWN_NUMBERS_FROM && !fromMeta) {')
   })
-  it('only a client connected through our Meta app, with that account ticked, from November 2026', () => {
+  it('only a client connected through our Meta app, with that account ticked', () => {
     expect(io).toContain('if (raw.month < META_DIRECT_FROM) return null')
     expect(io).toContain('} catch { return null }')
     expect(io).toContain('if (!assetId) return null')
+  })
+  it('"Why the posts worked" scores a connected client\'s posts on Meta\'s numbers', () => {
+    const b = readFileSync('app/lib/post-breakdown.ts', 'utf8')
+    expect(b).toContain('const meta = await metaInstagramStats(clientId, minusDays(from, HISTORY_DAYS), to, zone)')
+    expect(io).toContain('export async function metaInstagramStats(')
   })
   it('it only reads: no Graph write is made from the report', () => {
     expect(io).not.toMatch(/\bpost\(|postJson\(|\bdel\(/)
   })
   it('a Facebook Page\'s people reached is Meta\'s 28-day figure, never days added up', () => {
     expect(io).toContain("period: 'days_28'")
+  })
+  it('the month\'s posts are Meta\'s own list on both, and a Page\'s followers gained is Meta\'s follows − unfollows', () => {
+    expect(io).toContain("await listAll(auth, `${ig}/media`")
+    expect(io).toContain("await listAll(pa, `${pageId}/posts`")
+    expect(io).toContain('raw.metaNet = { follows: cur.follows, unfollows: cur.unfollows }')
+    expect(readFileSync('app/lib/report-v2/normalise.ts', 'utf8')).toContain("if (p !== 'instagram' && raw.metaNet) {")
   })
 })

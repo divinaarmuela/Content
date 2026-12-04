@@ -59,7 +59,7 @@ const ourNumbersFor = (clientId: string, zone: string): OwnNumbers => async (raw
     if (raw.followerStats.ok) {
       raw.followerStats = { ok: true, data: await withOurFollowerDays(raw.followerStats.data, raw.account.id, raw.account.rowId, [previousMonth(raw.month), raw.month]) as never }
     }
-    if (posts && raw.month >= OWN_NUMBERS_FROM && !(fromMeta && raw.account.platform === 'instagram')) {
+    if (posts && raw.month >= OWN_NUMBERS_FROM && !fromMeta) {
       const t = await liveNumbersOnto(raw.account.platform, raw.posts, { deadlineMs: 15_000 })
       // the reels a scraper is refused (age restricted) go to our own signed-in reader, one read for the lot
       if (raw.account.platform === 'instagram' && t.restricted.length) {
