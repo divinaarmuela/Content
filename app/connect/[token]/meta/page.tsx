@@ -61,13 +61,19 @@ export default async function MetaConnectPage({ params, searchParams }: {
           <>
             <ol className="mb-6 flex flex-col gap-2 text-[15px] leading-[1.5]">
               <li><strong>1.</strong> Press the button and sign in to Facebook as the person who manages the business Page.</li>
-              <li><strong>2.</strong> Tick this business&rsquo;s Facebook Page and its Instagram account.</li>
+              <li><strong>2.</strong> Choose your business, then this business&rsquo;s Facebook Page and its Instagram account.</li>
               <li><strong>3.</strong> Press Save. You come straight back here.</li>
             </ol>
             <a href={`/api/connect/${encodeURIComponent(token)}/meta`} data-meta-start
               className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-foreground px-6 text-[16px] font-semibold text-background sm:w-auto sm:self-start">
               Connect with Facebook
             </a>
+
+            <p className="mt-3 max-w-prose text-[13px] leading-[1.5] opacity-70" data-meta-other>
+              Facebook will ask which business your Page belongs to. If your Page is not in a Meta business, or that screen
+              will not let you continue, <a href={`/api/connect/${encodeURIComponent(token)}/meta?kind=person`} className="font-semibold underline underline-offset-4">connect with your own Facebook login instead</a>.
+              That way works too, but Facebook asks you to sign in again every 90 days.
+            </p>
             <p className="mt-4 max-w-prose text-[13px] leading-[1.5] opacity-70">
               Facebook will list what MD Media&rsquo;s app is allowed to do. Nothing is posted or changed from this
               connection without your team&rsquo;s usual approval. You can remove it at any time in Facebook under

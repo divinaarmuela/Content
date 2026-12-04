@@ -26,7 +26,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
   if (!ready.ok) return page('error')
   const now = await statusFor(client.id)
   if (now.connection && now.assets.some(a => a.picked && a.kind !== 'ad_account')) return page('already')
-  const ads = !!ready.env.adsConfigId
-  const state = signMdAppState({ clientId: client.id, userId: 'client-link', now: Date.now(), link: true, ...(ads ? { kind: 'ads' as const } : {}) }, ready.env.appSecret)
-  return NextResponse.redirect(mdAppDialogUrl({ appId: ready.env.appId, configId: ads ? ready.env.adsConfigId! : ready.env.configId, redirectUri: ready.env.redirectUri, state }), 302)
+  // THE CONNECTION THAT DOES NOT EXPIRE, BY DEFAULT (the owner, 4 Dec 2026: "but this is the business one that doesn't
+  // expire, right?"). Meta has two kinds. A BUSINESS connection belongs to the client's business portfolio and never
+  // lapses (proven on eight clients today). A PERSON'S login lapses 90 days after that person last signed in, and the
+  // link first used that one. The link now asks for the business kind; `?kind=person` is the way through for a client
+  // whose Page is not in a business portfolio, who cannot finish Facebook's business screen.
+  const person = req.nextUrl.searchParams.get('kind') === 'person' && !!ready.env.adsConfigId
+  const state = signMdAppState({ clientId: client.id, userId: 'client-link', now: Date.now(), link: true, ...(person ? { kind: 'ads' as const } : {}) }, ready.env.appSecret)
+  return NextResponse.redirect(mdAppDialogUrl({ appId: ready.env.appId, configId: person ? ready.env.adsConfigId! : ready.env.configId, redirectUri: ready.env.redirectUri, state }), 302)
 }

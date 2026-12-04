@@ -112,7 +112,7 @@ export default async function ConnectPage({ params, searchParams }: {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background"><BarChart3 className="h-5 w-5" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[16px] font-semibold">Facebook and Instagram insights</p>
-                  <p className="text-[13px] leading-snug opacity-70">{metaLinked ? 'Connected. Nothing more to do.' : 'Sign in to Facebook, tick your business Page and its Instagram, and press Save.'}</p>
+                  <p className="text-[13px] leading-snug opacity-70">{metaLinked ? 'Connected. Nothing more to do.' : 'Sign in to Facebook, choose your business, then your Page and its Instagram.'}</p>
                 </div>
               </div>
               {metaLinked ? (
@@ -125,6 +125,13 @@ export default async function ConnectPage({ params, searchParams }: {
               )}
             </div>
             {!metaLinked && <p className="text-[12px] leading-snug opacity-60">It opens in a new tab. When it says Connected, come back to this page.</p>}
+            {!metaLinked && (
+              <p className="max-w-prose text-[12px] leading-snug opacity-60" data-meta-other>
+                Facebook will ask which business your Page belongs to. If your Page is not in a Meta business, or that screen will not let you continue,{' '}
+                <a href={`/api/connect/${encodeURIComponent(token)}/meta?kind=person`} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4">connect with your own Facebook login instead</a>.
+                That way works too, but Facebook asks you to sign in again every 90 days.
+              </p>
+            )}
           </section>
         )}
 

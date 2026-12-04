@@ -191,3 +191,13 @@ describe('the client\'s own Meta link: which shared accounts are theirs (4 Dec 2
     expect(route).toContain("if (now.connection && now.assets.some(a => a.picked && a.kind !== 'ad_account')) return page('already')")
   })
 })
+
+describe('the client\'s link asks for the connection that does not expire (the owner, 4 Dec 2026)', () => {
+  it('the business kind by default; a person\'s login only when asked for by name', async () => {
+    const { readFileSync } = await import('node:fs')
+    const route = readFileSync('app/api/connect/[token]/meta/route.ts', 'utf8')
+    expect(route).toContain("const person = req.nextUrl.searchParams.get('kind') === 'person' && !!ready.env.adsConfigId")
+    expect(route).toContain('configId: person ? ready.env.adsConfigId! : ready.env.configId')
+    for (const f of ['app/connect/[token]/page.tsx', 'app/connect/[token]/meta/page.tsx']) expect(readFileSync(f, 'utf8')).toContain('meta?kind=person')
+  })
+})
