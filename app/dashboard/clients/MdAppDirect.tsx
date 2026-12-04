@@ -22,7 +22,7 @@ import MdAppLive from './MdAppLive'
 type Asset = { id: string; kind: 'instagram' | 'page' | 'ad_account'; asset_id: string; name: string | null; picked: boolean }
 type Test = { id: string; label: string; permissions: string[] }
 type State = {
-  configured: boolean; reason: string | null; usesMdApp: boolean; assets: Asset[]; tests: Test[]
+  configured: boolean; reason: string | null; usesMdApp: boolean; assets: Asset[]; tests: Test[]; clientLink?: string | null
   connection: { connected_at: string; business_id: string | null; last_error: string | null } | null
 } | { error: string }
 
@@ -101,6 +101,14 @@ export default function MdAppDirect({ clientId }: { clientId: string }) {
               <Button asChild size="sm" disabled={!state.configured}>
                 <a href={`/api/meta/md-app/connect?clientId=${encodeURIComponent(clientId)}`}>{state.connection ? 'Connect again' : 'Connect with Facebook / Instagram'}</a>
               </Button>
+              {/* THE LINK TO SEND THE CLIENT (the owner, 4 Dec 2026): for a client whose Page is not under our own Facebook,
+                  they open this, sign in to Facebook and tick their Page and Instagram; the accounts are ticked here for them */}
+              {state.clientLink && !state.assets.some(a => a.picked && a.kind !== 'ad_account') && (
+                <Button size="sm" variant="outline" data-meta-client-link
+                  onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}${state.clientLink}`).then(() => toast.success('Link copied. Send it to the client.'), () => toast.error('Could not copy the link')) }}>
+                  Copy a link for the client
+                </Button>
+              )}
               {state.connection && superAdmin && (
                 <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { if (confirm('Disconnect Meta from this client?')) void act('disconnect', { action: 'disconnect' }, 'Disconnected') }}>Disconnect</Button>
               )}

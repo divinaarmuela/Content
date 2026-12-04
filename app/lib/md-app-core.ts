@@ -97,20 +97,44 @@ export function mdAppReadiness(env: MdAppEnv, credentialsKeySet: boolean): MdApp
 /* ── signed state (own prefix + own HMAC label, so no other app's state passes) ── */
 
 /** kind 'ads': the ads connect (a user token, md-app-ads.ts); absent: the client connect (a BISU token) */
-export type MdAppStatePayload = { clientId: string; userId: string; exp: number; n: string; kind?: 'ads'; rv?: true }
+export type MdAppStatePayload = { clientId: string; userId: string; exp: number; n: string; kind?: 'ads'; rv?: true; link?: true }
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url')
 const stateSig = (body: string, secret: string) => b64url(createHmac('sha256', secret).update(`mdapp-state.${body}`).digest())
 
 /** rv: the connect was started by Meta's reviewer login (9 Nov 2026) — their own test ad accounts are then listed */
-export function signMdAppState(input: { clientId: string; userId: string; now: number; ttlMs?: number; nonce?: string; kind?: 'ads'; rv?: boolean }, secret: string): string {
+export function signMdAppState(input: { clientId: string; userId: string; now: number; ttlMs?: number; nonce?: string; kind?: 'ads'; rv?: boolean; link?: boolean }, secret: string): string {
   const payload: MdAppStatePayload = {
     clientId: input.clientId, userId: input.userId,
     exp: input.now + (input.ttlMs ?? MD_APP_STATE_TTL_MS), n: input.nonce ?? randomBytes(8).toString('hex'),
     ...(input.kind ? { kind: input.kind } : {}),
     ...(input.rv ? { rv: true as const } : {}),
+    ...(input.link ? { link: true as const } : {}),
   }
   const body = b64url(JSON.stringify(payload))
   return `${MD_APP_STATE_PREFIX}${body}.${stateSig(body, secret)}`
+}
+
+/**
+ * WHICH SHARED ACCOUNTS ARE THIS CLIENT'S (the owner, 4 Dec 2026: a link the client opens to connect Meta themselves).
+ * Nobody from the team is there to tick them, so they are matched to the accounts we already hold for the client:
+ * an Instagram by its handle, a Page by its name or handle. Letters and digits only, so "capila.finance" is
+ * "Capila Finance". Nothing is ticked on a guess: no match, no tick.
+ */
+export const plainName = (v: unknown): string => String(v ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '')
+export function matchShared(
+  shared: readonly { kind: string; asset_id: string; name: string | null }[],
+  ours: readonly { platform?: string | null; username?: string | null; name?: string | null }[],
+): { kind: 'instagram' | 'page'; asset_id: string }[] {
+  const names = (platform: string) => new Set(ours.filter(a => String(a.platform) === platform).flatMap(a => [plainName(a.username), plainName(a.name)]).filter(Boolean))
+  const ig = names('instagram'), fb = names('facebook')
+  const out: { kind: 'instagram' | 'page'; asset_id: string }[] = []
+  for (const s of shared) {
+    const n = plainName(s.name)
+    if (!n) continue
+    if (s.kind === 'instagram' && ig.has(n)) out.push({ kind: 'instagram', asset_id: s.asset_id })
+    if (s.kind === 'page' && fb.has(n)) out.push({ kind: 'page', asset_id: s.asset_id })
+  }
+  return out
 }
 
 export function isMdAppState(state: unknown): boolean {

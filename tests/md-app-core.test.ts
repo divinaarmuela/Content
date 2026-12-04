@@ -170,3 +170,24 @@ describe('parseGrantedTargets (debug_token → granted asset ids, 6 Nov 2026 liv
     expect(parseGrantedTargets({ data: {} })).toEqual({ instagram: [], page: [], ad_account: [] })
   })
 })
+
+describe('the client\'s own Meta link: which shared accounts are theirs (4 Dec 2026)', () => {
+  it('an Instagram by its handle, a Page by its name or handle, and nothing on a guess', async () => {
+    const { matchShared, signMdAppState, verifyMdAppState } = await import('../app/lib/md-app-core')
+    const ours = [{ platform: 'instagram', username: 'capilafinance' }, { platform: 'facebook', username: 'capila.finance' }, { platform: 'tiktok', username: 'capilafinance' }]
+    const shared = [
+      { kind: 'instagram', asset_id: '1', name: 'CapilaFinance' }, { kind: 'instagram', asset_id: '2', name: 'someoneelse' },
+      { kind: 'page', asset_id: '3', name: 'Capila Finance' }, { kind: 'page', asset_id: '4', name: 'Another Page' }, { kind: 'ad_account', asset_id: 'act_5', name: 'capilafinance' },
+    ]
+    expect(matchShared(shared, ours)).toEqual([{ kind: 'instagram', asset_id: '1' }, { kind: 'page', asset_id: '3' }])
+    expect(matchShared([{ kind: 'page', asset_id: '9', name: 'TMS Logistics' }], [{ platform: 'facebook', username: 'tmslogisticsau' }])).toEqual([])
+    const st = signMdAppState({ clientId: 'c1', userId: 'client-link', now: 1000, link: true }, 'secret')
+    const read = verifyMdAppState(st, 'secret', 2000)
+    expect(read.ok && read.payload.link).toBe(true)
+  })
+  it('a client whose accounts are already ticked is not connected again from a link', async () => {
+    const { readFileSync } = await import('node:fs')
+    const route = readFileSync('app/api/connect/[token]/meta/route.ts', 'utf8')
+    expect(route).toContain("if (now.connection && now.assets.some(a => a.picked && a.kind !== 'ad_account')) return page('already')")
+  })
+})

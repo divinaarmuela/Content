@@ -3,6 +3,7 @@ import { AuthzError, authzErrorResponse, requireRole } from '@/app/lib/authz'
 import { MdAppError, disconnect, mdAppReady, refreshAssets, setPicked, setUseMdApp, statusFor } from '@/app/lib/md-app'
 import { ASSET_KINDS, MD_TESTS, isGraphAssetId, type AssetKind } from '@/app/lib/md-app-core'
 import { accessibleClientIds } from '@/app/lib/production-access'
+import { table } from '@/lib/db'
 
 async function assertMine(user: Parameters<typeof accessibleClientIds>[0], clientId: string) {
   const ids = await accessibleClientIds(user)
@@ -38,8 +39,11 @@ export async function GET(req: NextRequest) {
   } catch (e) { return fail(e) }
   const ready = mdAppReady()
   const s = await statusFor(clientId)
+  // the link to send the client so they connect Meta themselves (/connect/<their portal token>/meta, 4 Dec 2026)
+  const shareToken = await table<{ id: string; share_token?: string | null }>('clients').get(clientId).then(c => c?.share_token ?? null).catch(() => null)
   return NextResponse.json({
     configured: ready.ok, reason: ready.ok ? null : ready.reason, ...s,
+    clientLink: shareToken ? `/connect/${encodeURIComponent(shareToken)}/meta` : null,
     tests: Object.entries(MD_TESTS).map(([id, t]) => ({ id, label: t.label, permissions: t.permissions })),
   })
 }

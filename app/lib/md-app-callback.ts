@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { connectClient, mdAppReady } from './md-app'
+import { autoPickFor, connectClient, mdAppReady } from './md-app'
+import { table } from '@/lib/db'
 import { connectAds } from './md-app-ads'
 import { verifyMdAppState } from './md-app-core'
 
@@ -20,6 +21,15 @@ const back = (req: NextRequest, clientId: string, result: Record<string, string>
   return NextResponse.redirect(u, 302)
 }
 
+/** back to the client's own page (/connect/<their token>/meta): a client has no dashboard to be sent to */
+const backToClient = async (req: NextRequest, clientId: string, done: string) => {
+  const c = await table<{ id: string; share_token?: string | null }>('clients').get(clientId).catch(() => null)
+  if (!c?.share_token) return plain(done === 'connected' ? 'Connected. You can close this page.' : 'That did not go through. Ask MD Media for a new link.', 200)
+  const u = new URL(`/connect/${encodeURIComponent(c.share_token)}/meta`, req.url)
+  u.searchParams.set('done', done)
+  return NextResponse.redirect(u, 302)
+}
+
 export async function mdAppCallback(req: NextRequest): Promise<NextResponse> {
   const ready = mdAppReady()
   if (!ready.ok) return plain(ready.reason, 503)
@@ -31,6 +41,21 @@ export async function mdAppCallback(req: NextRequest): Promise<NextResponse> {
       : 'This connect link is not valid. Go back to the client and press Connect again.', 400)
   }
   const { clientId, userId } = state.payload
+  // THE CLIENT'S OWN LINK (4 Dec 2026): same connect, then their accounts are ticked for them and they land on their page
+  if (state.payload.link) {
+    if (q.get('error')) return backToClient(req, clientId, 'denied')
+    const linkCode = q.get('code')
+    if (!linkCode) return backToClient(req, clientId, 'error')
+    try {
+      if (state.payload.kind === 'ads') await connectAds(ready, { code: linkCode, clientId, userId, now: Date.now() })
+      else await connectClient(ready, { code: linkCode, clientId, userId, now: Date.now() })
+      const ticked = await autoPickFor(clientId).catch(() => [] as string[])
+      return backToClient(req, clientId, ticked.length ? 'connected' : 'nomatch')
+    } catch (e) {
+      console.warn('[md-app] client-link connect failed:', (e instanceof Error ? e.message : 'failed').slice(0, 160))
+      return backToClient(req, clientId, 'error')
+    }
+  }
   if (q.get('error')) return back(req, clientId, { md_app: 'denied' })
   const code = q.get('code')
   if (!code) return back(req, clientId, { md_app: 'error', reason: 'Meta sent no code back' })

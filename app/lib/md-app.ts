@@ -1,4 +1,5 @@
 import 'server-only'
+import { matchShared } from './md-app-core'
 import { announce } from '@/lib/live'
 import { table } from '@/lib/db'
 import type { MdAppAsset, MdAppConnection, MdAppEvent, MdAppPublish } from '@/lib/db-types'
@@ -213,6 +214,29 @@ export async function setPicked(clientId: string, kind: AssetKind, assetId: stri
 }
 
 /** THE switch. Turning it on needs an active connection; it never touches the clients row or Zernio. */
+/**
+ * THE CLIENT CONNECTED FROM THEIR OWN LINK: tick the shared accounts that are theirs (matchShared), and the Page their
+ * Instagram is linked to when its name did not match. Returns what was ticked, by name.
+ */
+export async function autoPickFor(clientId: string): Promise<string[]> {
+  const shared = await assets().list({ by: { client_id: clientId }, fresh: true }).catch(() => [] as MdAppAsset[])
+  const ours = await table<{ id: string; client_id: string; platform?: string | null; username?: string | null; name?: string | null; active?: boolean | null }>('social_accounts')
+    .list({ by: { client_id: clientId } }).then(l => l.filter(a => a.active !== false)).catch(() => [])
+  const want = matchShared(shared, ours)
+  // a Page whose name is not the handle we hold ("TMS Logistics" for tmslogisticsau): the one this Instagram is linked to
+  const ig = want.find(w => w.kind === 'instagram')
+  if (ig && !want.some(w => w.kind === 'page')) {
+    const c = await authFor(clientId).catch(() => null)
+    for (const p of c ? shared.filter(s => s.kind === 'page').slice(0, 25) : []) {
+      const linked = await get(c!.auth, p.asset_id, { fields: 'instagram_business_account{id}' }).then(j => String(j?.instagram_business_account?.id ?? '')).catch(() => '')
+      if (linked && linked === ig.asset_id) { want.push({ kind: 'page', asset_id: p.asset_id }); break }
+    }
+  }
+  const done: string[] = []
+  for (const w of want) if (await setPicked(clientId, w.kind, w.asset_id, true)) done.push(String(shared.find(s => s.asset_id === w.asset_id)?.name ?? w.asset_id))
+  return done
+}
+
 export async function setUseMdApp(clientId: string, on: boolean): Promise<boolean> {
   const res = await connections().claim(clientId, cur => (cur && (cur.active || !on) ? { ...cur, use_md_app: on } : null))
   return res.claimed
