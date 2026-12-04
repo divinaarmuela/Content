@@ -54,7 +54,7 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
         <FigureCard label="Followers gained" figure={f.gained} previous={f.previousGained} platformName={name} note={followerNote} signed via={by(f.gained)} />
         {HEADLINE.filter(given).map(k => (
           <FigureCard key={k} label={byPosts ? `${LABEL[k]} on the month's posts` : `${LABEL[k]} in the month`} figure={p.figures[k]} previous={p.previous[k as 'views']} platformName={name} via={by(p.figures[k])}
-            note={k === 'interactions' && p.interactionsOther ? `includes ${p.interactionsOther.toLocaleString('en-AU')} other (reposts, replies…) beyond the parts below` : null} />
+            note={k === 'interactions' && p.interactionsOther ? `includes ${p.interactionsOther.toLocaleString('en-AU')} other (${p.platform === 'instagram' ? 'reposts, replies…' : 'clicks, and activity on older posts and ads'}) beyond the parts below` : null} />
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

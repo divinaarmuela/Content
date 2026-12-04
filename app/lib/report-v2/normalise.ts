@@ -229,6 +229,21 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
     if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily)) { previousGained = val(pnet.follows - pnet.unfollows, IG.followersGained?.source); previousGained.since = prevRange.from }
   }
 
+  // A FACEBOOK PAGE READ FROM META: interactions is Meta's own "post engagements" for the Page in the month, which is
+  // more than the likes, comments and shares on the month's posts (clicks, and activity on older posts and ads); the
+  // rest is said as "other", the way Instagram's total is
+  if (p !== 'instagram' && raw.fromMeta && !byPosts) {
+    const ESRC = 'Meta page insights: page_post_engagements (every reaction, comment, share and click on the Page’s posts in the month)'
+    const eng = num(totals.engagements)
+    if (eng != null) {
+      const parts = (['likes', 'comments', 'shares', 'saves'] as const).reduce((n, k) => n + (hasValue(figures[k]) ? figures[k].value! : 0), 0)
+      figures.interactions = val(Math.max(eng, parts), ESRC)
+      interactionsOther = eng > parts ? eng - parts : null
+    }
+    const pe = num(obj(obj(raw.prevDash.ok ? raw.prevDash.data : {}).totals).engagements)
+    if (pe != null && raw.metaPrevRead) previous.interactions = val(pe, ESRC)
+  }
+
   // A FACEBOOK PAGE READ FROM META: followers gained is Meta's own new follows − unfollows for the month
   if (p !== 'instagram' && raw.metaNet) {
     const SRC = 'Meta page insights: follows_and_unfollows (new follows − unfollows, day by day)'

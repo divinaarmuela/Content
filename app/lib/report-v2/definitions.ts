@@ -118,6 +118,7 @@ export const DEFINITIONS: Record<MetricPlatform, Partial<Record<AccountMetric, M
 export function sourceWords(source: string | null | undefined, platformName: string): string {
   const s = String(source ?? '')
   if (!s) return ''
+  if (/page_post_engagements/.test(s)) return `${platformName}’s own count of engagement on the Page’s posts in the month`
   if (/follows_and_unfollows/.test(s)) return `${platformName}’s own count of follows and unfollows`
   if (/account-insights/.test(s)) return `${platformName}’s own insights for the account, the calendar month`
   if (s.includes('analytics/dashboard')) return `${platformName}’s own figures, day by day over the month`

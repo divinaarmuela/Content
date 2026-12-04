@@ -200,7 +200,12 @@ async function pageMonth(pa: Auth, pageId: string, w: { since: number; until: nu
   const reach28 = lastValue(await get(pa, `${pageId}/insights`, { metric: 'page_total_media_view_unique', period: 'days_28', since: w.until - 3 * 86400, until: w.until }).catch(() => null), 'page_total_media_view_unique')
   const follows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_follows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_follows_unique ?? null
   const unfollows = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_daily_unfollows_unique', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_daily_unfollows_unique ?? null
-  return { views, reach28, follows, unfollows }
+  // META'S OWN ENGAGEMENT FOR THE PAGE (the owner, 4 Dec 2026: "just give me the right numbers"): Luxe's Page read 2
+  // interactions, the likes, comments and shares on the month's own posts, while Meta's Page insights said 3,642
+  // post engagements for the month. Meta's figure counts every reaction, comment, share and click on anything of the
+  // Page's during the month, older posts and ads included, and it is the number Meta's own dashboard shows.
+  const engagements = metricValues(await get(pa, `${pageId}/insights`, { metric: 'page_post_engagements', period: 'day', since: w.since, until: w.until }).catch(() => null)).page_post_engagements ?? null
+  return { views, reach28, follows, unfollows, engagements }
 }
 
 /** a Page's posts in a window, each with its reactions, comments and shares (and, when asked, its views and reach) */
@@ -245,7 +250,8 @@ async function facebookOnto(auth: Auth, pageId: string, raw: RawAccountMonth, zo
     const stories = zernio.filter(p => String(p.mediaProductType ?? '').toUpperCase() === 'STORY')
     raw.posts = [ok({ posts: [...list, ...stories] })]
   }
-  const totalsOf = (m: { views: number | null; reach28: number | null }, ps: Dict[] | null) => ({
+  const totalsOf = (m: { views: number | null; reach28: number | null; engagements?: number | null }, ps: Dict[] | null) => ({
+    ...(m.engagements != null ? { engagements: m.engagements } : {}),
     ...(m.views != null ? { views: m.views, impressions: m.views } : {}), ...(m.reach28 != null ? { reach: m.reach28 } : {}),
     ...(ps ? { likes: sumOf(ps, 'likes'), comments: sumOf(ps, 'comments'), shares: sumOf(ps, 'shares'), saves: 0 } : {}),
   })
