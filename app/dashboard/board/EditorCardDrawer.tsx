@@ -481,7 +481,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
     if (!into) return
     // a video edit skips to colour grade, never past it (docs/COLOUR_GRADE_SPLIT_SPEC.md C1)
     const to = gradeNext && !straightToClient ? 'colour_grade' : item.client_approval_required === false ? 'approved_for_scheduling' : 'client_review'
-    const passed = await post(`/api/production/items/${id}/transition`, { to, note: `Quality check skipped by ${me?.name ?? 'a super admin'}.` },
+    const passed = await post(`/api/production/items/${id}/transition`, { to, skip_check: true, note: `Quality check skipped by ${me?.name ?? 'the team'}.` },
       to === 'colour_grade' ? 'Quality check skipped — it is with the colourist now' : to === 'client_review' ? 'Quality check skipped — it is with the client now' : 'Quality check skipped — ready to schedule', 'Sending')
     if (!passed) toast.error('It is in the quality check — pass it from there, or the reviewer will.')
     else setTicks([])
@@ -969,9 +969,10 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
                 title={!workIn ? (designCard || driveFiling ? 'Upload the finished files first.' : filesCard ? submitWaitsWords(item) : 'Add the link to your finished edit first') : !qcComplete(ticks, designCard) ? 'Tick every check first' : undefined}>
                 {status === 'revision_required' ? 'Revisions done — submit for quality check' : 'Submit for quality check'}
               </Button>
-              {isSuper && (
-                <Button variant="outline" className={ghostBtn} disabled={busy || !workIn || driveCopying} onClick={() => void skipCheck()}
-                  title={driveCopying ? 'The files are still copying in from Google Drive' : !workIn ? 'Put the finished work on the card first' : 'Super admins only: no quality check'}>
+              {/* everyone on the team (the owner, 4 Dec 2026: "everyone roles should be able to do this"), not a client */}
+              {me && me.role !== 'client' && (
+                <Button variant="outline" className={ghostBtn} disabled={busy || !workIn || driveCopying} onClick={() => void skipCheck()} data-skip-check
+                  title={driveCopying ? 'The files are still copying in from Google Drive' : !workIn ? 'Put the finished work on the card first' : 'No quality check: it goes straight on, and the history says who skipped it'}>
                   Skip quality check — send {gradeNext ? 'to colour grade' : item.client_approval_required === false ? 'to schedule' : 'to client'}
                 </Button>
               )}

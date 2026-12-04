@@ -109,6 +109,26 @@ export function uploadKindRefusal(name: string, mime: string | null | undefined)
 }
 
 /**
+ * THE FILES A FAILED HAND-IN LEFT BEHIND (Renée, 4 Dec 2026: 41 pictures uploaded to a card, 2 on it).
+ *
+ * An uploaded file was ticked as handed in the moment its hand-in was QUEUED. Her hand-in of 41 then failed on one
+ * file ("Nothing was added … 39.png (Database unreachable: fetch failed)"), which is all or nothing, and nothing ever
+ * looked at those 41 again: the next hand-in took only the 2 files uploaded after it. The files were in Drive, ticked
+ * as done, and not on the card.
+ *
+ * So: a Drive file named by a hand-in that FAILED, and by no hand-in that finished or is still copying, is not handed
+ * in, whatever its tick says, and goes with the next one. A file that has failed `cap` times is left alone (it is the
+ * file, not the weather), so one bad file cannot be retried for ever.
+ */
+export function failedHandInIds(handIns: readonly { status?: unknown; drive_ids?: unknown }[], cap = 3): Set<string> {
+  const ids = (h: { drive_ids?: unknown }) => (Array.isArray(h.drive_ids) ? h.drive_ids.filter((x): x is string => typeof x === 'string' && !!x) : [])
+  const settled = new Set(handIns.filter(h => h.status === 'done' || h.status === 'copying').flatMap(ids))
+  const failures = new Map<string, number>()
+  for (const h of handIns) if (h.status === 'failed') for (const d of ids(h)) failures.set(d, (failures.get(d) ?? 0) + 1)
+  return new Set([...failures].filter(([d, n]) => !settled.has(d) && n < cap).map(([d]) => d))
+}
+
+/**
  * MAY THIS FILE BE DELETED FROM THE CARD (the owner, 25 Oct 2026: "once a card is present we can delete the files there
  * and reflect in drive too")? Deleting takes it off the card and puts the card's Drive copy in Drive's bin.
  *   - anyone on the team (the owner, 25 Oct 2026: "anyone can delete");

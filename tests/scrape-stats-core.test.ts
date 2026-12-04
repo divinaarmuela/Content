@@ -88,6 +88,19 @@ describe('the follower count, kept day by day', () => {
   })
 })
 
+describe('Build report writes from the same numbers the page shows', () => {
+  it('a saved post takes the page\'s live views, likes and comments; reach and saves stay as saved', async () => {
+    const { freshPost } = await import('../app/lib/report-v2/to-report-data')
+    const fig = (value: number) => ({ state: 'value' as const, value })
+    const none = { state: 'not_given' as const }
+    const page = new Map([['p1', { id: 'p1', stats: { views: fig(2681), reach: fig(1516), likes: fig(56), comments: fig(3), shares: none, saves: fig(14) } } as never]])
+    const saved = { id: 'p1', views: 2677, reach: 1516, likes: 55, comments: 3, shares: 2, saves: 14 }
+    expect(freshPost(saved, page)).toEqual({ id: 'p1', views: 2681, reach: 1516, likes: 56, comments: 3, shares: 2, saves: 14 })
+    const other = { id: 'gone', views: 9 }
+    expect(freshPost(other, page)).toBe(other)
+  })
+})
+
 describe('where it is wired', () => {
   it('the daily accounts job records the day\'s followers as its own step (no new function to re-sync)', () => {
     const fn = readFileSync('app/inngest/functions.ts', 'utf8')

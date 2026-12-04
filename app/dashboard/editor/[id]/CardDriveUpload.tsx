@@ -275,7 +275,14 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
         </div>
       )}
       {(state.waiting ?? 0) > 0 && !busy && (
-        <p className="mt-3 text-[13px] text-muted-foreground">{state.waiting} {state.waiting === 1 ? 'file is' : 'files are'} in Drive, waiting to go on the card.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3" data-waiting-files>
+          <p className="text-[13px] text-muted-foreground">{state.waiting} {state.waiting === 1 ? 'file is' : 'files are'} in Drive, waiting to go on the card.</p>
+          {/* a hand-in that failed left its files in Drive with nothing to press (Renée, 4 Dec 2026: 41 uploaded, 2 on the card) */}
+          <button type="button" onClick={() => void finish([])}
+            className="inline-flex min-h-11 items-center rounded-full bg-foreground px-4 text-[13px] font-semibold text-background">
+            Put {state.waiting === 1 ? 'it' : 'them'} on the card
+          </button>
+        </div>
       )}
 
       {state.folder && (

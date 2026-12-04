@@ -7,7 +7,7 @@
  */
 import type { PlatformFigures, ReportData } from '../client-report-core'
 import { hasValue, type Figure } from './definitions'
-import type { V2Platform, V2Report } from './types'
+import type { V2Platform, V2Post, V2Report } from './types'
 
 const n = (f: Figure | null | undefined): number | null => (hasValue(f) ? f.value : null)
 
@@ -29,14 +29,36 @@ export function overlayPlatform(old: PlatformFigures, v: V2Platform): PlatformFi
   }
 }
 
+/**
+ * A SAVED POST WITH THE NUMBERS THE PAGE SHOWS NOW (the owner, 4 Dec 2026: "how will build report work now"). The
+ * page reads each post's views, likes and comments live; the written report's posts were the ones saved when the
+ * month was first read, so it would have quoted the older count beside a page showing the newer one. Same post id,
+ * the page's number; a number the page has no value for keeps the saved one.
+ */
+export function freshPost<T extends { id: string; views: number; likes?: number; comments?: number; shares?: number }>(old: T, byId: ReadonlyMap<string, V2Post>): T {
+  const v = byId.get(old.id)
+  if (!v) return old
+  const pick = (k: 'views' | 'likes' | 'comments' | 'shares') => n(v.stats[k])
+  return {
+    ...old,
+    views: pick('views') ?? old.views,
+    ...(pick('likes') != null ? { likes: pick('likes')! } : {}),
+    ...(pick('comments') != null ? { comments: pick('comments')! } : {}),
+    ...(pick('shares') != null ? { shares: pick('shares')! } : {}),
+  }
+}
+
 /** the saved ReportData with every account's figures replaced by report v2's (accounts v2 did not read are kept) */
 export function overlayV2(data: ReportData, v2: V2Report): ReportData {
+  const byId = new Map(v2.platforms.flatMap(p => p.posts.map(x => [x.id, x] as const)))
   return {
     ...data,
     platforms: data.platforms.map(p => {
       const v = v2.platforms.find(x => x.platform === p.platform)
-      return v ? overlayPlatform(p, v) : p
+      const laid = v ? overlayPlatform(p, v) : p
+      return { ...laid, topPosts: (laid.topPosts ?? []).map(t => freshPost(t, byId)) }
     }),
+    ...(data.candidates ? { candidates: data.candidates.map(c => freshPost(c, byId)) } : {}),
     gaps: [...new Set([...data.gaps, ...v2.gaps])],
   }
 }

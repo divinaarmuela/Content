@@ -5,7 +5,7 @@ import type { TeamUser } from '@/lib/db-types'
 import { requireSignedIn, requireRole, authzErrorResponse } from '../../../../../lib/authz'
 import { loadItemForUser } from '../../../../../lib/production-access'
 import { performTransition } from '../../../../../lib/workflow'
-import { ITEM_STATUSES, type ItemStatus } from '../../../../../lib/workflow-core'
+import { ITEM_STATUSES, QUALITY_HAT, type ItemStatus } from '../../../../../lib/workflow-core'
 import { finishedEditOf } from '../../../../../lib/card-link-core'
 import { startPullSoon } from '../../../../../lib/drive-pull'
 import { SENT_BACK_STATUSES, handInRound } from '../../../../../lib/edit-round-core'
@@ -64,7 +64,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Hand the Drive link in again first — the new files are what the quality check looks at' }, { status: 409 })
     }
     const note = String(body.note ?? '').trim().slice(0, 2000)
+    // SKIP THE QUALITY CHECK IS EVERYONE'S ON THE TEAM (the owner, 4 Dec 2026: "why doesn't she have skip quality check
+    // … everyone roles should be able to do this", on Renée's Designer card; "same with editor page"). The skip is two
+    // moves, into the check and straight out of it; the second is the reviewer's by rule, so a person who says they
+    // are skipping is lent the reviewer's hat for that one move. Never a client, and the history says who skipped.
+    const skipping = body.skip_check === true && user.role !== 'client' && String(item.status) === 'quality_check'
+      && ['client_review', 'approved_for_scheduling', 'colour_grade'].includes(to)
     const updated = await performTransition(user, item, to, {
+      ...(skipping ? { grantedHats: [QUALITY_HAT as never] } : {}),
       reviewerIds: Array.isArray(body.notify_ids) ? body.notify_ids : undefined,
       schedulerIds,
       note: note || undefined,

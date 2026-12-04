@@ -7,9 +7,10 @@ import { binFile, entryDetail, isInside, listPermissions, openUploadSession, pus
 import { isDriveId } from './files-core'
 import { handInRound } from './edit-round-core'
 import { startDriveHandIn } from './drive-handin'
+import { driveHandInsOf } from './drive-handin-core'
 import { assetHistory, assetIdOf, currentFiles, finalFilesOf, type FinalFile } from './final-files-core'
 import {
-  DIRECT_CHUNK, cardFilingAllowed, deleteRefusal, folderNameOf, uploadKindRefusal, isVersionFolderName, resumableMatch, sharingUrl, uniqueName, versionFolderName,
+  DIRECT_CHUNK, cardFilingAllowed, deleteRefusal, failedHandInIds, folderNameOf, uploadKindRefusal, isVersionFolderName, resumableMatch, sharingUrl, uniqueName, versionFolderName,
 } from './card-upload-core'
 
 /**
@@ -267,9 +268,11 @@ export async function finishCardUploads(user: TeamUser, item: ContentItem, ids: 
       await uploads.update(row.id, { received: status.received, updated_at: new Date().toISOString() } as Partial<DriveUpload>)
     }
   }
-  const ready = await uploads.list({ where: r => r.purpose === 'card' && r.item_id === item.id && r.status === 'done' && !r.copied_at && !!r.drive_file_id })
-  if (ready.length === 0) return { ok: true, handedIn: 0, waiting: false }
   const fresh = (await items().get(item.id)) ?? item
+  // a file whose hand-in FAILED is not handed in, whatever its tick says (card-upload-core `failedHandInIds`)
+  const again = failedHandInIds(driveHandInsOf(fresh as never))
+  const ready = await uploads.list({ where: r => r.purpose === 'card' && r.item_id === item.id && r.status === 'done' && !!r.drive_file_id && (!r.copied_at || again.has(String(r.drive_file_id))) })
+  if (ready.length === 0) return { ok: true, handedIn: 0, waiting: false }
   const round = handInRound(fresh as never)
   const versionId = versionFoldersOf(fresh)[versionKey(round)]
   // files from an earlier version folder (sent back since) are handed in with their own folder's link
@@ -394,7 +397,7 @@ export async function cardUploadState(user: TeamUser, item: ContentItem) {
     version_folder: versionFoldersOf(item)[versionKey(round)] ?? null,
     tree: folderId ? await cardFolderTree(item) : [],
     unfinished: mine.map((r, i) => ({ id: r.id, name: r.name, size: r.size, received: had[i], parent: r.parent_id, version: r.version, replaces: r.replaces ?? null })),
-    waiting: rows.filter(r => r.status === 'done' && !r.copied_at).length,
+    waiting: (() => { const again = failedHandInIds(driveHandInsOf(item as never)); return rows.filter(r => r.status === 'done' && (!r.copied_at || again.has(String(r.drive_file_id ?? '')))).length })(),
     // how many people can EDIT the folder — 0 since it went view only (viewOnlyFolder); read, never changed here
     editors: folderId ? await listPermissions(folderId).then(l => (l.ok ? l.permissions.filter(p => p.type === 'user' && p.role === 'writer').length : null)).catch(() => null) : null,
   }
