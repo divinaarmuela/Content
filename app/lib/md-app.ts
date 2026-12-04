@@ -118,19 +118,24 @@ export async function readAssigned(a: Auth): Promise<{ businessId: string | null
       for (const x of one) if (!found.instagram.some(y => y.id === x.id)) found.instagram.push(x)
     }
   }
-  // A list edge that failed or came back empty: read the granted ids from the token itself and fetch each asset
-  // by id (parseGrantedTargets says why). An asset that reads fine clears that list's error.
-  const missing = (Object.keys(found) as AssetKind[]).filter(k => found[k].length === 0)
+  // EVERY ACCOUNT META GRANTED, not only the ones its lists return (4 Dec 2026). Ten clients' Pages were ticked in the
+  // dialog and the token's granular scopes held all 12 Pages and 11 Instagram accounts, but /me/accounts answered
+  // with ONE: a Page a person holds through a business portfolio is left out of that list unless the app also has
+  // business_management. So the granted ids are always read from the token itself and any the lists missed are
+  // fetched by id (parseGrantedTargets says why). An asset that reads fine clears that list's error.
+  // Ad accounts keep the old rule (only when their list is empty): a person's login sees every account they manage.
+  const missing = (Object.keys(found) as AssetKind[]).filter(k => k !== 'ad_account' || found[k].length === 0)
   if (missing.length && a.appId) {
     const debug = await call(mdGraphUrl('debug_token', { input_token: a.token, access_token: `${a.appId}|${a.appSecret}` }))
       .catch(e => { errors.push(`granted accounts: ${e instanceof Error ? e.message : 'failed'}`); return null })
     const granted = debug ? parseGrantedTargets(debug) : null
     // Names only (never the token): which permissions Meta says this connection holds, so a missing one is visible.
     const scopes: unknown = debug?.data?.scopes
-    if (Array.isArray(scopes)) errors.push(`Meta granted: ${scopes.filter(x => typeof x === 'string').join(', ') || 'nothing'}`)
+    if (Array.isArray(scopes) && missing.some(k => found[k].length === 0)) errors.push(`Meta granted: ${scopes.filter(x => typeof x === 'string').join(', ') || 'nothing'}`)
     for (const kind of granted ? missing : []) {
       const fields = kind === 'instagram' ? 'id,username' : kind === 'ad_account' ? 'id,account_id,name' : 'id,name'
-      for (const id of granted![kind].slice(0, 50)) {
+      const have = new Set(found[kind].map(x => x.id))
+      for (const id of granted![kind].filter(x => !have.has(x)).slice(0, 50)) {
         const one = await get(a, id, { fields }).then(j => parseAssigned(kind, { data: [j] })).catch(e => {
           errors.push(`${kind} ${id}: ${e instanceof Error ? e.message : 'failed'}`); return [] as AssignedAsset[]
         })
