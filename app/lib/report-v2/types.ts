@@ -25,6 +25,8 @@ export type RawAccountMonth = {
   followerStats: ZernioAnswer
   posts: ZernioAnswer[]
   late: ZernioAnswer | null
+  /** this month's figures were read from Meta itself, on the client's own connection (meta-direct.ts) */
+  fromMeta?: boolean
   ig: null | { insights: ZernioAnswer; prevInsights: ZernioAnswer; split: ZernioAnswer; net: ZernioAnswer; prevNet: ZernioAnswer }
 }
 
@@ -69,7 +71,7 @@ export type V2Platform = {
     dailyGained: Figure
     /** the account's followers now, from our own daily read of the account (scrape-stats `latestFollowers`): the count,
      *  the day it was read, and 's' = the account's public page, 'z' = Zernio's count */
-    latest?: { count: number; day: string; source: 's' | 'z' } | null
+    latest?: { count: number; day: string; source: 's' | 'z' | 'm' } | null
   }
   /** Instagram: total_interactions beyond likes + comments + shares + saves */
   interactionsOther: number | null

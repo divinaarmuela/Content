@@ -38,7 +38,7 @@ export async function readReportV2(clientId: string, month: string, opts: { z?: 
  * account's follower days get our own daily counts laid over Zernio's, and (the month being reported only) each
  * post's views, likes and comments are read live from its public page. Returns what to say on the report about it.
  */
-export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<{ notes: string[]; latest?: V2Platform['followers']['latest'] }>
+export type OwnNumbers = (raw: RawAccountMonth, posts: boolean) => Promise<{ notes: string[]; latest?: V2Platform['followers']['latest']; fromMeta?: boolean }>
 /** FROM NOVEMBER 2026 (the owner, 4 Dec 2026: "starting November is ScrapeCreators, October is Zernio"): a month before
  *  it is reported from Zernio alone, as it was read at the time, so November is compared with October as October stood */
 export const OWN_NUMBERS_FROM = '2026-11'
@@ -69,7 +69,7 @@ const ourNumbersFor = (clientId: string, zone: string): OwnNumbers => async (raw
       if (t.asked) notes.push(`${t.asked - t.failed} of this month's posts had their views, likes and comments read live from the platform when this report was opened${t.failed ? ` (${t.failed} could not be read live and show Zernio's last count)` : ''}; reach and saves are Zernio's last count`)
     }
   } catch (e) { console.error('[report] our own numbers could not be read', e instanceof Error ? e.message : e) }
-  return { notes, latest }
+  return { notes, latest, fromMeta }
 }
 
 /** the same, from accounts already known (the fixture tests call this) */
@@ -82,7 +82,11 @@ export async function readFromAccounts(z: ZernioFetch, c: { clientId: string; cl
     const raw = await readAccountMonth(z, a, c.profileId, month, today)
     const said = own ? await own(raw, true) : null
     const p = normaliseAccount(raw)
-    if (said) { p.notes.push(...said.notes); p.followers.latest = said.latest ?? null }
+    if (said) {
+      // a month read from Meta itself does not "start when Zernio began following the account": that line is taken off
+      if (said.fromMeta) p.notes = p.notes.filter(n => !n.startsWith('Zernio has followed this account only since'))
+      p.notes.push(...said.notes); p.followers.latest = said.latest ?? null
+    }
     platforms.push(p)
   }
   let previous: { platforms: V2Platform[] } | null = null

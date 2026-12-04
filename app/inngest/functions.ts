@@ -794,7 +794,7 @@ export const accountHealthDaily = inngest.createFunction(
     const followers = await step.run('record-followers', async () => {
       const { recordFollowersToday } = await import('../lib/scrape-stats')
       const r = await recordFollowersToday(new Date())
-      return { accounts: r.accounts, scraped: r.scraped, fromZernio: r.fromZernio, missed: r.missed }
+      return { accounts: r.accounts, fromMeta: r.fromMeta, scraped: r.scraped, fromZernio: r.fromZernio, missed: r.missed }
     })
     return { health, followers }
   })

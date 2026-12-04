@@ -157,7 +157,11 @@ describe('Instagram followers gained is our own count from November 2026 (the ow
     const { OWN_FOLLOWERS_FROM } = await import('../app/lib/report-v2/definitions')
     expect(OWN_FOLLOWERS_FROM).toBe('2026-11')
     const n = readFileSync('app/lib/report-v2/normalise.ts', 'utf8')
-    expect(n).toContain('const ownCount = (month: string, daily: Figure) => month >= OWN_FOLLOWERS_FROM && hasValue(daily)')
+    // a month read from Meta itself keeps Instagram's own follows − unfollows ("Meta for Luxe is accurate already")
+    expect(n).toContain('const ownCount = (month: string, daily: Figure) => !raw.fromMeta && month >= OWN_FOLLOWERS_FROM && hasValue(daily)')
+    // and the daily follower count asks Meta first for a client connected through our own app
+    const stats = readFileSync('app/lib/scrape-stats.ts', 'utf8')
+    expect(stats).toContain("if (fromMeta != null) return { ...base, followers: fromMeta, source: 'meta', note: null }")
     expect(n).toContain('if (!ownCount(raw.month, dailyGained)) { gained = val(net.follows - net.unfollows')
     // the month it is compared with follows the same rule: October stays Instagram's own count
     expect(n).toContain('if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily))')

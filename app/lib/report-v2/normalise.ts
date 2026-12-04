@@ -218,7 +218,9 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
     // INSTAGRAM'S OWN NET (5 Nov 2026: Anthony October 82 follows − 38 unfollows = +44, the app's figure)
     const net = raw.ig.net.ok ? igNetFollows(raw.ig.net.data) : null
     // …from OWN_FOLLOWERS_FROM the gain is the daily count like every other platform; Instagram's own stays beside it
-    const ownCount = (month: string, daily: Figure) => month >= OWN_FOLLOWERS_FROM && hasValue(daily)
+    // …but NOT when the month was read from Meta itself (the owner, 4 Dec 2026: "Meta for Luxe is accurate already,
+    // right?"): Instagram's own follows − unfollows, straight from Meta, is the figure, as it is in the Instagram app
+    const ownCount = (month: string, daily: Figure) => !raw.fromMeta && month >= OWN_FOLLOWERS_FROM && hasValue(daily)
     if (net) { follows = net.follows; unfollows = net.unfollows; if (!ownCount(raw.month, dailyGained)) { gained = val(net.follows - net.unfollows, IG.followersGained?.source); gained.since = from } }
     else notes.push("Instagram's own follows and unfollows could not be read, so the gain is from Zernio's daily count")
     const pnet = raw.ig.prevNet.ok ? igNetFollows(raw.ig.prevNet.data) : null

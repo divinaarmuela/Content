@@ -8,8 +8,11 @@ describe('who may be picked under "Who schedules for this client" (the owner, 4 
       expect(mayScheduleForClients({ role, active_status: true }), role).toBe(true)
     }
   })
-  it('the client page has a list to add anyone from', () => {
-    expect(readFileSync('app/dashboard/clients/[id]/ManagersCard.tsx', 'utf8')).toContain('data-add-scheduler')
+  it('the client page adds anyone the same way an account manager is added: Add at the top right, tiles, Assign', () => {
+    const card = readFileSync('app/dashboard/clients/[id]/ManagersCard.tsx', 'utf8')
+    expect(card).toContain('onClick={() => setAddingScheduler(true)} data-add-scheduler')
+    expect(card).toContain('{otherSchedulers.map(e => (')
+    expect(card).not.toContain('<select')
   })
   it('a tick taken off removes a scheduler from the list: a test account', () => {
     expect(mayScheduleForClients({ role: 'scheduler', active_status: true, client_scheduler: false })).toBe(false)

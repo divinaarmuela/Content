@@ -66,6 +66,7 @@ async function instagramOnto(auth: Auth, ig: string, raw: RawAccountMonth, zone:
   }
   const { w, counts, people, month, split, net } = await readMonth(raw.month)
   if (raw.ig) raw.ig.insights = ok(month)
+  raw.fromMeta = true
   const said = peopleNote(raw.month, people, zone); if (said) notes.push(said)
   if (raw.ig && split.length) raw.ig.split = ok(breakdownAsZernio('views', split))
   if (raw.ig && net.length) raw.ig.net = ok(breakdownAsZernio('follows_and_unfollows', net))

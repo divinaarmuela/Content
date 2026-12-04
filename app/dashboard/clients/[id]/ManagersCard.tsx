@@ -40,6 +40,8 @@ export default function ManagersCard({ clientId, intakeComplete = false, hideWhe
   const [schedulers, setSchedulers] = useState<Person[]>([])
   const [canSetSchedulers, setCanSetSchedulers] = useState(false)
   const [savingSchedulers, setSavingSchedulers] = useState(false)
+  const [addingScheduler, setAddingScheduler] = useState(false)
+  const [pickedScheduler, setPickedScheduler] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -98,6 +100,8 @@ export default function ManagersCard({ clientId, intakeComplete = false, hideWhe
   if (managers === null) return <Skeleton className="h-16 w-full" />
 
   const unassigned = eligible.filter(e => !managers.some(m => m.team_user_id === e.id))
+  const pickedSchedulers = schedulers.filter(p => defaultSchedulers.some(d => d.id === p.id))
+  const otherSchedulers = schedulers.filter(p => !defaultSchedulers.some(d => d.id === p.id))
   const inviting = intakeComplete && managers.length === 0 && canManage
   const showPicker = (inviting || adding) && unassigned.length > 0
 
@@ -212,52 +216,87 @@ export default function ManagersCard({ clientId, intakeComplete = false, hideWhe
         </p>
       )}
 
-      {/* ── who schedules for this client ── */}
+      {/* ── who schedules for this client ──
+          THE SAME LOOK AS ACCOUNT MANAGERS ABOVE (the owner, 4 Dec 2026, on a dropdown that sat under the heading:
+          "just make the UI same, add the who-schedules top right, why such a bad UI"): the heading with Add at its
+          right, the people as the same chips with their role and an x, and Add opening the same tiles to pick from. */}
       {!hideWhenIdle && (
-        <div className="mt-5 border-t border-border pt-4">
-          <h3 className="text-body-15 font-semibold">Who schedules for this client</h3>
-          <p className="mt-0.5 text-secondary-13 text-muted-foreground">
-            {defaultSchedulers.length === 0
-              ? canSetSchedulers
-                ? 'Nobody yet. Pick anyone on the team to be handed this client\u2019s posts once they pass the quality check.'
-                : 'Nobody has been picked yet.'
-              : 'A post that passes the quality check is handed to them, ready to book in.'}
-          </p>
-          {/* ANYONE ON THE TEAM (the owner, 4 Dec 2026: "I just want to be able to pick anyone for scheduling"): the
-              people picked are shown, each pressed to take them off, and a list of everybody else adds one */}
-          {(
-            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Who schedules for this client">
-              {schedulers.filter(p => defaultSchedulers.some(d => d.id === p.id)).map(p => {
-                const on = true
-                return (
-                  <button key={p.id} type="button" aria-pressed={on} title={canSetSchedulers ? `Take ${p.name || p.email} off` : undefined}
-                    disabled={!canSetSchedulers || savingSchedulers}
-                    onClick={() => void toggleScheduler(p.id)}
-                    className={
-                      'inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-body-15 transition-colors disabled:cursor-default ' +
-                      (on ? 'border-accent-blue/25 bg-tint-blue text-foreground' : 'border-border text-muted-foreground hover:bg-foreground/[0.04]')
-                    }>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[12px] font-semibold text-primary">
-                      {initials(p.name, p.email)}
-                    </span>
-                    <span className="flex flex-col leading-[1.15] text-left" title={p.email}>
-                      <span>{p.name || p.email}</span>
-                      {p.name && <span className="text-[12px] text-muted-foreground">{p.email}</span>}
-                    </span>
-                    {canSetSchedulers ? <X className="h-4 w-4 shrink-0" aria-hidden /> : <Check className="h-4 w-4 shrink-0" aria-hidden />}
-                  </button>
-                )
-              })}
-              {canSetSchedulers && schedulers.some(p => !defaultSchedulers.some(d => d.id === p.id)) && (
-                <select aria-label="Add someone to schedule for this client" data-add-scheduler value="" disabled={savingSchedulers}
-                  onChange={e => { if (e.target.value) void toggleScheduler(e.target.value) }}
-                  className="h-11 max-w-full rounded-full border border-border bg-surface px-4 text-body-15 font-medium text-foreground">
-                  <option value="">Add someone…</option>
-                  {schedulers.filter(p => !defaultSchedulers.some(d => d.id === p.id)).map(p => (
-                    <option key={p.id} value={p.id}>{p.name ? `${p.name} (${roleLabel(p.role)})` : p.email}</option>
-                  ))}
-                </select>
+        <div className="mt-5 border-t border-border pt-4" data-schedulers>
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h3 className="text-body-15 font-semibold">Who schedules for this client</h3>
+              {pickedSchedulers.length === 0 && (
+                <p className="mt-0.5 text-secondary-13 text-muted-foreground">
+                  {canSetSchedulers ? 'Nobody yet. Add who is handed this client\u2019s posts once they pass the quality check.' : 'Nobody has been picked yet.'}
+                </p>
               )}
+            </div>
+            {canSetSchedulers && !addingScheduler && otherSchedulers.length > 0 && (
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setAddingScheduler(true)} data-add-scheduler>
+                <UserRoundPlus className="mr-1.5 h-3.5 w-3.5" /> Add
+              </Button>
+            )}
+          </div>
+
+          {pickedSchedulers.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Who schedules for this client">
+              {pickedSchedulers.map(p => (
+                <span key={p.id}
+                  className="group flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-body-15">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[12px] font-semibold text-primary">
+                    {initials(p.name, p.email)}
+                  </span>
+                  <span className="flex flex-col leading-[1.15]" title={p.email}>
+                    <span>{p.name || p.email}</span>
+                    {p.name && <span className="text-[11px] text-muted-foreground">{p.email}</span>}
+                  </span>
+                  <span className="text-[12px] uppercase tracking-wide text-muted-foreground">
+                    {roleLabel(p.role)}
+                  </span>
+                  {canSetSchedulers && (
+                    <button onClick={() => void toggleScheduler(p.id)} disabled={savingSchedulers} aria-label={`Remove ${p.name || p.email}`}
+                      className="-mr-1 rounded-full p-0.5 text-muted-foreground opacity-60 transition-opacity hover:text-destructive group-hover:opacity-100">
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {addingScheduler && (
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {otherSchedulers.map(e => (
+                  <button key={e.id} type="button" onClick={() => setPickedScheduler(pickedScheduler === e.id ? null : e.id)}
+                    className={
+                      'flex items-center gap-3 rounded-inner border p-3 text-left transition ' +
+                      (pickedScheduler === e.id
+                        ? 'border-primary bg-primary/[0.06]'
+                        : 'border-border bg-background hover:border-foreground/40')
+                    }>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-secondary-13 font-semibold text-primary">
+                      {initials(e.name, e.email)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body-15 font-medium">{e.name || e.email}</span>
+                      {e.name && <span className="block truncate text-secondary-13 text-muted-foreground">{e.email}</span>}
+                      <span className="block text-secondary-13 text-muted-foreground">{roleLabel(e.role)}</span>
+                    </span>
+                    {pickedScheduler === e.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={!pickedScheduler || savingSchedulers}
+                  onClick={async () => { if (!pickedScheduler) return; await toggleScheduler(pickedScheduler); setPickedScheduler(null); setAddingScheduler(false) }}>
+                  {savingSchedulers ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+                  Assign
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { setAddingScheduler(false); setPickedScheduler(null) }}>
+                  Cancel
+                </Button>
+              </div>
             </div>
           )}
         </div>

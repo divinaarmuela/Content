@@ -47,7 +47,7 @@ export default function PlatformSection({ p, month }: { p: V2Platform; month: st
             account scrape"): what the account's own page says, as last read, beside what it gained */}
         {f.latest && (
           <FigureCard label="Followers now" platformName={name}
-            figure={{ state: 'value', value: f.latest.count, source: f.latest.source === 's' ? `${name}’s public page for the account, read once a day` : `${name}’s own count, read once a day` }}
+            figure={{ state: 'value', value: f.latest.count, source: f.latest.source === 'm' ? `${name}’s own count, read from Meta on this client’s connection once a day` : f.latest.source === 's' ? `${name}’s public page for the account, read once a day` : `${name}’s own count, read once a day` }}
             note={`as read on ${new Date(`${f.latest.day}T00:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`} />
         )}
         <FigureCard label="Followers gained" figure={f.gained} previous={f.previousGained} platformName={name} note={followerNote} signed />
