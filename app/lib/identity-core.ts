@@ -87,6 +87,23 @@ export function mayPublish(role: Role | string): boolean {
   return (MAY_PUBLISH as readonly string[]).includes(role)
 }
 
+/**
+ * MAY THIS PERSON BE PICKED UNDER "WHO SCHEDULES FOR THIS CLIENT"? (the owner, 4 Dec 2026)
+ *
+ * The list on a client's page offered every account with the scheduler role and nobody else. Two things were wrong
+ * with that, both raised the same day: two test accounts with the scheduler role sat on every client's page ("remove
+ * Shan Sarmiento and Shanny test in the page"), and the people who actually schedule for half the clients, Joy and
+ * Yusuf, could not be picked at all because their role is super admin ("why can't I change here who schedules").
+ *
+ * ANYONE ON THE TEAM CAN BE PICKED (the owner, the same day: "I just want to be able to pick anyone for
+ * scheduling"). The one way off the list is the person's own tick on the Team page turned off, which is how the two
+ * test accounts are kept out. Never a client account, never somebody who is not active.
+ */
+export function mayScheduleForClients(u: { role?: string | null; active_status?: boolean | null; client_scheduler?: boolean | null }): boolean {
+  if (u.active_status === false || u.role === 'client' || !u.role) return false
+  return u.client_scheduler !== false
+}
+
 export function roleSatisfies(actual: Role, required: Role): boolean {
   if (actual === 'super_admin') return true
   if (required === 'client') return actual === 'client'

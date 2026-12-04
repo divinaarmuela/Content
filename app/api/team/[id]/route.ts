@@ -45,6 +45,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (typeof body.editors_lead === 'boolean') patch.editors_lead = body.editors_lead
       // the colourist (docs/COLOUR_GRADE_SPLIT_SPEC.md C3, Martin): told at colour grade, hands in the graded cut there
       if (typeof body.colourist === 'boolean') patch.colourist = body.colourist
+      // may be picked under "Who schedules for this client" (identity-core `mayScheduleForClients`)
+      if (typeof body.client_scheduler === 'boolean') patch.client_scheduler = body.client_scheduler
       if ('name' in body) patch.name = String(body.name ?? '')
 
       const data = await table('team_users').update(id, patch)

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { COMMON_ZONES, formatInZone, zoneAbbrev, zoneLabel, zoneOption } from '../../lib/timezone-core'
 import { friendlyError } from '../../lib/support-core'
-import { roleLabel } from '../../lib/identity-core'
+import { mayScheduleForClients, roleLabel } from '../../lib/identity-core'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -46,6 +46,8 @@ type Member = {
   ops_contact?: boolean
   editors_lead?: boolean
   colourist?: boolean
+  /** may be picked under "Who schedules for this client"; unset = the role decides */
+  client_scheduler?: boolean | null
 }
 type Invite = {
   id: string
@@ -657,6 +659,16 @@ export default function TeamPage() {
                   </div>
                   <Switch id="edit-colourist" checked={editDraft.colourist === true}
                     onCheckedChange={v => setEditDraft(d => ({ ...d, colourist: v }))} />
+                </div>
+                <div className="flex items-start justify-between gap-3 rounded-inner border border-border p-3">
+                  <div className="min-w-0">
+                    <Label htmlFor="edit-client-scheduler">Schedules for clients</Label>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
+                      Can be picked under “Who schedules for this client” on a client’s page. On for everyone; turn it off for a test account.
+                    </p>
+                  </div>
+                  <Switch id="edit-client-scheduler" checked={mayScheduleForClients({ role: editDraft.role, client_scheduler: editDraft.client_scheduler })}
+                    onCheckedChange={v => setEditDraft(d => ({ ...d, client_scheduler: v }))} />
                 </div>
               </div>
             )}

@@ -1535,7 +1535,9 @@ const GHOST_COLUMNS = {
   //     the manager's words, on the card, for the person assigned to it.
   //   team_users.colourist — THE COLOURIST (docs/COLOUR_GRADE_SPLIT_SPEC.md C3, Martin): a tick on the Team page like
   //     quality_reviewer; told when a video edit reaches colour grade, and may hand in the graded cut there.
-  team_users: [['colourist', col('boolean', true)]],
+  //   team_users.client_scheduler — MAY BE PICKED UNDER "WHO SCHEDULES FOR THIS CLIENT" (the owner, 4 Dec 2026). Anyone
+  //     on the team may be, whatever their role; false takes one person off the list (a test account).
+  team_users: [['colourist', col('boolean', true)], ['client_scheduler', col('boolean', true)]],
   //   team_invites.quality_reviewer — an invite for "Super admin + quality checker" (5 Nov 2026) carries the
   //     quality check onto the person when they first sign in.
   team_invites: [['quality_reviewer', col('boolean', true)]],

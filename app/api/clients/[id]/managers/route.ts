@@ -3,6 +3,7 @@ import { table, withRequestCache, DbError } from '@/lib/db'
 import { attachOne } from '@/lib/db-join'
 import type { TeamUser, TeamUserClient } from '@/lib/db-types'
 import { requireRole, authzErrorResponse, roleSatisfies } from '../../../../lib/authz'
+import { mayScheduleForClients } from '../../../../lib/identity-core'
 
 /**
  * Account managers for one client — rows in team_user_clients whose team
@@ -15,7 +16,7 @@ import { requireRole, authzErrorResponse, roleSatisfies } from '../../../../lib/
 
 const MANAGING_ROLES = ['account_manager', 'super_admin']
 /** who may be a client's default scheduler: the people who post */
-const SCHEDULING_ROLES = ['scheduler', 'general']
+// who may be picked to schedule for a client: identity-core `mayScheduleForClients` (the role, or the person's own tick)
 
 async function loadState(clientId: string) {
   const [links, eligible, counts, client, schedulers] = await Promise.all([
@@ -29,7 +30,7 @@ async function loadState(clientId: string) {
     table<{ id: string; default_scheduler_ids?: unknown; posts_own_content?: unknown }>('clients').get(clientId),
     table<TeamUser>('team_users').list({
       by: { active_status: true },
-      where: r => SCHEDULING_ROLES.includes(r.role),
+      where: r => mayScheduleForClients(r),
       orderBy: [['name', 'asc']],
     }),
   ])
@@ -83,7 +84,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await req.json().catch(() => ({}))
     const wanted = (Array.isArray(body?.default_scheduler_ids) ? body.default_scheduler_ids : []).map(String).slice(0, 20)
     const people = wanted.length
-      ? await table<TeamUser>('team_users').list({ where: r => wanted.includes(r.id) && r.active_status && SCHEDULING_ROLES.includes(r.role) })
+      ? await table<TeamUser>('team_users').list({ where: r => wanted.includes(r.id) && r.active_status && mayScheduleForClients(r) })
       : []
     const ids = wanted.filter((w: string) => people.some(p => p.id === w))
     const patchRow: Record<string, unknown> = {}

@@ -219,18 +219,18 @@ export default function ManagersCard({ clientId, intakeComplete = false, hideWhe
           <p className="mt-0.5 text-secondary-13 text-muted-foreground">
             {defaultSchedulers.length === 0
               ? canSetSchedulers
-                ? 'Nobody yet. Pick who is handed this client\u2019s posts once they pass the quality check.'
+                ? 'Nobody yet. Pick anyone on the team to be handed this client\u2019s posts once they pass the quality check.'
                 : 'Nobody has been picked yet.'
               : 'A post that passes the quality check is handed to them, ready to book in.'}
           </p>
-          {schedulers.length === 0 ? (
-            <p className="mt-2 text-secondary-13 text-muted-foreground">Nobody with a scheduler role yet. Add one on the Team page first.</p>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Who schedules for this client">
-              {schedulers.map(p => {
-                const on = defaultSchedulers.some(d => d.id === p.id)
+          {/* ANYONE ON THE TEAM (the owner, 4 Dec 2026: "I just want to be able to pick anyone for scheduling"): the
+              people picked are shown, each pressed to take them off, and a list of everybody else adds one */}
+          {(
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Who schedules for this client">
+              {schedulers.filter(p => defaultSchedulers.some(d => d.id === p.id)).map(p => {
+                const on = true
                 return (
-                  <button key={p.id} type="button" aria-pressed={on}
+                  <button key={p.id} type="button" aria-pressed={on} title={canSetSchedulers ? `Take ${p.name || p.email} off` : undefined}
                     disabled={!canSetSchedulers || savingSchedulers}
                     onClick={() => void toggleScheduler(p.id)}
                     className={
@@ -244,10 +244,20 @@ export default function ManagersCard({ clientId, intakeComplete = false, hideWhe
                       <span>{p.name || p.email}</span>
                       {p.name && <span className="text-[12px] text-muted-foreground">{p.email}</span>}
                     </span>
-                    {on && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                    {canSetSchedulers ? <X className="h-4 w-4 shrink-0" aria-hidden /> : <Check className="h-4 w-4 shrink-0" aria-hidden />}
                   </button>
                 )
               })}
+              {canSetSchedulers && schedulers.some(p => !defaultSchedulers.some(d => d.id === p.id)) && (
+                <select aria-label="Add someone to schedule for this client" data-add-scheduler value="" disabled={savingSchedulers}
+                  onChange={e => { if (e.target.value) void toggleScheduler(e.target.value) }}
+                  className="h-11 max-w-full rounded-full border border-border bg-surface px-4 text-body-15 font-medium text-foreground">
+                  <option value="">Add someone…</option>
+                  {schedulers.filter(p => !defaultSchedulers.some(d => d.id === p.id)).map(p => (
+                    <option key={p.id} value={p.id}>{p.name ? `${p.name} (${roleLabel(p.role)})` : p.email}</option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
         </div>
