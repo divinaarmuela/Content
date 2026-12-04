@@ -69,3 +69,29 @@ describe('the account’s own grid under what is planned', () => {
     expect(publisher).toContain('return this.getJson(`/accounts/${encodeURIComponent(providerAccountId)}/posts`)')
   })
 })
+
+describe('a story takes no place in the feed (the owner, 4 Dec 2026)', () => {
+  it('leaves out this post and a booked post that go to the account as a story', async () => {
+    const { networkFeedPreview } = await import('../app/lib/portal-core')
+    const base = { caption: '', slides: [{ url: 'https://x/a.jpg', type: 'image' }], channels: ['acc'], scheduled_for: '2026-12-10T00:00:00Z' }
+    const story = { ...base, id: 'p1', per_channel: { acc: { kind: 'story' } } }
+    const post = { ...base, id: 'p2', per_channel: { acc: { kind: 'feed' } } }
+    const bookedStory = { ...base, id: 'p3', stage: 'booked', per_channel: { acc: { kind: 'story' } } }
+    const bookedPost = { ...base, id: 'p4', stage: 'booked', per_channel: { acc: {} } }
+    expect(networkFeedPreview(story as never, [bookedStory, bookedPost] as never, 'acc', []).map(t => t.id)).toEqual(['p4'])
+    expect(networkFeedPreview(post as never, [bookedStory, bookedPost] as never, 'acc', []).map(t => t.id).sort()).toEqual(['p2', 'p4'])
+  })
+})
+
+describe('the Schedule page\'s Preview leaves stories out too (the owner, 4 Dec 2026)', () => {
+  it('a post that goes to the shown account as a story is not in the feed', async () => {
+    const { previewPosts } = await import('../app/lib/schedule-stage-core')
+    const rows = [
+      { id: 'a', stage: 'booked' as const, channels: ['ig'], per_channel: { ig: { kind: 'story' } } },
+      { id: 'b', stage: 'booked' as const, channels: ['ig'], per_channel: { ig: {} } },
+      { id: 'c', stage: 'ready' as const, channels: ['ig', 'fb'], per_channel: { ig: { kind: 'story' }, fb: {} } },
+    ]
+    expect(previewPosts(rows, new Set(['ig']), true).map(r => r.id)).toEqual(['b'])
+    expect(previewPosts(rows, new Set(['fb']), true).map(r => r.id)).toEqual(['c'])
+  })
+})

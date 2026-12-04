@@ -306,7 +306,7 @@ export function matchesListFilter(row: Counted, filter: ListFilter): boolean {
   }
 }
 
-type PreviewRow = { stage: PostStage; channels: readonly string[]; scheduled_for?: string | null }
+type PreviewRow = { stage: PostStage; channels: readonly string[]; scheduled_for?: string | null; per_channel?: unknown }
 
 /**
  * THE FEED AS IT WILL LOOK: Instagram only, and only what is going out —
@@ -315,8 +315,10 @@ type PreviewRow = { stage: PostStage; channels: readonly string[]; scheduled_for
  * posted ones drawn from here instead, so they are never shown twice.
  */
 export function previewPosts<T extends PreviewRow>(rows: readonly T[], instagramIds: ReadonlySet<string>, feedShown: boolean): T[] {
+  // A STORY TAKES NO PLACE IN THE FEED (the owner, 4 Dec 2026: "why does it include stories?" … "same with this page"):
+  // a post that goes to the shown account as a story is left out; it is on the Stories list instead.
   return rows.filter(r =>
-    r.channels.some(id => instagramIds.has(id))
+    r.channels.some(id => instagramIds.has(id) && (r.per_channel as Record<string, { kind?: string | null } | undefined> | null | undefined)?.[id]?.kind !== 'story')
     && (r.stage === 'ready' || r.stage === 'booked' || (r.stage === 'posted' && !feedShown)))
 }
 

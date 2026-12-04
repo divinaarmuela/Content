@@ -67,6 +67,8 @@ export default function PostFeedPreview({
   }, [picked?.id, knownTiles])
 
   const tiles = useMemo(() => picked ? networkFeedPreview(post, others, picked.id, feed?.tiles ?? []) : [], [post, others, picked, feed])
+  // this post goes to the picked account as a story: it is not drawn in the feed, and the card says why
+  const thisIsStory = !!picked && (post.per_channel[picked.id] as { kind?: string } | undefined)?.kind === 'story'
 
   if (!channels.length) {
     return <p className="text-[13px] text-muted-foreground">Tick Instagram, Facebook, TikTok or LinkedIn and this post shows here among that account&rsquo;s posts.</p>
@@ -90,7 +92,9 @@ export default function PostFeedPreview({
         ))}
       </div>
       <p className="text-[12px] text-muted-foreground">
-        This post is outlined{booked ? `, among ${booked} other booked ${booked === 1 ? 'post' : 'posts'}` : ''}, latest first, above what is live on {networkName(network)} now.
+        {thisIsStory
+          ? `This post goes to ${networkName(network)} as a story, so it does not take a place in the feed. Below is the feed as it will look${booked ? `, with ${booked} booked ${booked === 1 ? 'post' : 'posts'}` : ''}.`
+          : `This post is outlined${booked ? `, among ${booked} other booked ${booked === 1 ? 'post' : 'posts'}` : ''}, latest first, above what is live on ${networkName(network)} now.`}
       </p>
       {network === 'instagram' || network === 'tiktok'
         ? <FeedGrid tiles={tiles} tall={network === 'tiktok'} media={media} />

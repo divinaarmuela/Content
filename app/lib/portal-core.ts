@@ -764,6 +764,8 @@ export function instagramProfileGrid(
   for (const p of others) {
     if (p.id === post.id || p.stage !== 'booked') continue
     const acc = igOf(p.channels)
+    // a booked story takes no square in the grid (the owner, 4 Dec 2026)
+    if (acc && (p.per_channel[acc] as { kind?: string } | undefined)?.kind === 'story') continue
     const cover = acc ? coverOf(p as unknown as GridPost, acc) : null
     if (cover) planned.push(square(cover, 'booked', p.id, p.scheduled_for ?? null))
   }
@@ -843,12 +845,16 @@ export function networkFeedPreview(
     return s ? { url: s.url, type: s.type === 'video' ? 'video' : 'image' } : null
   }
   const captionOf = (p: FeedPost) => String(p.per_channel[accountId]?.caption?.trim() || p.caption || '')
+  // A STORY IS NOT ON THE FEED (the owner, 4 Dec 2026: "in post approval feed preview card why does it include
+  // stories?"). It sits in the ring at the top of the profile for a day and never takes a square in the grid, so a
+  // post that goes to this account as a story is left out: this one, and any booked one.
+  const storyHere = (p: { per_channel: Record<string, unknown> }) => (p.per_channel[accountId] as { kind?: string } | undefined)?.kind === 'story'
   const planned: FeedPreviewTile[] = []
-  if (post.channels.includes(accountId)) {
+  if (post.channels.includes(accountId) && !storyHere(post)) {
     planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post) })
   }
   for (const p of others) {
-    if (p.id === post.id || p.stage !== 'booked' || !p.channels.includes(accountId)) continue
+    if (p.id === post.id || p.stage !== 'booked' || !p.channels.includes(accountId) || storyHere(p)) continue
     const fp = p as unknown as FeedPost
     planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p), earlier_no: earlierNo(p) })
   }
