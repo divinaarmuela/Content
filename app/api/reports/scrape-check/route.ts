@@ -39,6 +39,9 @@ export async function GET(req: Request) {
       // ?meta_token=<client id>: what that client's Meta connection holds, as Meta says it (never the token itself)
       const tokenOf = q.get('meta_token')
       if (tokenOf) out.meta_token = await tokenFacts(tokenOf).catch(e => ({ error: e instanceof Error ? e.message : 'failed' }))
+      // ?meta_page=<client id>&month=YYYY-MM: what Meta answers for that client's Page, call by call (read only)
+      const pageOf = q.get('meta_page')
+      if (pageOf) { const { metaPageFacts } = await import('../../../lib/report-v2/meta-direct'); out.meta_page = await metaPageFacts(pageOf, q.get('month') ?? '2026-11', 'Australia/Melbourne').catch(e => ({ error: e instanceof Error ? e.message : 'failed' })) }
       // ?report=<client id>&month=YYYY-MM: the report as it is read now, cut down to what shows where each number came from
       const reportOf = q.get('report')
       if (reportOf) {

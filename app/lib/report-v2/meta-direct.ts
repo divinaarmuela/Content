@@ -74,7 +74,7 @@ async function instagramOnto(auth: Auth, ig: string, raw: RawAccountMonth, zone:
   const before = previousMonth(raw.month as never)
   if (raw.ig && before >= META_DIRECT_FROM) {
     const prev = await readMonth(before).catch(() => null)
-    if (prev) { raw.ig.prevInsights = ok(prev.month); if (prev.net.length) raw.ig.prevNet = ok(breakdownAsZernio('follows_and_unfollows', prev.net)) }
+    if (prev) { raw.metaPrevRead = true; raw.ig.prevInsights = ok(prev.month); if (prev.net.length) raw.ig.prevNet = ok(breakdownAsZernio('follows_and_unfollows', prev.net)) }
   }
 
   // THE MONTH'S POSTS ARE META'S LIST (the owner, 4 Dec 2026: "why are we not doing this?"): which posts exist in the
@@ -133,6 +133,40 @@ export async function metaInstagramStats(clientId: string, fromDay: string, toDa
     })
     return out
   } catch { return null }
+}
+
+/**
+ * WHAT META ANSWERS FOR A CLIENT'S PAGE, AS IT ANSWERS (4 Dec 2026). A Page read 0 followers and 2 views on the report,
+ * and whether that is the Page's real month or a figure our code is not reading cannot be told from the report. This
+ * asks the same things the report asks, one at a time, and returns each answer or Meta's error. READ ONLY.
+ */
+export async function metaPageFacts(clientId: string, month: string, zone: string): Promise<Record<string, unknown>> {
+  const { auth, picked } = await authFor(clientId)
+  const pageId = picked.find(r => r.kind === 'page')?.asset_id
+  if (!pageId) return { error: 'no Page ticked' }
+  const pa = await pageAuth(auth, pageId)
+  const w = monthWindow(month, zone)
+  const tryGet = async (path: string, q: Record<string, string | number>) => get(pa, path, q).then(j => j as unknown).catch(e => ({ error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }))
+  const out: Record<string, unknown> = {}
+  out.page = await tryGet(pageId, { fields: 'name,followers_count,fan_count' })
+  for (const [metric, period] of [['page_media_view', 'day'], ['page_total_media_view_unique', 'days_28'], ['page_daily_follows_unique', 'day'], ['page_daily_unfollows_unique', 'day'], ['page_follows', 'day'], ['page_post_engagements', 'day'], ['page_impressions_unique', 'days_28'], ['page_views_total', 'day']] as const) {
+    const j = await tryGet(`${pageId}/insights`, { metric, period, since: period === 'days_28' ? w.until - 3 * 86400 : w.since, until: w.until })
+    const row = (j as { data?: { values?: { value?: unknown }[] }[] })?.data?.[0]
+    const vals = Array.isArray(row?.values) ? row!.values.map(v => (typeof v?.value === 'number' ? v.value : null)) : null
+    out[`${metric} (${period})`] = (j as { error?: string }).error ? { error: (j as { error: string }).error } : vals ? { days: vals.length, sum: vals.reduce<number>((n, x) => n + (x ?? 0), 0), last: vals[vals.length - 1] } : 'no rows'
+  }
+  const posts = await tryGet(`${pageId}/posts`, { fields: 'id,created_time,attachments{media_type},shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)', since: w.since, until: w.until, limit: 100 })
+  const list = Array.isArray((posts as { data?: unknown[] })?.data) ? (posts as { data: Dict[] }).data : null
+  out.posts = list ? { count: list.length, reactions: list.reduce((n, p) => n + (total(p.reactions) ?? 0), 0), comments: list.reduce((n, p) => n + (total(p.comments) ?? 0), 0), withNoReactionSummary: list.filter(p => total(p.reactions) == null).length } : posts
+  const firstId = list?.[0]?.id
+  if (firstId) for (const metric of ['post_media_view', 'post_total_media_view_unique', 'post_impressions_unique', 'post_reactions_by_type_total', 'post_clicks']) {
+    const j = await tryGet(`${firstId}/insights`, { metric })
+    out[`first post: ${metric}`] = (j as { error?: string }).error ? { error: (j as { error: string }).error } : ((j as { data?: { values?: { value?: unknown }[] }[] })?.data?.[0]?.values?.[0]?.value ?? 'no rows')
+  }
+  const vids = await tryGet(`${pageId}/video_reels`, { fields: 'id,created_time,likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)', since: w.since, until: w.until, limit: 100 })
+  const vl = Array.isArray((vids as { data?: unknown[] })?.data) ? (vids as { data: Dict[] }).data : null
+  out.reels = vl ? { count: vl.length, likes: vl.reduce((n, p) => n + (total(p.likes) ?? 0), 0), comments: vl.reduce((n, p) => n + (total(p.comments) ?? 0), 0) } : vids
+  return out
 }
 
 /* ── shared ── */
@@ -227,6 +261,7 @@ async function facebookOnto(auth: Auth, pageId: string, raw: RawAccountMonth, zo
     const prevPosts = prev ? await pagePosts(pa, pageId, pw, false, at).catch(() => null) : null
     if (prev && (prev.views != null || prev.reach28 != null)) {
       raw.prevDash = ok({ totals: totalsOf(prev, prevPosts) })
+      raw.metaPrevRead = true
       if (prev.follows != null) raw.metaPrevNet = { follows: prev.follows, unfollows: prev.unfollows }
     }
   }

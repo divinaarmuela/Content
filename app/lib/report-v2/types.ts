@@ -30,6 +30,8 @@ export type RawAccountMonth = {
   /** Meta's own new follows and unfollows for the month and for the month before (a Facebook Page; Instagram's are in `ig`) */
   metaNet?: { follows: number; unfollows: number | null }
   metaPrevNet?: { follows: number; unfollows: number | null }
+  /** last month's figures were read from Meta itself, so "was Zernio following the account last month" does not decide them */
+  metaPrevRead?: boolean
   ig: null | { insights: ZernioAnswer; prevInsights: ZernioAnswer; split: ZernioAnswer; net: ZernioAnswer; prevNet: ZernioAnswer }
 }
 

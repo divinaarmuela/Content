@@ -155,7 +155,9 @@ export function normaliseAccount(raw: RawAccountMonth): V2Platform {
   // September as 0 views) — no daily count in last month = last month is "not tracked", never 0
   const fsPts = raw.followerStats.ok ? followerPoints(obj(obj(raw.followerStats.data).stats)[acc.id]) : []
   const firstTracked = fsPts[0]?.date ?? null
-  const trackedLastMonth = !raw.followerStats.ok || fsPts.some(x => x.date >= prevRange.from && x.date <= prevRange.to)
+  // LAST MONTH READ FROM META ITSELF is tracked, whenever Zernio began following the account (4 Dec 2026: a Page connected
+  // to Meta said "not tracked" for October beside figures Meta had just given for it)
+  const trackedLastMonth = raw.metaPrevRead === true || !raw.followerStats.ok || fsPts.some(x => x.date >= prevRange.from && x.date <= prevRange.to)
   if (firstTracked && firstTracked > from && firstTracked <= to && !byPosts) notes.push(`Zernio has followed this account only since ${firstTracked}, so the month's totals start then`)
   const previous = {} as V2Platform['previous']
   for (const k of ['views', 'reach', 'interactions'] as const) {
