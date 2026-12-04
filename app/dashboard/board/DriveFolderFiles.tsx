@@ -26,7 +26,12 @@ import type { EncodeJob } from '@/lib/db-types'
  * clip, nothing is downloaded here. A Dropbox link, or a link to one file,
  * draws nothing: the card's "Open the folder" link is for those.
  */
-export default function DriveFolderFiles({ url, wide = false, reviewHref, approvedIds, copies, selected, onSelect, noRounds = false, pickRound, labelOf }: {
+export default function DriveFolderFiles({ url, wide = false, reviewHref, approvedIds, copies, selected, onSelect, noRounds = false, pickRound, labelOf, canDelete, onDelete }: {
+  /** DELETE, UNDER THE PICTURE (the owner, 4 Dec 2026, on a card's big pictures: "where's the delete before submitting
+   *  Version 1"): the list above the pictures had it, the pictures themselves had Download alone. Which files may be
+   *  deleted is the card's rule (card-upload-core deleteRefusal), handed in; the press asks once before it deletes. */
+  canDelete?: (tile: FolderTile) => boolean
+  onDelete?: (tile: FolderTile) => Promise<void> | void
   /** SELECT MODE (the side-by-side view, 16 Sep 2026): the ticked files, and the press that ticks one */
   selected?: ReadonlySet<string>
   onSelect?: (tile: FolderTile, round: number, on: boolean) => void
@@ -55,6 +60,8 @@ export default function DriveFolderFiles({ url, wide = false, reviewHref, approv
   wide?: boolean
 }) {
   // a folder to list, or one file whose copy we may hold (16 Sep 2026)
+  const [askDelete, setAskDelete] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const folderId = readableFolderId(url)
   const driveId = readableDriveId(url)
   const [state, setState] = useState<
@@ -193,11 +200,26 @@ export default function DriveFolderFiles({ url, wide = false, reviewHref, approv
             {markOf.get(t.id)!.changed ? (markOf.get(t.id)!.newCut && t.kind !== 'image' ? 'New cut' : 'New') : 'Unchanged'}
           </span>
         )}
-        {dl && (
-          <a href={dl} download={baseName(t.name)} className="inline-flex min-h-9 w-fit items-center gap-1 text-[12px] underline-offset-4 hover:underline">
-            <Download className="h-3.5 w-3.5" aria-hidden /> Download<span className="sr-only"> {t.name}</span>
-          </a>
-        )}
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {dl && (
+            <a href={dl} download={baseName(t.name)} className="inline-flex min-h-9 w-fit items-center gap-1 text-[12px] underline-offset-4 hover:underline">
+              <Download className="h-3.5 w-3.5" aria-hidden /> Download<span className="sr-only"> {t.name}</span>
+            </a>
+          )}
+          {onDelete && canDelete?.(t) && (askDelete === t.id ? (
+            <span role="alert" className="inline-flex flex-wrap items-center gap-2 text-[12px]" data-tile-delete-ask>
+              <span className="font-semibold">Delete {baseName(t.name)}?</span>
+              <button type="button" disabled={deleting} onClick={async () => { setDeleting(true); try { await onDelete(t) } finally { setDeleting(false); setAskDelete(null) } }}
+                className="inline-flex min-h-9 items-center rounded-full bg-accent-red px-3 font-semibold text-white disabled:opacity-60">{deleting ? 'Deleting…' : 'Delete'}</button>
+              <button type="button" disabled={deleting} onClick={() => setAskDelete(null)} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 font-semibold">Keep it</button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setAskDelete(t.id)} data-tile-delete
+              className="inline-flex min-h-9 w-fit items-center gap-1 text-[12px] text-accent-red underline-offset-4 hover:underline">
+              <X className="h-3.5 w-3.5" aria-hidden /> Delete<span className="sr-only"> {t.name}</span>
+            </button>
+          ))}
+        </span>
       </li>
     )
   }

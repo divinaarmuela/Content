@@ -72,7 +72,15 @@ describe('the client’s tick per clip (pure)', () => {
     expect(route).toContain('approved by ${by} (${client.name})${version ? ` · Version ${version}` : \'\'} from ${from.ip ?? ')
     const portal = src('app/components/portal/EditingReview.tsx')
     expect(portal).toContain('disabled={approving || !name.trim()}')
-    expect(portal).toContain("{approving ? 'Saving…' : `Approve this ${words.one}`}")
+    expect(portal).toContain("{approving ? 'Saving…' : many ? `Approve ${words.one} ${current + 1} of ${clips.length}` : `Approve this ${words.one}`}")
+    // ONE AT A TIME ON A PHONE (the owner, 4 Dec 2026): a tap on a thumbnail opens that design over the page, with its
+    // Approve and its comment box, and Previous / Next under the thumb
+    expect(portal).toContain('onClick={() => openOne(i)}')
+    // going back puts the list where it was
+    expect(portal).toContain('const backToAll = () => { setFocus(false); const y = listAt.current;')
+    expect(portal).toContain('data-back-to-all')
+    expect(portal).toContain('data-walk-bar')
+    expect(portal).toContain("const listOnly = many && !focus ? ' max-lg:hidden' : ''")
   })
 
   it('reads only well-formed ticks off the card; approving twice keeps one; taking it back removes it', () => {

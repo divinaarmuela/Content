@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import SafeVideo from '../../components/media/SafeVideo'
 import VideoTile from '../../components/media/VideoTile'
 import DriveFolderFiles from './DriveFolderFiles'
+import { deleteRefusal } from '../../lib/card-upload-core'
+import { useRole } from '../useRole'
 import DrivePullBar from './DrivePullBar'
 import { filesOf, type PullFile } from '../../lib/drive-pull-core'
 import { uploadFiles } from '../uploadQueue'
@@ -161,6 +163,18 @@ export default function FilesToWorkFrom({ item, isManager, frozen, linkOnly = fa
   // comments across all the versions"): the picks survive a switch between
   // the folder tab and the version tabs; Open side by side carries them
   const router = useRouter()
+  // DELETE UNDER A PICTURE (the owner, 4 Dec 2026): the same delete the card's list has, through the same route —
+  // off the card, and its copy into Drive's bin; the server decides again whether it may go
+  const { me } = useRole()
+  const viewer = me ? { id: me.id, role: me.role } : null
+  const deleteCardFile = async (t: { id: string; name: string }) => {
+    try {
+      const res = await fetch(`/api/production/items/${item.id}/drive-upload`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', file_id: t.id }) })
+      const j = await res.json().catch(() => ({})) as { error?: string; name?: string; drive?: string }
+      if (!res.ok) throw new Error(j.error ?? 'Could not delete it')
+      toast.success(j.drive === 'binned' ? `${j.name ?? t.name} deleted, and moved to Drive’s bin` : `${j.name ?? t.name} deleted`)
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not delete it') }
+  }
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState<Map<string, { id: string; round: number; name: string }>>(() => new Map())
   const pickedKeys = useMemo(() => new Set(picked.keys()), [picked])
@@ -233,7 +247,8 @@ export default function FilesToWorkFrom({ item, isManager, frozen, linkOnly = fa
           )}
           {/* an uploaded version has no folder — its files are the copies, drawn as they are (22 Sep 2026: the Version 2 tab was blank) */}
           {(shownVersion.folderUrl || shownVersion.files.length > 0) && (
-            <DriveFolderFiles url={shownVersion.folderUrl} wide={wideFiles} reviewHref={reviewHref} approvedIds={approvedIds} copies={shownVersion.files} selected={selecting ? pickedKeys : undefined} onSelect={selecting ? pick : undefined} labelOf={roundLabel} />
+            <DriveFolderFiles url={shownVersion.folderUrl} wide={wideFiles} reviewHref={reviewHref} approvedIds={approvedIds} copies={shownVersion.files} selected={selecting ? pickedKeys : undefined} onSelect={selecting ? pick : undefined} labelOf={roundLabel}
+              canDelete={t => !!viewer && !selecting && deleteRefusal(item as never, t.id, viewer) === null} onDelete={deleteCardFile} />
           )}
         </>
       ) : (

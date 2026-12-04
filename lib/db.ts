@@ -230,16 +230,36 @@ function touchesUniq(path: string, body: unknown): boolean {
   return Object.keys(parsed as Record<string, unknown>).some(k => k.startsWith('uniq/') || k.includes('/uniq/'))
 }
 
+/**
+ * ONE DROPPED CONNECTION IS NOT A FAILURE (Renée, 4 Dec 2026). Every call here was a single `fetch`: when the
+ * connection to the database dropped for a moment the call threw "Database unreachable: fetch failed", and whatever
+ * was running fell over with it. That day it was a hand-in copying 41 pictures onto a card; it failed on the 39th
+ * and, being all or nothing, put none of them on.
+ *
+ * So a call that got NO ANSWER AT ALL is asked again, twice, a moment apart. Only that: an answer of any kind (a
+ * refusal, a 412, a 500) is an answer and is never repeated here. Every write this file makes is safe to repeat
+ * (a PUT or PATCH of the same body, a DELETE, a PUT guarded by its ETag), with one exception that is NOT repeated:
+ * a write that claims a unique key. If its first try landed and only the answer was lost, a second try would be
+ * refused by the claim it had just made and be reported as "already taken".
+ */
+const NETWORK_WAITS_MS = [250, 900]
+export async function fetchAnswering(url: string, init: RequestInit, repeatable = true): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, init)
+    } catch (e) {
+      if (!repeatable || attempt >= NETWORK_WAITS_MS.length) throw new DbError('network', `Database unreachable: ${(e as Error).message}`)
+      await new Promise(r => setTimeout(r, NETWORK_WAITS_MS[attempt]))
+    }
+  }
+}
+
 export async function rtdbFetch(path: string, init: RequestInit & { query?: Record<string, string>; table?: string } = {}): Promise<any> {
   const { query, table: tableCtx, ...rest } = init
   const qs = query ? '?' + new URLSearchParams(query).toString() : ''
   const url = `${rtdbUrl()}${encodePath(path)}.json${qs}`
-  let res: Response
-  try {
-    res = await fetch(url, { ...rest, headers: { 'content-type': 'application/json', ...(rest.headers ?? {}) }, cache: 'no-store' })
-  } catch (e) {
-    throw new DbError('network', `Database unreachable: ${(e as Error).message}`)
-  }
+  const res = await fetchAnswering(url, { ...rest, headers: { 'content-type': 'application/json', ...(rest.headers ?? {}) }, cache: 'no-store' },
+    !rest.method || rest.method.toUpperCase() === 'GET' || !touchesUniq(path, rest.body))
   if (!res.ok) {
     // The RTDB security rules make a losing unique-claim PATCH fail at the
     // database itself (belt to the pre-check's suspenders — see uniqChecks).
@@ -270,12 +290,7 @@ export async function rtdbFetch(path: string, init: RequestInit & { query?: Reco
  */
 async function rtdbGetWithEtag(path: string): Promise<{ value: any; etag: string }> {
   const url = `${rtdbUrl()}${encodePath(path)}.json`
-  let res: Response
-  try {
-    res = await fetch(url, { headers: { 'content-type': 'application/json', 'X-Firebase-ETag': 'true' }, cache: 'no-store' })
-  } catch (e) {
-    throw new DbError('network', `Database unreachable: ${(e as Error).message}`)
-  }
+  const res = await fetchAnswering(url, { headers: { 'content-type': 'application/json', 'X-Firebase-ETag': 'true' }, cache: 'no-store' })
   if (!res.ok) throw new DbError(res.status === 400 ? 'bad_request' : 'network', `Database GET ${path} failed (${res.status})`)
   return { value: await res.json(), etag: res.headers.get('ETag') ?? NULL_ETAG }
 }
@@ -291,17 +306,14 @@ async function rtdbPutIfMatch(
   path: string, etag: string, body: unknown,
 ): Promise<{ ok: true } | { ok: false; current: any; etag: string }> {
   const url = `${rtdbUrl()}${encodePath(path)}.json`
-  let res: Response
-  try {
-    res = await fetch(url, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json', 'if-match': etag },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    })
-  } catch (e) {
-    throw new DbError('network', `Database unreachable: ${(e as Error).message}`)
-  }
+  // guarded by its ETag: if the first try landed and only its answer was lost, the second is answered 412 with the
+  // value now there, and the caller's own loop reads that as "somebody got here first" and looks again
+  const res = await fetchAnswering(url, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', 'if-match': etag },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  })
   if (res.status === 412) {
     return { ok: false, current: await res.json().catch(() => null), etag: res.headers.get('ETag') ?? NULL_ETAG }
   }

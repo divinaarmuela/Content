@@ -199,6 +199,24 @@ export default function EditingReview({ data, approved: clientApproved = false }
     router.refresh()
   }
 
+  /**
+   * ONE AT A TIME, ON A PHONE (the owner, 4 Dec 2026, on Paula's 43 graphics: "leave comments is all the way in the
+   * bottom … when clicking each graphic on mobile I click but it's all the way at the top … it will be hard to put
+   * comments on each"). In one column the page ran: the big picture, then every thumbnail, then the buttons, then
+   * the comment box. With 43 designs a tap on a thumbnail changed a picture twenty screens above it, and the box to
+   * write in was twenty screens below. So below the wide layout, a set of several opens as its list, and a tap on
+   * one opens THAT one over the page: the picture, its Approve, what was said on it and the box to say more, with
+   * Previous and Next to walk the set. The wide layout (picture and comments side by side) is unchanged.
+   */
+  const [focus, setFocus] = useState(false)
+  const many = clips.length > 1
+  // the list keeps its place: opening one takes the list out of the page, so where it was scrolled to is remembered
+  const listAt = useRef(0)
+  const openOne = (i: number) => { listAt.current = window.scrollY; setCurrent(i); setFocus(true) }
+  const backToAll = () => { setFocus(false); const y = listAt.current; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))) }
+  const listOnly = many && !focus ? ' max-lg:hidden' : ''   // what belongs to ONE design, hidden while the list shows
+  const oneOnly = many && focus ? ' max-lg:hidden' : ''     // what belongs to the SET, hidden while one design is open
+
   const approve = async (undo: boolean) => {
     if (!clip || approving) return
     setApproving(true); setError(null)
@@ -215,13 +233,26 @@ export default function EditingReview({ data, approved: clientApproved = false }
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+    <div data-review data-one-open={many && focus ? '' : undefined}
+      className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]${many && focus ? ' max-lg:fixed max-lg:inset-0 max-lg:z-[70] max-lg:block max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-background max-lg:p-4 max-lg:pb-28' : ''}`}>
       {/* ── the clip ── */}
       <section className="flex min-w-0 flex-col gap-4" aria-label="The clip">
+        {many && focus && (
+          <div className="flex items-center justify-between gap-3 lg:hidden">
+            <button type="button" onClick={backToAll} data-back-to-all
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-4 text-[14px] font-semibold">← All {clips.length} {words.many}</button>
+            <span className="text-[14px] font-semibold text-muted-foreground">{current + 1} of {clips.length}</span>
+          </div>
+        )}
+        {many && !focus && (
+          <p className="rounded-xl border border-border bg-card p-3 text-[14px] lg:hidden" data-tap-hint>
+            <span className="font-semibold">Tap a {words.one} to open it. </span>You can see it bigger, approve it, or write what to change on it.
+          </p>
+        )}
         {/* the count follows the version chosen (22 Sep 2026) */}
         {data.rounds.length <= 1 && clips.length > 0 && <p className="text-[12px] text-muted-foreground">{clips.length} {clips.length === 1 ? words.one : words.many}</p>}
         {data.rounds.length > 1 && (
-          <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]" role="tablist" aria-label="Versions of the whole set">
+          <div className={`flex w-full max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]${oneOnly}`} role="tablist" aria-label="Versions of the whole set">
             <span className="shrink-0 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">The whole set</span>
             {data.rounds.map(r => (
               <button key={r} type="button" role="tab" aria-selected={r === round} onClick={() => setRound(r)}
@@ -239,7 +270,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
           </p>
         )}
         {line.length > 1 && (
-          <div className="flex w-full max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]" role="tablist" aria-label="Versions of this piece">
+          <div className={`flex w-full max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]${listOnly}`} role="tablist" aria-label="Versions of this piece">
             <span className="shrink-0 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">This {words.one}</span>
             {line.map(v => (
               <button key={v.id} type="button" role="tab" aria-selected={v.id === clip?.id} onClick={() => setOlderId(v.id === newest?.id ? null : v.id)}
@@ -253,7 +284,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
         )}
         {clip ? (
           <>
-            <div className="overflow-hidden rounded-2xl border border-border bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+            <div className={`overflow-hidden rounded-2xl border border-border bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]${listOnly}`}>
               {isImage ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the picture handed in
                 <img key={clip.id} src={clip.src} alt={clip.name} className="mx-auto max-h-[68vh] w-full bg-black object-contain" />
@@ -281,7 +312,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
                 ))}
               </div>}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className={`flex flex-wrap items-center gap-3${listOnly}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-foreground" title={clip.name}>{clip.name.split('/').join(' / ')}</p>
                 {/* the whole set at this version (30 Sep 2026): what changed in it, what was carried as it was */}
@@ -312,7 +343,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
                   <button type="button" onClick={() => void approve(false)} disabled={approving || !name.trim()}
                     title={name.trim() ? undefined : 'Type your name first — the approval carries it'}
                     className="inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/30 px-5 text-[14px] font-semibold text-foreground hover:border-foreground hover:bg-foreground/10 disabled:opacity-60">
-                    <Check className="h-4 w-4" aria-hidden /> {approving ? 'Saving…' : `Approve this ${words.one}`}
+                    <Check className="h-4 w-4" aria-hidden /> {approving ? 'Saving…' : many ? `Approve ${words.one} ${current + 1} of ${clips.length}` : `Approve this ${words.one}`}
                   </button>
                 </span>
               )}
@@ -327,7 +358,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
         {/* ── the other clips ── */}
         {clips.length > 1 && (
           // THE FOLDERS OF THE LINK (19 Oct 2026): each folder a heading by its whole name, its clips under it
-          <div className="flex flex-col gap-4" aria-label="All the clips">
+          <div className={`flex flex-col gap-4${oneOnly}`} aria-label="All the clips">
             {folderSections(clips).map(section => (
               <section key={section.path || 'top'} className="flex flex-col gap-2">
                 {section.title && (
@@ -344,7 +375,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
                     const n = commentsOnClip(comments as never, c.id).length
                     return (
                       <li key={c.id}>
-                        <button type="button" onClick={() => setCurrent(i)} aria-pressed={i === current} aria-label={`Play ${c.name}`}
+                        <button type="button" onClick={() => openOne(i)} aria-pressed={i === current} aria-label={`Open ${c.name}`}
                           className={`group flex w-full flex-col gap-1.5 rounded-xl border p-1.5 text-left transition ${i === current ? 'border-amber-300 bg-foreground/10' : 'border-border hover:border-foreground/40'}`}>
                           <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-lg bg-foreground/5">
                             {c.thumb
@@ -372,7 +403,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
             ))}
           </div>
         )}
-        {approvedWords && <p className="text-[13px] text-emerald-600 dark:text-emerald-300">{approvedWords}</p>}
+        {approvedWords && <p className={`text-[13px] text-emerald-600 dark:text-emerald-300${oneOnly}`}>{approvedWords}</p>}
         {answered && (
           <p role="status" className="rounded-xl border border-border bg-card p-3 text-[14px]">
             <span className="font-semibold">{answered === 'approved' ? 'Approved — thank you. ' : answered === 'split' ? 'Thank you — your answers are with the team. ' : 'Thanks — we have your note. '}</span>
@@ -382,7 +413,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
         {/* only while the piece waits on them: once they have answered (or the team has it back), approving the
             whole set beside a note asking for changes would say two things */}
         {decides && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={`flex flex-wrap items-center gap-2${oneOnly}`}>
             {/* the approval carries a name: the box is here, beside the button, not only in the comments panel
                 (30 Sep 2026, the walk: the button looked greyed out for no reason) */}
             {(!name.trim() || nameTyping) && (
@@ -410,7 +441,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
           </div>
         )}
         {decides && asking && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+          <div className={`flex flex-col gap-2 rounded-xl border border-border bg-card p-4${oneOnly}`}>
             <label className="flex flex-col gap-1 text-[13px] font-medium text-muted-foreground">
               What should we change? A note on one {words.one} can also go in the comments beside it.
               <textarea autoFocus rows={3} value={changeNote} maxLength={2000} onChange={e => setChangeNote(e.target.value)}
@@ -428,12 +459,12 @@ export default function EditingReview({ data, approved: clientApproved = false }
       </section>
 
       {/* ── the comments on this clip ── */}
-      <aside className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card" aria-label="Your comments on this clip">
+      <aside className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card${listOnly}${many && focus ? ' max-lg:mt-5' : ''}`} aria-label="Your comments on this clip">
         <div className="border-b border-border px-5 py-4">
           <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground" style={{ fontFamily: 'var(--p-mono-font, monospace)' }}>Your comments</p>
           <p className="mt-1 text-[13px] text-muted-foreground">{clip?.kind === 'image' ? 'Write what you’d like changed on this design.' : 'Pause the clip where you have something to say and write it here — the second is stamped on it.'} {data.am_name ? `${data.am_name} is told each time.` : 'Your account manager is told each time.'}</p>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4 lg:max-h-[52vh]">
+        <div className={`flex-1 overflow-y-auto px-5 py-4 lg:max-h-[52vh]${many && focus ? ' max-lg:order-3 max-lg:border-t max-lg:border-border' : ''}`}>
           {onClip.length === 0 && <p className="text-[14px] text-muted-foreground">Nothing said on this {words.one} yet.</p>}
           {/* NOTES ON THE WHOLE PIECE (30 Sep 2026, the walk): what was said about the piece, not one clip — "Ask for a
               change", and notes written before this page was the client's — showed nowhere here */}
@@ -471,7 +502,7 @@ export default function EditingReview({ data, approved: clientApproved = false }
             ))}
           </ul>
         </div>
-        <div className="flex flex-col gap-2 border-t border-border px-5 py-4">
+        <div className={`flex flex-col gap-2 border-t border-border px-5 py-4${many && focus ? ' max-lg:order-2 max-lg:border-t-0' : ''}`} data-comment-form>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" aria-label="Your name" className={`h-11 ${input}`} />
           {!isImage && (
           <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
@@ -489,6 +520,15 @@ export default function EditingReview({ data, approved: clientApproved = false }
           </button>
         </div>
       </aside>
+      {/* walking the set on a phone: always under the thumb, whatever the length of the comments above */}
+      {many && focus && (
+        <div className="fixed inset-x-0 bottom-0 z-[71] flex items-center gap-2 border-t border-border bg-background p-3 lg:hidden" data-walk-bar>
+          <button type="button" disabled={current === 0} onClick={() => setCurrent(current - 1)}
+            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-border px-4 text-[15px] font-semibold disabled:opacity-40">← Previous</button>
+          <button type="button" disabled={current >= clips.length - 1} onClick={() => setCurrent(current + 1)}
+            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-foreground px-4 text-[15px] font-semibold text-background disabled:opacity-40">Next →</button>
+        </div>
+      )}
     </div>
   )
 }
