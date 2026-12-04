@@ -70,6 +70,23 @@ async function instagramOnto(auth: Auth, ig: string, raw: RawAccountMonth, zone:
   const said = peopleNote(raw.month, people, zone); if (said) notes.push(said)
   if (raw.ig && split.length) raw.ig.split = ok(breakdownAsZernio('views', split))
   if (raw.ig && net.length) raw.ig.net = ok(breakdownAsZernio('follows_and_unfollows', net))
+  // EACH DAY'S VIEWS, FROM META (the owner, 4 Dec 2026: 'fix daily chart'). Alia's October chart added up to 7,630 beside a
+  // tile saying 10,057: the tile was Meta's month, the chart Zernio's days. Meta gives Instagram views only as a total
+  // for a window (its reference lists no time series for views), so each day is asked as its own one-day window. Kept
+  // only when the days add up to the month, within 2%: a chart that disagrees with its tile is what this replaces.
+  if (posts) {
+    const monthViews = month.metrics.views
+    const dayCount = Math.round((w.until - w.since) / 86400)
+    const days = Array.from({ length: dayCount }, (_, i) => ({ date: `${raw.month}-${String(i + 1).padStart(2, '0')}`, views: null as number | null }))
+    await pooled(days, 6, async d => {
+      const since = zoneMidnight(d.date, zone), until = Math.min(since + 86400, w.until)
+      if (until <= since) return
+      d.views = metricValues(await insights({ since, until }, 'views').catch(() => null)).views ?? null
+    })
+    const got = days.filter(d => d.views != null), sum = got.reduce((n, d) => n + (d.views ?? 0), 0)
+    if (typeof monthViews === 'number' && monthViews > 0 && got.length === days.length && Math.abs(sum - monthViews) <= monthViews * 0.02) raw.metaDailyViews = days.map(d => ({ date: d.date, views: d.views ?? 0 }))
+    else console.warn('[report] Meta daily views not used for', raw.month, { days: days.length, answered: got.length, sum, monthViews })
+  }
   // "last month" on the card is read the same way once last month is itself a Meta month (never October 2026 or before)
   const before = previousMonth(raw.month as never)
   if (raw.ig && before >= META_DIRECT_FROM) {
