@@ -216,3 +216,13 @@ describe('one link for posting and for the monthly report (the owner, 4 Dec 2026
     expect(readFileSync('app/dashboard/social/ClientConnectLink.tsx', 'utf8')).toContain("connectLinkPath(token, picked, contactIdOf(linkFor), [], meta && forBusiness)")
   })
 })
+
+describe('a link with only the report\'s tick (the owner, 4 Dec 2026: "I had to still pick Instagram and FB")', () => {
+  it('no network ticked and the insights ticked is the report\'s own page, and can be copied', async () => {
+    const { readFileSync } = await import('node:fs')
+    const c = readFileSync('app/dashboard/social/ClientConnectLink.tsx', 'utf8')
+    expect(c).toContain('const metaOnly = picked.length === 0 && meta && forBusiness')
+    expect(c).toContain('metaOnly ? `/connect/${encodeURIComponent(token)}/meta`')
+    expect(c).toContain('disabled={picked.length === 0 && !metaOnly}')
+  })
+})

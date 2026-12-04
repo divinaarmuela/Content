@@ -85,7 +85,11 @@ export default function ClientConnectLink({ token, clientId, clientName, connect
   // every link asks for everything (the owner, 16 Oct 2026, on the permission ticks: "can you remove this")
   // the report's connect is the business's own: it is not offered on a link made for one of their people
   const forBusiness = linkFor === 'company'
-  const link = useMemo(() => publicUrl(connectLinkPath(token, picked, contactIdOf(linkFor), [], meta && forBusiness)), [token, picked, linkFor, meta, forBusiness])
+  // ONLY THE REPORT'S TICK (the owner, 4 Dec 2026: 'I had to still pick Instagram and FB then choose the insights thing'):
+  // a client whose networks are already connected for posting needs the one step, so with no network ticked the link is
+  // the report's own page, one button and nothing else
+  const metaOnly = picked.length === 0 && meta && forBusiness
+  const link = useMemo(() => publicUrl(metaOnly ? `/connect/${encodeURIComponent(token)}/meta` : connectLinkPath(token, picked, contactIdOf(linkFor), [], meta && forBusiness)), [token, picked, linkFor, meta, forBusiness, metaOnly])
 
   const toggle = (p: Platform) =>
     setPicked(cur => cur.includes(p) ? cur.filter(x => x !== p) : CONNECTABLE.filter(x => x === p || cur.includes(x)))
@@ -173,13 +177,16 @@ export default function ClientConnectLink({ token, clientId, clientName, connect
             <input readOnly value={link} onFocus={e => e.currentTarget.select()}
               aria-label="The client's connect link"
               className="min-h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-3 text-[12px] text-foreground" />
-            <button type="button" onClick={copy} disabled={picked.length === 0}
+            <button type="button" onClick={copy} disabled={picked.length === 0 && !metaOnly}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background disabled:opacity-50">
               {copied ? <><Check className="h-4 w-4" aria-hidden /> Copied</> : <><Copy className="h-4 w-4" aria-hidden /> Copy link</>}
             </button>
           </div>
-          {picked.length === 0 && (
-            <p className="text-[12px] text-accent-red">Tick at least one network.</p>
+          {picked.length === 0 && !metaOnly && (
+            <p className="text-[12px] text-accent-red">Tick at least one network, or the insights for the monthly report.</p>
+          )}
+          {metaOnly && (
+            <p className="text-[12px] text-muted-foreground" data-meta-only>This link asks only for the monthly report&rsquo;s insights: one button, no networks.</p>
           )}
         </>
       )}
