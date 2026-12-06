@@ -26,7 +26,6 @@ import {
 import Chip, { type ChipTone } from '../ui/Chip'
 import Bookings from './Bookings'
 import ChatLogs from './ChatLogs'
-import LeadDrawer from './LeadDrawer'
 import { useRole } from '../useRole'
 import { LoadFailed } from '../NotSetUp'
 import PageTitle from '../ui/PageTitle'
@@ -35,7 +34,7 @@ import { acqStageByKey } from '../../lib/acquisition-core'
 import { leadStatus, sourceLabel, placementLabel, pageLabel } from '../../lib/calendly-core'
 import { STAGES } from '../../lib/pipeline-core'
 import {
-  LEADS_SUMMARY, leadBusiness, leadFromWords, leadName, prospectForLead, prospectPagePath,
+  LEADS_SUMMARY, leadBusiness, leadFromWords, leadName, leadPath, prospectForLead, prospectPagePath,
   type LeadLike, type ProspectLink,
 } from '../../lib/lead-page-core'
 
@@ -45,8 +44,7 @@ import {
  * The website form and the mailboxes the scanner reads land here, newest
  * first. It has no stages of its own — the acquisition pipeline is the one
  * road a deal travels, and "Bring into acquisition" is how an enquiry gets
- * on it. A row opens the lead in a drawer from the right (the owner, 7 Dec
- * 2026); /dashboard/leads/<id> is the same view on its own page.
+ * on it. A row opens a page, /dashboard/leads/<id>, not a drawer.
  */
 type Lead = LeadLike & {
   id: string; created_at: string
@@ -246,8 +244,7 @@ export default function LeadsPage() {
   const dash = <span className="text-muted-foreground">—</span>
   const textCell = (v?: string | null) => <TableCell className="max-w-[180px] truncate text-secondary-13" title={v ?? undefined}>{v || dash}</TableCell>
 
-  const [openId, setOpenId] = useState<string | null>(null)
-  const open = (l: Lead) => setOpenId(l.id)
+  const open = (l: Lead) => router.push(leadPath(l.id))
 
   const actions = (l: Lead) => (
     <DropdownMenu>
@@ -414,7 +411,7 @@ export default function LeadsPage() {
                   </TableRow>
                 ) : (
                   filtered.map(l => (
-                    // the row is the click target and opens the lead's drawer
+                    // the row is the click target and opens the lead's page
                     <TableRow key={l.id} onClick={() => open(l)} className="cursor-pointer">
                       <TableCell className="max-w-[240px] text-body-15">
                         <p className="truncate font-medium">{leadName(l)}</p>
@@ -448,8 +445,6 @@ export default function LeadsPage() {
         </>
       )}
       </>}
-
-      <LeadDrawer id={openId} onClose={() => setOpenId(null)} />
 
       <AlertDialog open={!!deleting} onOpenChange={open => !open && !busy && setDeleting(null)}>
         <AlertDialogContent>
