@@ -39,7 +39,8 @@ import {
 const when = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'
 const H = 'font-mono text-[11px] uppercase tracking-widest text-muted-foreground'
 
-export default function LeadPage({ id }: { id: string }) {
+/** `onClose` is given when the lead is shown in the Leads page's drawer: no way-back link, and a delete closes it */
+export default function LeadPage({ id, onClose }: { id: string; onClose?: () => void }) {
   const router = useRouter()
   const { can } = useRole()
   const manager = can('account_manager')
@@ -74,13 +75,13 @@ export default function LeadPage({ id }: { id: string }) {
   const convert = () => call('Convert', '/api/website/clients/convert-lead', { method: 'POST', body: JSON.stringify({ lead_id: id }) }, json => {
     toast.success(`${json.name} added to clients`, { action: { label: 'Open clients', onClick: () => router.push('/dashboard/clients') } })
   })
-  const remove = () => call('Delete', `/api/leads/${id}`, { method: 'DELETE' }, () => { toast.success('Lead deleted'); router.push('/dashboard/leads') })
+  const remove = () => call('Delete', `/api/leads/${id}`, { method: 'DELETE' }, () => { toast.success('Lead deleted'); if (onClose) onClose(); else router.push('/dashboard/leads') })
 
   if (loading) return <p className="text-[13px] text-muted-foreground">Reading the lead…</p>
   if (error) return <LoadFailed what="this lead" detail={error} onRetry={() => window.location.reload()} />
   if (!lead) return (
     <div className="flex flex-col gap-4">
-      <Link href="/dashboard/leads" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Leads</Link>
+      {!onClose && <Link href="/dashboard/leads" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Leads</Link>}
       <PageTitle title="No such lead" summary="It may have been deleted, or the link is wrong." />
     </div>
   )
@@ -90,7 +91,7 @@ export default function LeadPage({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-4" data-lead-page>
-      <Link href="/dashboard/leads" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Leads</Link>
+      {!onClose && <Link href="/dashboard/leads" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Leads</Link>}
       <PageTitle
         title={leadBusiness(lead)}
         summary={`${leadName(lead)} · ${leadFromWords(lead.source)} · ${when(lead.created_at)}`}

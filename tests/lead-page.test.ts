@@ -45,10 +45,11 @@ describe('a lead on its own page', () => {
     expect(LEAD_FIELDS.map(f => f.key)).toEqual(['fname', 'lname', 'email', 'phone', 'biz', 'model', 'budget', 'timeline', 'need'])
   })
 
-  it('the Leads page is the inbox: a row opens the page, no drawer, no stages of its own', () => {
+  it('the Leads page is the inbox: a row opens the lead in a drawer, no stages of its own', () => {
     const page = readFileSync('app/dashboard/leads/page.tsx', 'utf8')
-    expect(page).toContain("const open = (l: Lead) => router.push(leadPath(l.id))")
-    expect(page).not.toContain('<Sheet')
+    expect(page).toContain("const open = (l: Lead) => setOpenId(l.id)")
+    expect(page).toContain('<LeadDrawer id={openId} onClose={() => setOpenId(null)} />')
+    expect(readFileSync('app/dashboard/leads/LeadDrawer.tsx', 'utf8')).toContain('<LeadPage key={id} id={id} onClose={onClose} />')
     expect(page).not.toContain("from './Pipeline'")
     expect(page).toContain('Bring into acquisition')
     expect(page).toContain("{`In acquisition · ${acqStageByKey(p.stage).label}`}")
