@@ -64,7 +64,8 @@ const land = (post: PostState, patch: StagePatch) => ({ ...post, ...patch } as P
 
 describe('notifyPostMove — after the write landed', () => {
   it('booking_done: the managers hear "Booked in", naming who pressed Book, and the booker is not told their own news', async () => {
-    const row = { ...basePost, stage: 'booked', sent_version: 1, draft_version: 2, booking: { job_ids: [], pending: true, at: NOW.toISOString(), for_time: LATER } }
+    // Joy made this post — a quality reviewer hears "Booked in" only for a post assigned to her or one she made
+    const row = { ...basePost, created_by: 'joy', stage: 'booked', sent_version: 1, draft_version: 2, booking: { job_ids: [], pending: true, at: NOW.toISOString(), for_time: LATER } }
     seed([row], { post_events: [{ id: 'p1_r4', post_id: 'p1', client_id: 'c1', rev: 4, from: 'ready', to: 'booked', action: 'book', actor_id: 'manal', at: NOW.toISOString() }] as unknown as Row[] })
     const post = state(row)
     const plan = planPostTransition(post, 'booking_done', { id: null, hats: ['system'] }, { job_ids: ['job-9'] }, { now: NOW })

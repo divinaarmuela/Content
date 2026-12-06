@@ -70,6 +70,14 @@ describe('who a target names — auto-assign, never the actor, never a client', 
   it('account managers are the managers ON THIS CLIENT, active, minus the actor', () => {
     expect(recipientsFor('account_managers', mk(), roster(), 'manal').map(p => p.id)).toEqual(['joy', 'akmal'])
   })
+  it('the booked email skips a quality reviewer — unless the post is assigned to her or she made it (the owner, 7 Dec 2026)', () => {
+    // Joy checks every post; "Booked in" for all of them was a third of her notifications
+    expect(recipientsFor('team', mk(), roster(), 'cath').map(p => p.id)).toEqual(['manal', 'akmal'])
+    expect(recipientsFor('team', mk({ assigned_to: 'joy' }), roster(), 'cath').map(p => p.id)).toEqual(['joy', 'manal', 'akmal'])
+    expect(recipientsFor('team', mk({ created_by: 'joy' }), roster(), 'cath').map(p => p.id)).toEqual(['joy', 'manal', 'akmal'])
+    // every other managers' email still reaches her
+    expect(recipientsFor('account_managers', mk(), roster(), 'cath').map(p => p.id)).toEqual(['joy', 'manal', 'akmal'])
+  })
   it('schedulers: the assigned person, else the client default, else the maker — never the whole team', () => {
     expect(recipientsFor('schedulers', mk({ assigned_to: 'cath' }), roster(), 'joy').map(p => p.id)).toEqual(['cath'])
     expect(recipientsFor('schedulers', mk(), roster(), 'joy').map(p => p.id)).toEqual(['raven'])
@@ -101,7 +109,8 @@ describe('an email reports a fact the LANDED post shows (audit V14)', () => {
     const booked = mk({ stage: 'booked', sent_version: 1, draft_version: 2, booking: { job_ids: [], pending: true, at: NOW, for_time: LATER } })
     const { plan, after } = run(booked, 'booking_done', actor(null as unknown as string, ['system']), { job_ids: ['job-1'] })
     const planned = planMoveEmails({ ...plan, version: plan.event.version, post: after, roster: roster(), actorId: 'cath', now: NOW })
-    expect(planned.ok && planned.emails.map(e => e.person.id)).toEqual(['joy', 'manal', 'akmal'])
+    // not Joy: a quality reviewer hears "Booked in" only for a post assigned to her or one she made
+    expect(planned.ok && planned.emails.map(e => e.person.id)).toEqual(['manal', 'akmal'])
     // the same email against a post whose booking FAILED in the meantime: nobody is told it was booked
     const failed = { ...after, stage: 'ready' as const, booking: null, problem: 'Instagram refused it.' }
     const refused = planMoveEmails({ ...plan, version: plan.event.version, post: failed, roster: roster(), actorId: 'cath', now: NOW })

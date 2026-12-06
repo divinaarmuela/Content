@@ -622,8 +622,18 @@ type Lead = Extract<ZernioAction, { kind: 'lead' }>
  * is theirs to decide.
  */
 export async function leadReceived(action: Lead): Promise<boolean> {
-  const { clientName, people } = await accountManagersFor(action.accountId)
-  if (people.length === 0) return false
+  const { clientName, people: managers } = await accountManagersFor(action.accountId)
+  if (managers.length === 0) return false
+  // A QUALITY REVIEWER IS NOT THE ACCOUNT MANAGER (the owner, 7 Dec 2026): "New lead for …" was 190 of Joy's
+  // notifications in a month and none were hers to follow up. A lead is never dropped for it — with nobody else on
+  // the client the other super admins hear it, and only if there is truly nobody else does it reach the reviewer.
+  const team = await table<TeamUser>('team_users').list({ where: u => u.active_status === true })
+  const reviewer = new Set(team.filter(u => u.quality_reviewer === true).map(u => u.id))
+  let people = managers.filter(p => !reviewer.has(p.id))
+  if (people.length === 0) {
+    people = team.filter(u => u.role === 'super_admin' && !reviewer.has(u.id)).map(u => ({ id: u.id, email: u.email, name: u.name }))
+  }
+  if (people.length === 0) people = managers
   const rows = Object.entries(action.fields).slice(0, 12)
     .map(([k, v]) => `<li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</li>`).join('')
   for (const person of people) {

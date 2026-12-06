@@ -74,7 +74,8 @@ const isScheduler = (p: TeamPerson) => p.role === 'scheduler' || p.role === 'gen
  *                     flagged, the super admins — they are the reviewer then
  *   account_managers  the account managers and super admins on this client
  *   team              the same (the booked email: "IF SOMETHING IS SCHEDULED,
- *                     NOTIFY THE AM", the owner, 9 Sep 2026)
+ *                     NOTIFY THE AM", the owner, 9 Sep 2026) — minus a quality
+ *                     reviewer who neither made the post nor is assigned it
  *   schedulers        AUTO-ASSIGN (decision 14): the one person the post is
  *                     assigned to; else the client's default schedulers; else
  *                     the post's maker; else the schedulers on the client
@@ -100,8 +101,12 @@ export function recipientsFor(
       const flagged = all.filter(isReviewer)
       return pick(flagged.length > 0 ? flagged : all.filter(p => p.role === 'super_admin'))
     }
-    case 'account_managers':
     case 'team':
+      // A QUALITY REVIEWER IS NOT THE ACCOUNT MANAGER (the owner, 7 Dec 2026): she checks every post, so "Booked in"
+      // for all of them was a third of her notifications. She hears it only for a post assigned to her or one she made.
+      return pick(all.filter(p => isManager(p) && onClient.has(p.id)
+        && (p.quality_reviewer !== true || p.id === post.assigned_to || p.id === post.created_by)))
+    case 'account_managers':
     case 'client':
       return pick(all.filter(p => isManager(p) && onClient.has(p.id)))
     case 'person':
