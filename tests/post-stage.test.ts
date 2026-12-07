@@ -350,6 +350,93 @@ describe('booking', () => {
     expect((fake.rows('post_versions').find(v => v.id === `${id}_v2`) as any).scheduled_for).toBe(when)
   })
 
+  it('two new times in a row land on the second one, with one booking and nothing left behind', async () => {
+    // LIVE, 7 Dec 2026 (alia, "01 graphic4 pg165"): the time was changed twice within four seconds. The second change
+    // found no job to pull (the first had not made it yet), was then refused by that very job a second later, and the
+    // card fell to Ready to post over a booking still live for the FIRST time. Every Book in after it was refused too.
+    const id = await newDraft()
+    const p = await toBooked(id)
+    const first = IN(72)
+    const second = IN(96)
+    const live = new Map<string, string | null>([['job-1', p.scheduled_for]])
+    let inner = null as { ok: boolean; reason?: string } | null
+    const queue = async (input: unknown) => {
+      const { forTime } = input as { forTime: string | null }
+      // the channel holds one booking of a post's files at a time, as publish.queuePublishJob does
+      if (live.size > 0) return { error: 'These files are already queued to publish on this card' }
+      const jobId = `job-${++jobSeq}`
+      live.set(jobId, forTime)
+      if (forTime === first) {
+        // while the first change is still on its way back, the second one arrives
+        const now = await stateOf(id)
+        inner = await performPostTransition(id, 'change_time', await as(SCHED, id), { expect_rev: now.rev, scheduled_for: second })
+      }
+      return { id: jobId }
+    }
+    deps.queuePublish.mockImplementation(queue)
+    deps.cancelJob.mockImplementation(async (jobId: string) => { live.delete(jobId); return { ok: true } })
+    const undoLive = usePostEngineDeps({ liveJobsOfPost: async () => [...live.keys()] } as never)
+    try {
+      const outer = await performPostTransition(id, 'change_time', await as(SCHED, id), { expect_rev: p.rev, scheduled_for: first })
+      expect(inner?.ok, inner?.reason ?? '').toBe(true)
+      expect(outer.ok, outer.ok ? '' : outer.reason).toBe(true)
+      const after = await stateOf(id)
+      expect(after.stage).toBe('booked')
+      expect(after.scheduled_for).toBe(second)
+      // one booking, for the second time, and it is the one the post names
+      expect([...live.values()]).toEqual([second])
+      expect(after.booking?.job_ids).toEqual([...live.keys()])
+      expect(after.booking?.pending).toBe(false)
+    } finally {
+      undoLive()
+      deps.queuePublish.mockImplementation(async () => ({ id: `job-${++jobSeq}` }))
+      deps.cancelJob.mockImplementation(async () => ({ ok: true }))
+    }
+  })
+
+  it('Book in on a post left with a booking of its own still live takes that one off and books', async () => {
+    // the same card afterwards: Ready to post, a job of its own still scheduled, and Book in refused every time
+    const id = await newDraft()
+    const p = await toReady(id)
+    const live = new Set<string>(['left-behind'])
+    deps.queuePublish.mockImplementation(async () => {
+      if (live.size > 0) return { error: 'This content item is already queued to publish' }
+      const jobId = `job-${++jobSeq}`
+      live.add(jobId)
+      return { id: jobId }
+    })
+    deps.cancelJob.mockImplementation(async (jobId: string) => { live.delete(jobId); return { ok: true } })
+    const undoLive = usePostEngineDeps({ liveJobsOfPost: async () => [...live] } as never)
+    try {
+      const r = await performPostTransition(id, 'book', await as(SCHED, id), { expect_rev: p.rev })
+      expect(r.ok, r.ok ? '' : r.reason).toBe(true)
+      expect(deps.cancelJob).toHaveBeenCalledWith('left-behind')
+      const after = await stateOf(id)
+      expect(after.stage).toBe('booked')
+      expect(after.booking?.job_ids).toEqual([...live])
+    } finally {
+      undoLive()
+      deps.queuePublish.mockImplementation(async () => ({ id: `job-${++jobSeq}` }))
+      deps.cancelJob.mockImplementation(async () => ({ ok: true }))
+    }
+  })
+
+  it('a booking of ANOTHER post in the way is never taken off: the refusal stands', async () => {
+    const id = await newDraft()
+    const p = await toReady(id)
+    deps.queuePublish.mockImplementation(async () => ({ error: 'These files are already queued to publish on this card' }))
+    const undoLive = usePostEngineDeps({ liveJobsOfPost: async () => [] } as never)
+    try {
+      const r = await performPostTransition(id, 'book', await as(SCHED, id), { expect_rev: p.rev })
+      expect(r.ok).toBe(false)
+      expect(deps.cancelJob).not.toHaveBeenCalled()
+      expect((await stateOf(id)).stage).toBe('ready')
+    } finally {
+      undoLive()
+      deps.queuePublish.mockImplementation(async () => ({ id: `job-${++jobSeq}` }))
+    }
+  })
+
   it('the channel refusing to let go stops a take-off, and the post stays booked', async () => {
     const id = await newDraft()
     const p = await toBooked(id)

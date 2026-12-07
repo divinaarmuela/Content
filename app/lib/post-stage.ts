@@ -6,7 +6,7 @@ import type {
   PublishJob as PublishJobRow, SocialAccount, SocialPost,
 } from '@/lib/db-types'
 import type { TeamUser } from './authz'
-import { autoBookAfter,
+import { autoBookAfter, BOOKING_SUPERSEDED,
   CLIENT_ACTIONS, ROW_OF, SYSTEM_ACTIONS, anyNetworkLive, defaultApproveBy, failedNetworks, hatsFor,
   isPostAction, mayWorkOnPost, planPostTransition, postVersionId, readPostState, storySplitPlan,
   type AccountRef, type FrozenFor, type NotifyTarget, type Plan, type PostAction, type PostActor,
@@ -193,6 +193,8 @@ export type PostEngineDeps = {
   cancelJob: (jobId: string) => Promise<{ ok: true } | { ok: false; error: string; live?: boolean }>
   /** The networks these jobs (and every re-send of them) say already went out. */
   liveOnJobs: (jobIds: readonly string[]) => Promise<string[]>
+  /** This post's own jobs still waiting to go (queued, or scheduled at the channel) — whatever its booking lists. */
+  liveJobsOfPost: (postId: string) => Promise<string[]>
   /** Email the client the link to the frozen version (or only build the link, for 'link'). */
   deliverToClient: (input: DeliveryInput) => Promise<{ delivered: string[]; failed: string[]; link: string }>
   /** One email per person listing several posts (decision 15). */
@@ -215,6 +217,10 @@ const defaultDeps: PostEngineDeps = {
   queuePublish: input => defaultQueuePublish(input),
   cancelJob: jobId => defaultCancelJob(jobId),
   liveOnJobs: jobIds => defaultLiveOnJobs(jobIds),
+  liveJobsOfPost: async postId => (await table<PublishJobRow>('publish_jobs').list({
+    where: j => (j as unknown as { post_id?: string | null }).post_id === postId && ['queued', 'scheduled'].includes(j.status),
+    fresh: true,
+  })).map(j => j.id),
   deliverToClient: input => defaultDeliver(input),
   deliverRound: async input => {
     const { sendClientRound } = await import('./post-notify')
@@ -1043,21 +1049,37 @@ async function runBooking(
   // the frozen version is what was approved — its channels too, never the working copy's
   const copy: FrozenCopy = { ...version, scheduled_for: forTime, channels: version.channels.length ? version.channels : post.channels }
   const accounts = loaded.accounts.filter(a => copy.channels.includes(a.id))
-  let queued: { id: string; ids?: string[] } | { error: string; issues?: string[] }
-  try {
-    queued = accounts.length === 0
-      ? { error: 'None of this post\'s channels are connected — choose its channels again.' }
-      : await deps.queuePublish({ post, copy, accounts, forTime: now ? null : forTime, now, actor })
-  } catch (e) {
-    queued = { error: e instanceof Error ? e.message : 'The channel could not take this post.' }
+  type Queued = { id: string; ids?: string[] } | { error: string; issues?: string[] }
+  const queue = async (): Promise<Queued> => {
+    try {
+      return accounts.length === 0
+        ? { error: 'None of this post\'s channels are connected — choose its channels again.' }
+        : await deps.queuePublish({ post, copy, accounts, forTime: now ? null : forTime, now, actor })
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'The channel could not take this post.' }
+    }
+  }
+  let queued = await queue()
+  // THE POST'S OWN EARLIER BOOKING IS IN THE WAY (live, 7 Dec 2026: the time changed twice within four seconds — the
+  // second change found no job to pull, the first had not made it yet, and was then refused by that very job; the
+  // card fell to Ready to post over a booking still live for the first time, and no Book in could get past it).
+  // A post has one booking, and this is the one being made: its own waiting jobs come off, and it is queued once
+  // more. Another post's job is never touched — then the refusal stands as it did.
+  if ('error' in queued && /already queued to publish/i.test(queued.error)) {
+    const own = await deps.liveJobsOfPost(post.id).catch(() => [] as string[])
+    let cleared = own.length > 0
+    for (const jobId of own) if (!(await safeCancel(jobId)).ok) cleared = false
+    if (cleared) queued = await queue()
   }
 
   if ('id' in queued) {
     const jobIds = queued.ids?.length ? queued.ids : [queued.id]
-    const done = await performSystemTransition(post.id, 'booking_done', { job_ids: jobIds })
+    const done = await performSystemTransition(post.id, 'booking_done', { job_ids: jobIds, booked_for: now ? null : forTime })
     if (done.ok) return { post: done.post, problem: null }
     // somebody cancelled or took it off while it was being queued: the job must not go out on its own
     for (const id of jobIds) await safeCancel(id)
+    // a newer time was picked meanwhile and is booked in its place: nothing went wrong for anybody
+    if (done.reason === BOOKING_SUPERSEDED && done.post?.stage === 'booked') return { post: done.post, problem: null }
     return { post: done.post, problem: done.reason }
   }
   const problem = [queued.error, ...(queued.issues ?? [])].filter(Boolean).join(' — ')

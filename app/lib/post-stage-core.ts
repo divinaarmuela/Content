@@ -983,6 +983,8 @@ export type TransitionInput = {
   via?: 'email' | 'link' | null
   // system rows
   job_ids?: readonly string[] | null
+  /** booking_done: the time these jobs were queued for — a booking for a time the post has since left is refused */
+  booked_for?: string | null
   problem?: string | null
   outcomes?: Record<string, NetworkOutcome> | null
   /** the networks the booking targeted, by platform */
@@ -1097,6 +1099,8 @@ function actingHat(row: TransitionRow, actor: PostActor): PostHat | null {
   return row.who.find(h => actor.hats.includes(h)) ?? null
 }
 
+/** a booking made for a time the post has since moved off: its jobs are pulled, the newer booking stands */
+export const BOOKING_SUPERSEDED = 'The time was changed again while this was being booked in. It is booked for the newer time.'
 const STALE = 'Someone changed this post while you had it open. It has been reloaded — look at it again and try once more.'
 const VERSION_MISSING = 'This page did not say which version you saw — reload it and try again.'
 const VERSION_CHANGED = 'This is not the version you looked at — it has changed since. Reload and look again.'
@@ -1417,6 +1421,9 @@ export function checkPostTransition(
     case 'booking_done':
     case 'link_jobs':
       if (!input.job_ids || input.job_ids.length === 0) return refuse('jobs', 'No job to record.')
+      // jobs queued for a time the post has since moved off are not its booking (two time changes in a row)
+      if (action === 'booking_done' && input.booked_for && post.booking?.for_time
+        && Date.parse(input.booked_for) !== Date.parse(post.booking.for_time)) return refuse('stale', BOOKING_SUPERSEDED)
       break
 
     case 'booking_failed':
