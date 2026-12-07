@@ -46,49 +46,76 @@ export default function PostLog({ postId }: { postId: string }) {
   if (error) return <p className="text-[13px] text-muted-foreground">{error}</p>
   if (!log) return <p className="text-[13px] text-muted-foreground">Reading the log…</p>
   const sum = log.summary ?? null
-  // WHO MADE IT, AND WHAT HAPPENS IF THE CLIENT HAS NOT APPROVED (the owner, 7 Dec 2026) — said once, at the top
-  const top = sum && (sum.made_by || sum.made_at || sum.if_no_answer) ? (
-    <dl className="flex flex-col gap-1 rounded-inner border border-border bg-muted/40 px-3 py-2 text-[13px]" data-log-summary>
-      {(sum.made_by || sum.made_at) && (
-        <div className="flex flex-wrap gap-x-2">
-          <dt className="text-muted-foreground">Post made by</dt>
-          <dd className="font-semibold">{sum.made_by ?? 'someone no longer on the team'}{sum.made_at ? <span className="font-normal text-muted-foreground"> · {when(sum.made_at)}</span> : null}</dd>
+  // ONE LIST, NEWEST FIRST, EVERY ROW THE SAME WHITE (the owner, 8 Dec 2026: "why is this log not in descending order
+  // and colours are different — just make it the same white like others and rearranged"). The post being made and the
+  // emails that belong to no single move used to sit in grey boxes above and below the moves, out of their time order.
+  // They are rows of the same list now, each in its place by its own time. Only the setting, which is how the post
+  // stands NOW and not something that happened, stays on top.
+  type Entry = { key: string; at: string; node: React.ReactNode }
+  const card = 'rounded-inner border border-border bg-surface px-3 py-2'
+  const entries: Entry[] = [
+    ...log.rows.map(r => ({
+      key: `move-${r.rev}`, at: r.at ?? '',
+      node: (
+        <>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+            <span className="font-semibold">{r.what}</span>
+            <span className="text-muted-foreground">by {r.by}</span>
+            <span className="ml-auto text-[12px] text-muted-foreground">{when(r.at)}</span>
+          </div>
+          {r.note && <p className="mt-1 whitespace-pre-wrap text-[13px]">{r.note}</p>}
+          {r.where && <p className="mt-1 text-[12px] font-medium text-foreground" data-log-where>{r.where}</p>}
+          {r.sent.length > 0
+            ? <ul className="mt-1.5 flex flex-col gap-0.5">{r.sent.map((s, i) => <SentLine key={i} s={s} />)}</ul>
+            : null}
+        </>
+      ),
+    })),
+    ...log.other.map((s, i) => ({
+      key: `email-${i}`, at: s.at ?? '',
+      node: (
+        <>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+            <span className="font-semibold">Email</span>
+            <span className="text-muted-foreground">about this post or its card</span>
+            <span className="ml-auto text-[12px] text-muted-foreground">{when(s.at)}</span>
+          </div>
+          <ul className="mt-1.5 flex flex-col gap-0.5"><SentLine s={{ ...s, at: null }} /></ul>
+        </>
+      ),
+    })),
+    ...(sum && (sum.made_by || sum.made_at) ? [{
+      key: 'made', at: sum.made_at ?? '',
+      node: (
+        <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]" data-log-made>
+          <span className="font-semibold">Post made</span>
+          <span className="text-muted-foreground">by {sum.made_by ?? 'someone no longer on the team'}</span>
+          <span className="ml-auto text-[12px] text-muted-foreground">{when(sum.made_at)}</span>
         </div>
-      )}
-      {sum.if_no_answer && (
-        <div className="flex flex-wrap gap-x-2">
-          <dt className="text-muted-foreground">If the client hasn&rsquo;t approved</dt>
-          <dd className="font-semibold">{sum.if_no_answer}</dd>
-        </div>
-      )}
-    </dl>
-  ) : null
-  if (!log.rows.length && !log.other.length) return <div className="flex flex-col gap-3" data-post-log>{top}<p className="text-[13px] text-muted-foreground">Nothing has happened to this post yet.</p></div>
+      ),
+    }] : []),
+  ]
+  // newest first; a row with no time on record goes last. Two rows of the same minute keep the order they came in
+  // (the moves are handed over oldest first, so the later move stays above the earlier one once reversed).
+  const ordered = entries
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => (a.e.at && b.e.at ? b.e.at.localeCompare(a.e.at) : a.e.at ? -1 : b.e.at ? 1 : 0) || b.i - a.i)
+    .map(x => x.e)
+  if (ordered.length === 0 && !sum?.if_no_answer) return <p className="text-[13px] text-muted-foreground">Nothing has happened to this post yet.</p>
   return (
     <div className="flex flex-col gap-3" data-post-log>
-      {top}
       <ol className="flex flex-col gap-2.5">
-        {[...log.rows].reverse().map(r => (
-          <li key={r.rev} className="rounded-inner border border-border bg-surface px-3 py-2">
+        {sum?.if_no_answer && (
+          <li className={card} data-log-summary>
             <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
-              <span className="font-semibold">{r.what}</span>
-              <span className="text-muted-foreground">by {r.by}</span>
-              <span className="ml-auto text-[12px] text-muted-foreground">{when(r.at)}</span>
+              <span className="font-semibold">If the client hasn&rsquo;t approved</span>
+              <span className="text-muted-foreground">set now to</span>
+              <span className="font-semibold">{sum.if_no_answer}</span>
             </div>
-            {r.note && <p className="mt-1 whitespace-pre-wrap text-[13px]">{r.note}</p>}
-            {r.where && <p className="mt-1 text-[12px] font-medium text-foreground" data-log-where>{r.where}</p>}
-            {r.sent.length > 0
-              ? <ul className="mt-1.5 flex flex-col gap-0.5">{r.sent.map((s, i) => <SentLine key={i} s={s} />)}</ul>
-              : null}
           </li>
-        ))}
+        )}
+        {ordered.map(e => <li key={e.key} className={card}>{e.node}</li>)}
       </ol>
-      {log.other.length > 0 && (
-        <div className="rounded-inner border border-border bg-muted/40 px-3 py-2">
-          <p className="mb-1 text-[12px] font-semibold">Other emails about this post and its card</p>
-          <ul className="flex flex-col gap-0.5">{log.other.map((s, i) => <SentLine key={i} s={s} />)}</ul>
-        </div>
-      )}
     </div>
   )
 }
