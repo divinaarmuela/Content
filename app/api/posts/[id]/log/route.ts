@@ -3,6 +3,8 @@ import { table, withRequestCache } from '@/lib/db'
 import { authzErrorResponse, requireSignedIn } from '@/app/lib/authz'
 import { loadPostState, mayActOn } from '@/app/lib/post-stage'
 import { ACTION_LABEL, type PostEventRow } from '@/app/lib/post-stage-core'
+import { answerWhere, logSummary } from '@/app/lib/post-log-core'
+import { isAgencyClient, onePortal } from '@/app/lib/one-portal-core'
 
 /**
  * GET /api/posts/<id>/log — A POST'S LOG, for anyone on the team who may open it (the owner, 2 Nov 2026: "can we
@@ -21,10 +23,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     try {
       const user = await requireSignedIn()
       const { id } = await params
-      const { post } = await loadPostState(id)
+      const { row: postRow, post } = await loadPostState(id)
       if (!post) return NextResponse.json({ error: 'That post is not there any more.' }, { status: 404 })
       if (user.role === 'client' || !(await mayActOn(user, post))) return NextResponse.json({ error: 'Not one of your posts.' }, { status: 403 })
-      const [events, notices, team] = await Promise.all([
+      const [events, notices, team, client] = await Promise.all([
         table<PostEventRow>('post_events').list({ where: e => e.post_id === id }).catch(() => [] as PostEventRow[]),
         // the post's own notices, and its card's (the editor's "Please acknowledge", a hand-over)
         table<Notice & { id: string }>('notification_log' as never).list({ where: n => {
@@ -32,6 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           return e === id || e.startsWith(`${id}#`) || (!!post.source_item_id && (e === post.source_item_id || e.startsWith(`${post.source_item_id}#`)))
         } }).catch(() => []),
         table<{ id: string; name?: string | null; email?: string | null }>('team_users').list().catch(() => []),
+        table<{ id: string; portal_one?: boolean | null }>('clients').get(post.client_id).catch(() => null),
       ])
       const nameOf = (uid: string | null | undefined) => (uid ? team.find(t => t.id === uid)?.name ?? null : null)
       const byEmail = (email: string | null | undefined) => (email ? team.find(t => (t.email ?? '').toLowerCase() === email.toLowerCase())?.name ?? null : null)
@@ -42,6 +45,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         by: e.actor_id ? nameOf(e.actor_id) ?? 'Someone on the team' : e.hat === 'client' ? 'The client' : 'The app',
         from: e.from, to: e.to,
         note: e.note ?? null,
+        // where a client answer came from: their portal link (with the name typed), or a team member in MD App
+        where: answerWhere(e, post, nameOf),
         sent: notices
           .filter(n => n.entity_id === `${id}#r${e.rev}` || String(n.entity_id ?? '').startsWith(`${id}#r${e.rev}#`))
           .map(n => ({ to: nameOf(n.recipient_id) ?? byEmail(n.recipient_email) ?? n.recipient_email ?? 'someone', email: n.recipient_email ?? null, subject: n.subject ?? '', status: n.status ?? null, at: n.sent_at ?? n.created_at ?? null })),
@@ -51,7 +56,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       const other = notices
         .map(n => ({ to: nameOf(n.recipient_id) ?? byEmail(n.recipient_email) ?? n.recipient_email ?? 'someone', email: n.recipient_email ?? null, subject: n.subject ?? '', status: n.status ?? null, at: n.sent_at ?? n.created_at ?? null }))
         .filter(n => !matched.has(`${n.email}|${n.subject}|${n.at}`))
-      return NextResponse.json({ rows, other })
+      // the top of the log: who made the post, and what happens if the client has not approved (7 Dec 2026)
+      const summary = logSummary((postRow ?? {}) as Record<string, unknown>, { nameOf, asksClient: onePortal(client) && !isAgencyClient(post.client_id) })
+      return NextResponse.json({ rows, other, summary })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

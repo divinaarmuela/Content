@@ -10,7 +10,8 @@ import { Mail } from 'lucide-react'
  */
 
 type Sent = { to: string; email: string | null; subject: string; status: string | null; at: string | null }
-type Row = { rev: number; at: string; what: string; by: string; note: string | null; sent: Sent[] }
+type Row = { rev: number; at: string; what: string; by: string; note: string | null; where?: string | null; sent: Sent[] }
+type Summary = { made_by: string | null; made_at: string | null; if_no_answer: string | null }
 
 const when = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -31,7 +32,7 @@ function SentLine({ s }: { s: Sent }) {
 }
 
 export default function PostLog({ postId }: { postId: string }) {
-  const [log, setLog] = useState<{ rows: Row[]; other: Sent[] } | null>(null)
+  const [log, setLog] = useState<{ rows: Row[]; other: Sent[]; summary?: Summary | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let live = true
@@ -44,9 +45,28 @@ export default function PostLog({ postId }: { postId: string }) {
 
   if (error) return <p className="text-[13px] text-muted-foreground">{error}</p>
   if (!log) return <p className="text-[13px] text-muted-foreground">Reading the log…</p>
-  if (!log.rows.length && !log.other.length) return <p className="text-[13px] text-muted-foreground">Nothing has happened to this post yet.</p>
+  const sum = log.summary ?? null
+  // WHO MADE IT, AND WHAT HAPPENS IF THE CLIENT HAS NOT APPROVED (the owner, 7 Dec 2026) — said once, at the top
+  const top = sum && (sum.made_by || sum.made_at || sum.if_no_answer) ? (
+    <dl className="flex flex-col gap-1 rounded-inner border border-border bg-muted/40 px-3 py-2 text-[13px]" data-log-summary>
+      {(sum.made_by || sum.made_at) && (
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">Post made by</dt>
+          <dd className="font-semibold">{sum.made_by ?? 'someone no longer on the team'}{sum.made_at ? <span className="font-normal text-muted-foreground"> · {when(sum.made_at)}</span> : null}</dd>
+        </div>
+      )}
+      {sum.if_no_answer && (
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">If the client hasn&rsquo;t approved</dt>
+          <dd className="font-semibold">{sum.if_no_answer}</dd>
+        </div>
+      )}
+    </dl>
+  ) : null
+  if (!log.rows.length && !log.other.length) return <div className="flex flex-col gap-3" data-post-log>{top}<p className="text-[13px] text-muted-foreground">Nothing has happened to this post yet.</p></div>
   return (
     <div className="flex flex-col gap-3" data-post-log>
+      {top}
       <ol className="flex flex-col gap-2.5">
         {[...log.rows].reverse().map(r => (
           <li key={r.rev} className="rounded-inner border border-border bg-surface px-3 py-2">
@@ -56,6 +76,7 @@ export default function PostLog({ postId }: { postId: string }) {
               <span className="ml-auto text-[12px] text-muted-foreground">{when(r.at)}</span>
             </div>
             {r.note && <p className="mt-1 whitespace-pre-wrap text-[13px]">{r.note}</p>}
+            {r.where && <p className="mt-1 text-[12px] font-medium text-foreground" data-log-where>{r.where}</p>}
             {r.sent.length > 0
               ? <ul className="mt-1.5 flex flex-col gap-0.5">{r.sent.map((s, i) => <SentLine key={i} s={s} />)}</ul>
               : null}

@@ -58,7 +58,7 @@ import { readPostAutomation, type PostAutomation } from './comment-automation-co
 import { isTestClient } from './test-clients-core'
 import { readPostBatch, type PostBatch } from './post-batch-core'
 import {
-  ANSWER_LIVE, ANSWER_NOTE_NEEDED, ANSWER_ALL_PLATFORMS, ANSWER_PLATFORMS, IF_NO_ANSWER_REFUSAL, answerChannels, approvedChannels, channelAnswerProblem, clientAnswerProblem, holdDue, ifNoAnswerOf, insideLastSlot, isAgencyClient, isIfNoAnswer, onePortal, partialHoldDue, readChannelReviews, readClientReview, readReviewAsked, unapprovedChannels,
+  ANSWER_LIVE, ANSWER_NOTE_NEEDED, ANSWER_ALL_PLATFORMS, ANSWER_PLATFORMS, IF_NO_ANSWER_REFUSAL, IF_NO_ANSWER_WORDS, answerChannels, approvedChannels, channelAnswerProblem, clientAnswerProblem, holdDue, ifNoAnswerOf, insideLastSlot, isAgencyClient, isIfNoAnswer, onePortal, partialHoldDue, readChannelReviews, readClientReview, readReviewAsked, unapprovedChannels,
   type ChannelReviews, type ClientReview, type ClientVerdict, type IfNoAnswer, type ReviewAsked,
 } from './one-portal-core'
 
@@ -1494,6 +1494,8 @@ function eventNote(act: PostAction, note: string | null, post: PostState, input:
   if (note) return note
   if (act === 'change_time' && post.approval) return 'Time changed after approval'
   if (act === 'booking_failed') return String(input.problem ?? '').trim() || null
+  // the Log says WHICH choice was made — "Wait for the client" — not only that one was (the owner, 7 Dec 2026)
+  if (act === 'set_if_no_answer' && isIfNoAnswer(input.if_no_answer)) return IF_NO_ANSWER_WORDS[input.if_no_answer]
   if (act === 'remind_client') return `Reminded ${joinNames((input.delivered_to ?? []).filter(Boolean))}`
   if (act === 'schedule_direct') return `Scheduled by ${SCHEDULED_BY[patch.approval?.hat ?? 'super_admin'] ?? 'a super admin'} without the quality check${patch.approval?.without_client ? ' and without the client' : ''}`
   return null

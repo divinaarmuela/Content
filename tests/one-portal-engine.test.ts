@@ -105,6 +105,8 @@ describe('Wait for the client (R5, R7, R8)', () => {
       { id: 'u-maker', hats: ['creator'] }, { if_no_answer: 'wait' }, ON)
     if (!plan.ok) throw new Error(plan.reason)
     expect(plan.patch.if_no_answer).toBe('wait')
+    // the Log says WHICH choice was made, not only that one was (the owner, 7 Dec 2026)
+    expect(plan.event.note).toBe('Wait for the client')
   })
   it('15 minutes out with no approval it comes off, still approved by the team, and the maker and holder are told', () => {
     const due = post({ if_no_answer: 'wait', scheduled_for: at(10) })
