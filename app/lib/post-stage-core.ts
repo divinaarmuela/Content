@@ -737,6 +737,12 @@ export function lostChannels(post: Pick<PostState, 'channels'>, accounts: readon
     .map(id => { const a = byId.get(id); return a ? networkName(a.platform) : 'A channel' })
 }
 
+/** The channels on this post with NO account on file at all — nothing to reconnect, so nothing can be booked. */
+export function missingChannels(post: Pick<PostState, 'channels'>, accounts: readonly AccountRef[]): string[] {
+  const ids = new Set(accounts.map(a => a.id))
+  return post.channels.filter(id => !ids.has(id)).map(() => 'A channel')
+}
+
 /* ── outcomes, per network ──────────────────────────────────────────────── */
 
 const WENT_OUT: readonly OutcomeStatus[] = ['published', 'duplicate']
@@ -1138,9 +1144,16 @@ export function checkPostTransition(
   const accounts = ctx.accounts ?? null
   const needAccounts = (): Refusal | null =>
     accounts || opts.lenient ? null : refuse('context', 'The channels were not loaded, so this cannot be checked — reload and try again.')
-  const channelsProblem = (): Refusal | null => {
+  /**
+   * `forApproval`: Book in, Schedule it and the app's own bookings. An account that WAS connected and is not now no
+   * longer stops them (the owner, 8 Dec 2026: "allow the card to be made even though it's disconnected — we just want
+   * approval"): the post is booked and shown to the client, and its job waits for the account (approval-only-core).
+   * An account that is not on file at all is still refused — there is nothing to reconnect. Post now is never
+   * `forApproval`: nothing can go out this minute on an account that is not connected.
+   */
+  const channelsProblem = (forApproval = false): Refusal | null => {
     if (!accounts) return needAccounts()
-    const lost = lostChannels(post, accounts)
+    const lost = forApproval ? missingChannels(post, accounts) : lostChannels(post, accounts)
     return lost.length > 0
       ? refuse('channels', `${joinNames(lost)} ${lost.length === 1 ? 'is' : 'are'} not connected — reconnect ${lost.length === 1 ? 'it' : 'them'} before booking.`)
       : null
@@ -1159,7 +1172,7 @@ export function checkPostTransition(
   const bookingProblem = (when: string | null, postNowOffered: boolean): Refusal | null => {
     const t = bookableTimeProblem(when, now, postNowOffered)
     if (t) return refuse('time', t)
-    return channelsProblem()
+    return channelsProblem(true)
   }
   const approvedNow = post.approval != null && post.approval.version === post.sent_version
   const liveNow = () => [...new Set([...liveNetworks(post), ...(ctx.liveOnJobs ?? [])])]
@@ -1195,7 +1208,7 @@ export function checkPostTransition(
         if (!ctx.bumpTo) return refuse('time', 'There is no free time in the next while to move it to — the team has been told.')
         if (action === 'client_ok_book') {
           if (!approvedNow) return refuse('unapproved', 'This version has not passed the quality check.')
-          const c = channelsProblem()
+          const c = channelsProblem(true)
           if (c) return c
         }
       }

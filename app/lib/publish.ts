@@ -25,6 +25,7 @@ import type { PlatformOutcome } from './post-outcome-core'
 import { META_PROVIDER, dueForDispatch, metaHold, type MetaJobState } from './meta-route-core'
 import { META_FB_PROVIDER, type MetaFbJobState } from './meta-fb-core'
 import { CHAIN_WAITING, storyAccount, storyPredecessor, waitsFor, type ChainJob } from './story-chain-core'
+import { ACCOUNT_WAITING, accountHold, skipWaitingJob } from './approval-only-core'
 
 /**
  * Publishing a client's post is the least reversible thing this system does —
@@ -388,6 +389,41 @@ async function storyJobsOn(account: string): Promise<ChainJob[]> {
  * if the wait runs past it, and so the one before can wake it) and says why on the job. Best effort: a read that
  * fails never holds a post.
  */
+/**
+ * DOES THIS JOB WAIT FOR ITS ACCOUNT TO BE CONNECTED AGAIN? (approval-only-core.accountHold — the owner, 8 Dec 2026.)
+ * Asked before the claim, like the Story chain: a waiting job stays 'queued', is not an attempt, and carries the reason
+ * on its row. The mark `waiting_on_account` keeps the dispatcher off it until its time is near or the account is back
+ * (syncSocialAccounts clears it). Any error reading the accounts lets the job go on as it always did.
+ */
+async function accountHeld(jobId: string): Promise<boolean> {
+  try {
+    const job = await table<PublishJobRow>('publish_jobs').get(jobId, { fresh: true })
+    if (!job || job.status !== 'queued') return false
+    const row = job as PublishJobRow & { waiting_on_account?: boolean | null; provider?: string | null; error?: string | null }
+    const clientId = String(job.client_id ?? '')
+    const accounts = clientId ? await table<SocialAccount>('social_accounts').list({ by: { client_id: clientId }, fresh: true }) : []
+    const wait = accountHold({
+      provider: row.provider ?? null, scheduledFor: job.scheduled_for ?? null,
+      platforms: platformsOf(job.targets), accounts, nowMs: Date.now(),
+    })
+    if (wait) {
+      if (row.waiting_on_account !== true || row.error !== ACCOUNT_WAITING) {
+        await table<PublishJobRow>('publish_jobs').claim(jobId, cur =>
+          (cur && cur.status === 'queued' ? { ...cur, waiting_on_account: true, error: ACCOUNT_WAITING, updated_at: new Date().toISOString() } as PublishJobRow : null))
+      }
+      return true
+    }
+    if (row.waiting_on_account === true || row.error === ACCOUNT_WAITING) {
+      await table<PublishJobRow>('publish_jobs').claim(jobId, cur =>
+        (cur && cur.status === 'queued' ? { ...cur, waiting_on_account: false, error: (cur as { error?: string | null }).error === ACCOUNT_WAITING ? null : (cur as { error?: string | null }).error ?? null, updated_at: new Date().toISOString() } as PublishJobRow : null))
+    }
+    return false
+  } catch (e) {
+    console.error('[approval only] could not read the accounts for a job — it goes on as usual', jobId, e instanceof Error ? e.message : e)
+    return false
+  }
+}
+
 async function chainHeld(jobId: string): Promise<boolean> {
   try {
     const job = await table<PublishJobRow>('publish_jobs').get(jobId, { fresh: true })
@@ -460,6 +496,8 @@ async function attemptPublishJob(jobId: string): Promise<string | null> {
   // answer and the write are one.
   // STORIES IN ORDER (story-chain-core): one with an earlier story on the same account still to go out waits for it
   if (await chainHeld(jobId)) return 'held'
+  // APPROVAL ONLY (approval-only-core): a job for an account that is not connected waits for it instead of being refused
+  if (await accountHeld(jobId)) return 'held'
 
   let held = false
   const taken = await table<PublishJobRow>('publish_jobs').claim(jobId, cur => {
@@ -1301,7 +1339,9 @@ export async function dueJobIds(): Promise<string[]> {
     // still far off is tried again every quarter hour until it goes or its time comes close (mayTryAgainLater)
     where: j => (j.attempts < MAX_PUBLISH_ATTEMPTS || mayTryAgainLater(j as never, MAX_PUBLISH_ATTEMPTS, Date.now()))
       // a Meta job far from its time is not handed over yet: nothing could take it (meta-route-core)
-      && dueForDispatch(j, Date.now()),
+      && dueForDispatch(j, Date.now())
+      // a job waiting for its account to be connected again is left alone until its time is near (approval-only-core)
+      && !skipWaitingJob(j as never, Date.now()),
     orderBy: [['created_at', 'asc']],
     limit: 50,
   })
@@ -1364,6 +1404,17 @@ export async function syncSocialAccounts(
       last_synced_at: new Date().toISOString(),
     }, { onConflict: 'provider_account_id' })
   }
+  // CONNECTED AGAIN: this client's jobs that were waiting for an account are let go, so the next dispatcher run hands
+  // them over for their time (approval-only-core). Best effort — the 30-minute rule lets them go anyway.
+  try {
+    const waiting = await table<PublishJobRow>('publish_jobs').list({
+      by: { status: 'queued' }, where: j => j.client_id === clientId && (j as { waiting_on_account?: unknown }).waiting_on_account === true,
+    })
+    for (const j of waiting) {
+      await table<PublishJobRow>('publish_jobs').claim(j.id, cur =>
+        (cur && cur.status === 'queued' ? { ...cur, waiting_on_account: false, updated_at: new Date().toISOString() } as PublishJobRow : null))
+    }
+  } catch (e) { console.error('[approval only] could not let the waiting jobs go', clientId, e instanceof Error ? e.message : e) }
   // read the accounts' health again straight away: a reconnected account stops saying "needs reconnecting" on the
   // Overview now, not at tomorrow morning's check (26 Sep 2026). Best effort; nobody is emailed from here.
   try {

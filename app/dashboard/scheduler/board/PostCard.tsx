@@ -32,8 +32,10 @@ export function cardTint(tone: StageTone): WorkTone | undefined {
  * The whole card opens the post window (`windowHref`). Presentation only.
  */
 export function PostCard({
-  post, face, actions, moves, busy, error, windowHref, schedule, onPress, tour, portal = null,
+  post, face, actions, moves, busy, error, windowHref, schedule, onPress, tour, portal = null, approval = null,
 }: {
+  /** "Approval only": an account of this post is not connected — it posts once that is connected again */
+  approval?: { label: string; line: string } | null
   /** the client's one portal (usePostBoard): the card's menu then carries the client-approval choice and the link */
   portal?: { token: string | null } | null
   post: PostState
@@ -68,6 +70,7 @@ export function PostCard({
       chips={<>
         <Chip tone={tint ? 'surface' : face.stage.tone}>{face.stage.label}</Chip>
         {face.missed && <Chip tone="red">{face.missed}</Chip>}
+        {approval && <Chip tone="amber"><span data-approval-only-chip title={approval.line}>{approval.label}</span></Chip>}
         {face.version && <Chip tone="muted">{face.version}</Chip>}
         {face.steps && <Chip tone="muted">{face.steps}</Chip>}
         {face.networks.length > 0 && (
@@ -80,6 +83,7 @@ export function PostCard({
         <span className="block font-medium text-foreground [[data-tone=ink]_&]:text-cream">
           {face.waiting.line}{face.waiting.sinceWords ? <span className="font-normal text-muted-foreground [[data-tone=ink]_&]:text-cream/70"> · {face.waiting.sinceWords}</span> : null}
         </span>
+        {approval && <span className="mt-1 block text-foreground [[data-tone=ink]_&]:text-cream" data-approval-only>{approval.line}</span>}
         {face.changes && <span className="mt-1 block text-foreground [[data-tone=ink]_&]:text-cream">{face.changes}</span>}
         {face.sent && <span className="mt-1 block">{face.sent}</span>}
         {face.answerBy && <span className="mt-1 block font-medium text-foreground [[data-tone=ink]_&]:text-cream" data-answer-by>{face.answerBy}</span>}

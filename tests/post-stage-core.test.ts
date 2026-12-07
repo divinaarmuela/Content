@@ -433,11 +433,17 @@ describe('booking', () => {
     expect(checkPostTransition(post('ready'), 'post_now', scheduler, {}, CTX)).toMatchObject({ ok: false, code: 'confirm' })
   })
 
-  it('refuses to book onto a channel that is not connected (audit S13)', () => {
+  it('a channel that is not connected: booked for approval, never posted now; a channel not on file is refused (S13, as changed 8 Dec 2026)', () => {
+    // APPROVAL ONLY (the owner, 8 Dec 2026): an account that WAS connected no longer stops Book in — the post is booked
+    // and shown to the client, and its job waits for the account (approval-only-core). Post now is still refused.
     const lost = { ...CTX, accounts: [ACCOUNTS[0], { ...ACCOUNTS[1], live: false }] }
-    const r = checkPostTransition(post('ready'), 'book', scheduler, {}, lost)
-    expect(r).toMatchObject({ ok: false, code: 'channels' })
-    if (!r.ok) expect(r.reason).toMatch(/LinkedIn/)
+    expect(checkPostTransition(post('ready'), 'book', scheduler, {}, lost)).toMatchObject({ ok: true })
+    const now = checkPostTransition(post('ready'), 'post_now', scheduler, { confirm: true }, lost)
+    expect(now).toMatchObject({ ok: false, code: 'channels' })
+    if (!now.ok) expect(now.reason).toMatch(/LinkedIn/)
+    // an account with no row at all: nothing to reconnect, so nothing is booked
+    const gone = { ...CTX, accounts: [ACCOUNTS[0]] }
+    expect(checkPostTransition(post('ready'), 'book', scheduler, {}, gone)).toMatchObject({ ok: false, code: 'channels' })
     expect(checkPostTransition(post('ready'), 'book', scheduler, {}, { now: NOW })).toMatchObject({ ok: false, code: 'context' })
   })
 
@@ -1181,8 +1187,15 @@ describe('Schedule it — a super admin books a Draft or a post at the quality c
       const lost = { ...CTX, accounts: [{ id: 'acc-ig', platform: 'instagram', live: false }, ACCOUNTS[1]] }
       const bookLost = checkPostTransition(post('ready'), 'book', { id: 'u-s', hats: ['scheduler'] }, {}, lost)
       const directLost = checkPostTransition(post(stage), 'schedule_direct', sa, { version: 1 }, lost)
-      expect(directLost).toMatchObject({ ok: false, code: 'channels' })
-      if (!directLost.ok && !bookLost.ok) expect(directLost.reason).toBe(bookLost.reason)
+      // a disconnected account that is still on file is booked for approval, by both (the owner, 8 Dec 2026)
+      expect(bookLost).toMatchObject({ ok: true })
+      expect(directLost).toMatchObject({ ok: true })
+      // an account that is not on file at all is refused by both, with the same words
+      const gone = { ...CTX, accounts: [ACCOUNTS[1]] }
+      const bookGone = checkPostTransition(post('ready'), 'book', { id: 'u-s', hats: ['scheduler'] }, {}, gone)
+      const directGone = checkPostTransition(post(stage), 'schedule_direct', sa, { version: 1 }, gone)
+      expect(directGone).toMatchObject({ ok: false })
+      if (!directGone.ok && !bookGone.ok && directGone.code === 'channels') expect(directGone.reason).toBe(bookGone.reason)
       // the channels were not loaded: no guess
       expect(checkPostTransition(post(stage), 'schedule_direct', sa, { version: 1 }, { now: NOW })).toMatchObject({ ok: false, code: 'context' })
     }

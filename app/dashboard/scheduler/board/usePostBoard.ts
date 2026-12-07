@@ -15,6 +15,7 @@ import {
   type PostCardFace,
 } from '../../../lib/post-board-core'
 import { clientRecipients, type ClientRecipient } from '../../../lib/client-recipients-core'
+import { approvalOnly } from '../../../lib/approval-only-core'
 import type { ScopeViewer } from '../../../lib/production-access-core'
 import { todayKey } from '../../ui/tone'
 import type { Assignee } from './usePostActs'
@@ -45,6 +46,8 @@ export type BoardPost = {
   /** the client's one portal, when this post can be seen on it: its link token (null = no link made yet). Null for
    *  a client not on the one portal, and for MD Media's own posts — there is nobody to ask. */
   portal: { token: string | null } | null
+  /** "Approval only": one of its accounts is not connected — it posts once that is connected again (approval-only-core) */
+  approvalOnly: { label: string; line: string } | null
 }
 
 /**
@@ -150,6 +153,7 @@ export function usePostBoard(person: ScopeViewer | null) {
       activityAt: activityOf.get(post.id) ?? String(post.stage_at ?? ''),
       hats: hatsFor(person, post),
       ctx,
+      approvalOnly: approvalOnly(post, accounts),
       portal: onePortal(client as never) && !isAgencyClient(post.client_id)
         ? { token: typeof (client as { share_token?: unknown } | null)?.share_token === 'string' ? String((client as { share_token?: string }).share_token).trim() || null : null }
         : null,

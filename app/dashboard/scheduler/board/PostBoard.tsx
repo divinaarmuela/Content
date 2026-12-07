@@ -130,6 +130,7 @@ export function PostBoard({
         post={bp.post}
         face={bp.face}
         portal={bp.portal}
+        approval={bp.approvalOnly}
         actions={actions}
         moves={postMoveTargets(bp.post, bp.hats, now, bp.ctx)}
         busy={busyId === bp.post.id}

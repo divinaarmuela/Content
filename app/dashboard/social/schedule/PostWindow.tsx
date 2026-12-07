@@ -66,6 +66,7 @@ import PostNotes from './PostNotes'
 import ChannelCaptions from './ChannelCaptions'
 import AutomationSection from './AutomationSection'
 import { postAutomationProblem, type PostAutomation } from '@/app/lib/comment-automation-core'
+import { approvalOnly } from '@/app/lib/approval-only-core'
 import { Dropdown, ExtraRow, MenuItem } from './PostOptionRows'
 import TimePicker from './TimePicker'
 import { Thumb } from './tiles'
@@ -310,6 +311,10 @@ export default function PostWindow({
     [post, hats, nowMs, accountRefs, context.client, recipients.length])
   const buttons = footerButtons(list)
   const now = nowChip(list)
+  // APPROVAL ONLY (the owner, 8 Dec 2026): an account that was connected and is not now can still be picked — the post
+  // is made, checked and shown to the client, and goes out at its time once the account is connected again
+  const offAccounts = useMemo(() => (context.allAccounts ?? []).filter(a => a.active === false), [context.allAccounts])
+  const approval = post ? approvalOnly(post, accountRefs) : null
   /** a Story with several pictures: the Stories it becomes (storySplitPlan), offered while it can be split */
   const storyPlan = post && STORY_SPLIT_STAGES.includes(post.stage) && post.slides.length > 1 ? storySplitPlan(post) : null
 
@@ -1111,6 +1116,7 @@ export default function PostWindow({
           <div className="flex items-center gap-2.5">
             {header && <Chip tone={header.tone} className="shrink-0 font-semibold" ><span data-stage-chip>{header.label}</span></Chip>}
             {header?.missed && <Chip tone="red" className="shrink-0 font-semibold">{header.missed}</Chip>}
+            {approval && <Chip tone="amber" className="shrink-0 font-semibold"><span data-approval-only-chip>{approval.label}</span></Chip>}
             <PostName itemId={itemId} title={title} onRenamed={t => { if (itemId) setRenamed({ itemId, title: t }) }} />
             <button
               type="button"
@@ -1186,7 +1192,7 @@ export default function PostWindow({
               closeOnPick={false}
               disabled={locked}
             >
-              {accounts.length === 0 && <p className="p-2 text-[13px] text-muted-foreground">This client has no channels connected yet.</p>}
+              {accounts.length === 0 && offAccounts.length === 0 && <p className="p-2 text-[13px] text-muted-foreground">This client has no channels connected yet.</p>}
               {accountSections(context.client?.name || 'The business', accounts, contacts).filter(s => s.accounts.length > 0).map(section => (
                 <div key={section.key} className="flex flex-col" role="group" aria-label={section.title}>
                   <p className="px-2 pb-0.5 pt-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{section.title}</p>
@@ -1209,6 +1215,32 @@ export default function PostWindow({
                   })}
                 </div>
               ))}
+              {offAccounts.length > 0 && (
+                <div className="flex flex-col" role="group" aria-label="Not connected — approval only" data-off-accounts>
+                  <p className="px-2 pb-0.5 pt-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Not connected — approval only</p>
+                  {offAccounts.map(a => {
+                    const on = state.channels.includes(a.id)
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        data-off-account={a.id}
+                        onClick={() => dispatch({ type: 'channel', id: a.id, on: !on })}
+                        className="flex min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-[13px] hover:bg-muted"
+                      >
+                        <PlatformIcon platform={String(a.platform)} size={22} className="rounded-full opacity-60" />
+                        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                          <span className="truncate">{a.username || a.name}</span>
+                          <span className="text-[11px] text-muted-foreground">Posts once it is connected again</span>
+                        </span>
+                        <span className={cn('flex h-4 w-4 items-center justify-center rounded-full border text-[10px]', on ? 'border-foreground bg-foreground text-background' : 'border-border')}>
+                          {on ? '✓' : ''}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </Dropdown>
           </div>
 
@@ -1281,7 +1313,12 @@ export default function PostWindow({
             This post is for {postForPerson?.name ?? 'a person'}, who has no account connected yet — send them their connect link from Social channels. It will not go to the business’s accounts.
           </p>
         )}
-        {(beforeBooking || post?.stage === 'booked') && lost.length > 0 && (
+        {approval && (
+          <p role="status" data-approval-only className="mx-3.5 mt-3 rounded-inner border border-accent-amber/50 bg-tint-amber px-3 py-2 text-[12px] font-medium">
+            <span className="font-semibold">{approval.label}.</span> {approval.line}
+          </p>
+        )}
+        {!approval && (beforeBooking || post?.stage === 'booked') && lost.length > 0 && (
           <p role="alert" className="mx-3.5 mt-3 rounded-inner border border-accent-red/40 bg-tint-red px-3 py-2 text-[12px] font-medium">
             {lost.join(', ')} {lost.length === 1 ? 'is' : 'are'} not connected. Reconnect on Social channels {beforeBooking ? 'before this can be booked' : 'before it goes out'}.
           </p>

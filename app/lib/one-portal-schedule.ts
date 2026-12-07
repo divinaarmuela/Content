@@ -145,7 +145,10 @@ export async function loadScheduling(
     // each by the client's index, not the whole table kept down to one client. IN THE ORDER THE WHOLE TABLE GAVE THEM
     // (by id): two accounts on one network are told apart by which comes first, and an indexed read comes back in
     // no promised order — unsorted, one client's profile showed 0 booked where it had 7 (caught before release)
-    table<SocialAccount>('social_accounts').list({ by: { client_id: clientId }, where: a => a.active !== false, orderBy: [['id', 'asc']] }),
+    // EVERY ACCOUNT ON FILE, connected or not (the owner, 8 Dec 2026: "approval only"): a post booked for an account that
+    // is disconnected must still reach the client to approve. A disconnected account is drawn only when it has such a
+    // post and the network has no connected account (below) — never an empty profile, and its feed is never asked for.
+    table<SocialAccount>('social_accounts').list({ by: { client_id: clientId }, orderBy: [['id', 'asc']] }),
     table<SocialPost>('social_posts').list({ by: { client_id: clientId }, where: r => r.stage === 'booked' || r.stage === 'ready' || r.stage === 'draft', orderBy: [['id', 'asc']] }),
     table<ContentItem>('content_items').list({ by: { client_id: clientId }, orderBy: [['id', 'asc']] }),
   ])
@@ -270,12 +273,17 @@ export async function loadScheduling(
 
   const out: NetworkProfile[] = []
   for (const network of SCHEDULING_NETWORKS) {
-    const account = accounts.find(a => String(a.platform) === network)
+    // the connected account of this network; else a disconnected one that has a post waiting on the client
+    const account = accounts.find(a => String(a.platform) === network && a.active !== false)
+      ?? accounts.find(a => String(a.platform) === network && posts.some(p => p.channels.includes(a.id)))
     if (!account) continue
+    const connected = account.active !== false
     const mine = posts.filter(p => p.channels.includes(account.id))
     const tiles = mine.map(p => ({ p, t: tileOf(p) })).filter((x): x is { p: PostState; t: ScheduledTile } => !!x.t)
     const byTime = (a: { p: PostState }, b: { p: PostState }) => String(b.p.scheduled_for ?? '').localeCompare(String(a.p.scheduled_for ?? ''))
-    const { tiles: live, problem } = withFeeds ? await feedFor(account, now) : { tiles: [] as LiveTile[], problem: null }
+    // a disconnected account has no feed to read: its booked posts are drawn alone, with no "could not be loaded" line
+    const noFeed = { tiles: [] as LiveTile[], problem: null as string | null }
+    const { tiles: live, problem } = !connected ? noFeed : withFeeds ? await feedFor(account, now) : noFeed
     out.push({
       network,
       account_id: account.id,
