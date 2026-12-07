@@ -28,6 +28,15 @@ describe('skip quality check', () => {
     expect(route).toContain("&& ['client_review', 'approved_for_scheduling', 'colour_grade'].includes(to)")
     expect(route).toContain('...(skipping ? { grantedHats: [QUALITY_HAT as never] } : {}),')
   })
+  it('a card ALREADY waiting on the quality check can be skipped too (Manal, on the December graphics of Cubiic, 8 Dec 2026)', () => {
+    // the card was submitted at 1:16 am and sat in the check until a super admin passed it at 1:07 pm: once a card
+    // was in the check the skip was gone, because the button only stood beside "Submit for quality check"
+    expect(src).toContain("item.status === 'quality_check' && mayFile && !isReviewer && (")
+    expect(src).toContain('onClick={() => void skipFromCheck()} data-skip-from-check')
+    // one move, the same one the server already lends the reviewer's hat for — and the same words in the history
+    expect(src).toContain("const skipFromCheck = async () => {")
+    expect((src.match(/skip_check: true, note: `Quality check skipped by \$\{me\?\.name \?\? 'the team'\}\.`/g) ?? []).length).toBe(2)
+  })
   it('the history says who skipped it', () => {
     expect(src).toContain("skip_check: true, note: `Quality check skipped by ${me?.name ?? 'the team'}.`")
   })

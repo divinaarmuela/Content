@@ -486,6 +486,19 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
     if (!passed) toast.error('It is in the quality check — pass it from there, or the reviewer will.')
     else setTicks([])
   }
+  // …AND A CARD ALREADY WAITING ON THE CHECK (the owner, 8 Dec 2026: "a card was in designer, why can't Manal skip
+  // quality check" — Cubiic's December graphics were submitted at 1:16 am and sat there until a super admin passed
+  // them at 1:07 pm). The skip only stood beside "Submit for quality check", so once a card was in the check it was
+  // gone. It is the second of the two moves above, on its own: the server lends the reviewer's hat for it, and the
+  // history says who skipped. The reviewer and a super admin pass it instead; a video edit still goes to colour grade.
+  const isReviewer = me?.role === 'super_admin' || me?.role === 'quality_checker' || (me as { quality_reviewer?: boolean | null } | null)?.quality_reviewer === true
+  const skipFromCheck = async () => {
+    if (!item || item.status !== 'quality_check') return
+    if (driveCopying) { toast.error('The files are still copying in from Google Drive — skip the check once they have landed.'); return }
+    const to = gradeNext ? 'colour_grade' : item.client_approval_required === false ? 'approved_for_scheduling' : 'client_review'
+    await post(`/api/production/items/${id}/transition`, { to, skip_check: true, note: `Quality check skipped by ${me?.name ?? 'the team'}.` },
+      to === 'colour_grade' ? 'Quality check skipped — it is with the colourist now' : to === 'client_review' ? 'Quality check skipped — it is with the client now' : 'Quality check skipped — ready to schedule', 'Sending')
+  }
 
 
   // NOT UNTIL THE CARD'S KIND IS KNOWN (1 Oct 2026, the designer walk): a graphics card drew as a video card for a
@@ -1000,6 +1013,16 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
           <p className="text-[13px] text-muted-foreground">
             {qcDone ? 'Quality check done on this version.' : submitting ? 'The person holding this card does the quality check.' : 'Done for this stage.'}
           </p>
+        )}
+        {/* already waiting on the quality check: the holder or an account manager may still skip it (8 Dec 2026) */}
+        {item.status === 'quality_check' && mayFile && !isReviewer && (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[13px]">It is waiting on the quality check.</p>
+            <Button variant="outline" className={`${ghostBtn} w-fit`} disabled={busy || driveCopying} onClick={() => void skipFromCheck()} data-skip-from-check
+              title={driveCopying ? 'The files are still copying in from Google Drive' : 'No quality check: it goes straight on, and the history says who skipped it'}>
+              Skip quality check — send {gradeNext ? 'to colour grade' : item.client_approval_required === false ? 'to schedule' : 'to client'}
+            </Button>
+          </div>
         )}
         {riskOpen && (
           <div className="flex flex-col gap-2 rounded-inner border border-border p-3">
