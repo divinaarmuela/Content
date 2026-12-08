@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from 'ai'
 import { anthropic } from '@ai-sdk/anthropic'
+import { groq } from '@ai-sdk/groq'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { table } from '@/lib/db'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_MODEL, countVisit, leadProblem, overLimit,
-  siteAgentInstructions, submitBodyFor, type AgentLead,
+  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, countVisit, leadProblem, overLimit,
+  siteAgentInstructions, siteAgentModel, submitBodyFor, type AgentLead,
 } from '../../lib/site-agent-core'
 import { slotLabel, slotsFor, windowStart, type Want } from '../../lib/calendly-booking-core'
 import { chatLogId, chatLogRow } from '../../lib/site-chat-log-core'
@@ -50,7 +51,12 @@ const leadFields = {
 }
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'The chat is not switched on' }, { status: 503 })
+  // Claude, or Groq when it is asked for and has a key (site-agent-core siteAgentModel). Each variable is spelled out.
+  const answers = siteAgentModel({
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, GROQ_API_KEY: process.env.GROQ_API_KEY,
+    SITE_AGENT_PROVIDER: process.env.SITE_AGENT_PROVIDER, SITE_AGENT_GROQ_MODEL: process.env.SITE_AGENT_GROQ_MODEL,
+  })
+  if (!answers) return NextResponse.json({ error: 'The chat is not switched on' }, { status: 503 })
   const body = await req.json().catch(() => null) as { id?: unknown; messages?: UIMessage[]; tracking?: { utm?: Record<string, string | null> | null; first_visit?: unknown; page?: string | null } } | null
   const messages = Array.isArray(body?.messages) ? body!.messages : []
   if (messages.length === 0) return NextResponse.json({ error: 'Nothing to answer' }, { status: 400 })
@@ -110,7 +116,7 @@ export async function POST(req: Request) {
   }
 
   const result = streamText({
-    model: anthropic(SITE_AGENT_MODEL),
+    model: answers.provider === 'groq' ? groq(answers.model) : anthropic(answers.model),
     system: siteAgentInstructions(now),
     messages: await convertToModelMessages(messages),
     maxOutputTokens: SITE_AGENT_LIMITS.reply,

@@ -272,3 +272,20 @@ describe('what it is told', () => {
     expect(readFileSync('middleware.ts', 'utf8')).toContain("'/api/site-agent/check(.*)'")
   })
 })
+
+describe('which model answers the website chat (the owner, 8 Dec 2026: "test this with our site … power it through Groq")', () => {
+  it('stays on Claude unless Groq is asked for AND has a key; a missing key never switches the chat off', async () => {
+    const { siteAgentModel, SITE_AGENT_MODEL, SITE_AGENT_GROQ_MODEL } = await import('../app/lib/site-agent-core')
+    expect(siteAgentModel({ ANTHROPIC_API_KEY: 'a' })).toEqual({ provider: 'anthropic', model: SITE_AGENT_MODEL })
+    expect(siteAgentModel({ ANTHROPIC_API_KEY: 'a', GROQ_API_KEY: 'g' })).toEqual({ provider: 'anthropic', model: SITE_AGENT_MODEL })
+    expect(siteAgentModel({ ANTHROPIC_API_KEY: 'a', GROQ_API_KEY: 'g', SITE_AGENT_PROVIDER: 'groq' })).toEqual({ provider: 'groq', model: SITE_AGENT_GROQ_MODEL })
+    expect(siteAgentModel({ GROQ_API_KEY: 'g', SITE_AGENT_PROVIDER: ' Groq ' })).toEqual({ provider: 'groq', model: SITE_AGENT_GROQ_MODEL })
+    // asked for Groq with no key: Claude answers, as before
+    expect(siteAgentModel({ ANTHROPIC_API_KEY: 'a', SITE_AGENT_PROVIDER: 'groq' })).toEqual({ provider: 'anthropic', model: SITE_AGENT_MODEL })
+    // another Groq model can be tried without a deploy
+    expect(siteAgentModel({ GROQ_API_KEY: 'g', SITE_AGENT_PROVIDER: 'groq', SITE_AGENT_GROQ_MODEL: 'qwen/qwen3-32b' })).toEqual({ provider: 'groq', model: 'qwen/qwen3-32b' })
+    // no key at all: the chat is not switched on
+    expect(siteAgentModel({})).toBeNull()
+    expect(siteAgentModel({ SITE_AGENT_PROVIDER: 'groq' })).toBeNull()
+  })
+})

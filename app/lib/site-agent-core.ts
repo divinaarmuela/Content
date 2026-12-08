@@ -48,6 +48,22 @@ export const SITE_AGENT_LIMITS = {
 
 export const SITE_AGENT_MODEL = 'claude-haiku-4-5'
 
+/**
+ * WHICH MODEL ANSWERS (the owner, 8 Dec 2026: "can we test this agent with our MD Media site … power it through
+ * Groq"). The chat is built on the AI SDK, so the model is one line. Claude stays the answer unless
+ * SITE_AGENT_PROVIDER=groq AND a GROQ_API_KEY is set: a switch somebody flips to try an open-source model on Groq's
+ * free tier, and flips back. Asking for Groq with no key never switches the chat off — Claude answers as before.
+ * SITE_AGENT_GROQ_MODEL tries another of Groq's models without a deploy. Null: no key at all, the chat is off.
+ */
+export const SITE_AGENT_GROQ_MODEL = 'openai/gpt-oss-120b'
+export type SiteAgentModel = { provider: 'anthropic' | 'groq'; model: string }
+export function siteAgentModel(env: { ANTHROPIC_API_KEY?: string; GROQ_API_KEY?: string; SITE_AGENT_PROVIDER?: string; SITE_AGENT_GROQ_MODEL?: string }): SiteAgentModel | null {
+  const wantsGroq = String(env.SITE_AGENT_PROVIDER ?? '').trim().toLowerCase() === 'groq'
+  if (wantsGroq && env.GROQ_API_KEY) return { provider: 'groq', model: String(env.SITE_AGENT_GROQ_MODEL ?? '').trim() || SITE_AGENT_GROQ_MODEL }
+  if (env.ANTHROPIC_API_KEY) return { provider: 'anthropic', model: SITE_AGENT_MODEL }
+  return null
+}
+
 /** What the agent may say about MD Media. Taken from the site's own pages; anything else it does not know. */
 export const SITE_AGENT_FACTS = `
 MD Media Marketing is a Melbourne growth agency (studio in Altona North, Victoria; works with businesses across Australia).
