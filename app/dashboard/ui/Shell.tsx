@@ -13,7 +13,7 @@ import {
   CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact } from 'lucide-react'
 import NotificationBell from '../NotificationBell'
 import { ActAsButton, ActingBar, useActAs } from './ActAs'
-import { visiblePages } from '@/app/lib/page-access-core'
+import { canSeePage, CRM_PAGE, visiblePages } from '@/app/lib/page-access-core'
 import { techMailto } from '@/app/lib/support-core'
 import { roleLabel, type Role } from '@/app/lib/identity-core'
 
@@ -92,6 +92,9 @@ export const NAV_LEADS_CHILDREN: NavItem[] = [
   { href: '/dashboard/leads/acquisition/reporting', label: 'Reporting', icon: BarChart3 },
   { href: '/dashboard/leads/acquisition/scanning',  label: 'Scanning',  icon: Radar },
 ]
+
+/** the one Leads sub-link somebody with the CRM still has */
+const CRM_KEEPS = '/dashboard/leads/acquisition/reporting'
 
 export const NAV_SOCIAL_CHILDREN: NavItem[] = [
   // first, because it is where the week is planned — the page people open to
@@ -240,7 +243,13 @@ export function resolveNav(
   // holds ON ITS OWN (a scheduler's Schedule page) is drawn even when Social
   // itself is not. `canSeePage` answers both: it falls back to the parent.
   const children = visiblePages(role, NAV_SOCIAL_CHILDREN, granted, hidden)
+  // THE CRM REPLACES FIVE OF THEM (the owner, 8 Dec 2026: "why are these pages still here"): whoever has the CRM
+  // keeps Reporting under Leads and loses My queue, Targets, Pipeline, Contacts and Scanning from the sidebar — the
+  // CRM's Inbox, Contacts and Deals are those pages now. The pages themselves stay (the CRM links to them where a
+  // reply is sent or a target is added), and anyone WITHOUT the CRM keeps all six links as before.
+  const hasCrm = canSeePage(role, CRM_PAGE, granted, hidden)
   const leadsChildren = visiblePages(role, NAV_LEADS_CHILDREN, granted, hidden)
+    .filter(i => !hasCrm || i.href === CRM_KEEPS)
   return {
     allowed: new Map([...main, ...tools].map(i => [i.href, i] as const)),
     children,

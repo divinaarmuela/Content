@@ -82,7 +82,12 @@ export default function Crm({ view }: { view: CrmView }) {
 
   return (
     <div className="flex flex-col gap-4" data-crm={view}>
-      <PageTitle title={TABS.find(t => t.view === view)!.label} summary={SUMMARY[view]} />
+      <PageTitle title={TABS.find(t => t.view === view)!.label} summary={SUMMARY[view]}
+        actions={<>
+          {/* the two jobs the old pages still do, one press away now that they are off the sidebar */}
+          <Link href="/dashboard/leads/acquisition/targets" prefetch={false} className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-semibold hover:border-foreground/30">Add a target</Link>
+          <Link href="/dashboard/leads/acquisition/scanning" prefetch={false} className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-semibold hover:border-foreground/30">What the scan did</Link>
+        </>} />
 
       <nav aria-label="CRM pages" className="flex flex-wrap gap-2">
         {TABS.map(t => (

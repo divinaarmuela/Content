@@ -266,3 +266,20 @@ describe('the rail does not prefetch (9 Sep 2026)', () => {
     expect(src).toMatch(/prefetch=\{false\}/)
   })
 })
+
+describe('the CRM takes the place of five Leads sub-links (the owner, 8 Dec 2026: "why are these pages still here")', () => {
+  const subs = (role: Role, hidden: string[] = []) => resolveNav(role, [], hidden, '/dashboard').leadsChildren.map(i => i.label)
+  it('somebody with the CRM keeps Reporting under Leads and nothing else', () => {
+    expect(subs('super_admin')).toEqual(['Reporting'])
+    expect([...resolveNav('super_admin', [], [], '/dashboard').allowed.keys()]).toContain('/dashboard/crm')
+  })
+  it('a super admin the CRM is closed to keeps all six, as before', () => {
+    expect(subs('super_admin', ['/dashboard/crm'])).toEqual(['My queue', 'Targets', 'Pipeline', 'Contacts', 'Reporting', 'Scanning'])
+    expect([...resolveNav('super_admin', [], ['/dashboard/crm'], '/dashboard').allowed.keys()]).not.toContain('/dashboard/crm')
+  })
+  it('nobody but a super admin has the CRM', () => {
+    for (const role of ['account_manager', 'editor', 'scheduler', 'general', 'quality_checker'] as Role[]) {
+      expect([...resolveNav(role, [], [], '/dashboard').allowed.keys()]).not.toContain('/dashboard/crm')
+    }
+  })
+})
