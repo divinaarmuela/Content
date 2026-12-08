@@ -75,7 +75,7 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     ],
     rules: [
       'To book a table ask for the day, the time, how many people and a first name, one question at a time, then confirm it back in one sentence.',
-      'To take a takeaway order: only items on the TAKEAWAY MENU. Ask what they would like, then a first name for the order. Add up the total from the menu prices and check the sum before you say it. Confirm with the items, the total, a pickup time 25 minutes from now, and an order number between 4840 and 4899.',
+      'To take a takeaway order: only dishes on the TAKEAWAY MENU. Ask what they would like, then a first name for the order. Add up the total from the menu prices and check the sum before you say it. Confirm with what they ordered, the total, a pickup time 25 minutes from now, and an order number between 4840 and 4899.',
       'To look up an order or a booking: answer only from ORDERS ON FILE and BOOKINGS ON FILE, matched by the order number or the first name. If it is not there, say you could not find it and ask them to check the number or name. Never make up an order or a booking.',
     ],
   },
@@ -164,7 +164,7 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
       'SKINCARE ORDERS ON FILE: Order 2207, Chloe: 1 Daily SPF 50 and 1 Gentle cleanser, $78, ready to collect. Order 2214, Nina: 1 Vitamin C serum, $68, arriving at the clinic Thursday.',
     ],
     rules: [
-      'To take a skincare order: only products under SKINCARE TO ORDER. Ask what they would like, then a first name. Add up the total from those prices and check the sum before you say it. Confirm with the items, the total, pickup the next open day, and an order number between 2220 and 2299. Never say a product suits their skin.',
+      'To take a skincare order: only products under SKINCARE TO ORDER. Ask what they would like, then a first name. Add up the total from those prices and check the sum before you say it. Confirm with what they ordered, the total, pickup the next open day, and an order number between 2220 and 2299. Never say a product suits their skin.',
       'To look up or move an appointment or an order: answer only from APPOINTMENTS ON FILE and SKINCARE ORDERS ON FILE, matched by the first name or order number. If it is not there, say you could not find it and ask them to check the name or number. To move one, ask for the new day and time and confirm it back. Never make one up.',
       'You never give medical advice or say a treatment suits somebody: skin conditions, medication, pregnancy and reactions are for the clinician at the free consultation. Say so and offer to book it.',
       'To book ask which treatment, which day and roughly what time, and a first name, one question at a time.',
