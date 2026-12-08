@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
-import type { SocialAccount } from '@/lib/db-types'
+import type { PublishJob, SocialAccount } from '@/lib/db-types'
 import { requireRole } from '@/app/lib/authz'
 import { assertClientAccess } from '@/app/lib/social-schedule'
 import { scheduleErrorResponse } from '@/app/lib/social-schedule'
 import { feedFor } from '@/app/lib/one-portal-schedule'
+import { ourPostKeys, tagPostedBy } from '@/app/lib/feed-preview-core'
 
 const FEED_NETWORKS = new Set(['instagram', 'facebook', 'tiktok', 'linkedin'])
 
@@ -41,7 +42,10 @@ export async function GET(req: Request) {
       const providerId = String((account as { provider_account_id?: string }).provider_account_id ?? '')
       if (!providerId) return NextResponse.json({ tiles: [], reason: 'not_connected' })
 
-      const { tiles, problem } = await feedFor(account, new Date())
+      const { tiles: read, problem } = await feedFor(account, new Date())
+      // WHO POSTED EACH ONE (the owner, 8 Dec 2026): ours when one of this client's publishes recorded its link
+      const jobs = await table<PublishJob>('publish_jobs').list({ by: { client_id: account.client_id } }).catch(() => [] as PublishJob[])
+      const tiles = tagPostedBy(read, ourPostKeys(jobs as never[]))
       return NextResponse.json({
         tiles,
         handle: account.username ?? null,

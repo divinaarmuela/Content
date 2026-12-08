@@ -19,6 +19,8 @@ import { usePersistedChoice, usePersistedFlag, usePersistedScope } from '../prod
 import { useRole } from '../useRole'
 import { NetworkLogos, STAGE_DIM, STAGE_RING, StageDot, clockLabel } from '../social/schedule/tiles'
 import { usePostBoard, type BoardPost } from './board/usePostBoard'
+import { ByMdMediaMark, OutsideTile, useOutsidePosts } from '../social/schedule/OutsidePosts'
+import { outsideByDay } from '../../lib/feed-preview-core'
 
 /**
  * POST APPROVAL'S CALENDAR, IN THE SOCIAL SCHEDULE'S LOOK (the owner, 13 Nov 2026: "the calendar in post approval is
@@ -68,6 +70,8 @@ function PostTile({ bp, tz, roomy = false }: { bp: BoardPost; tz: string; roomy?
         <span className="block truncate text-[10px] font-semibold tabular-nums text-muted-foreground">{time}{face.client ? ` · ${face.client}` : ''}</span>
         <span className="block truncate text-[11px] font-semibold text-foreground">{face.title}</span>
       </span>
+      {/* it went out from here (the owner, 8 Dec 2026: "posted by MD Media tags") */}
+      {post.stage === 'posted' && <ByMdMediaMark className="shrink-0" />}
       <NetworkLogos platforms={face.networks.map(n => n.platform)} size={9} max={3} className="shrink-0" />
     </Link>
   )
@@ -119,6 +123,10 @@ export default function PostCalendar() {
     const names = new Map(data.clients.map(c => [c.id, c.name]))
     return clientDropdownChoices([...seen].map(([id, name]) => ({ id, name })), clientId, id => names.get(id))
   }, [data.onCalendar, data.clients, clientId])
+
+  /* ── the posts on the chosen client's accounts that did not go out from here (one client only) ── */
+  const outside = useOutsidePosts(clientId || null)
+  const outsideDays = useMemo(() => outsideByDay(outside, clientId ? zoneOf(clientId) : DEFAULT_TZ), [outside, clientId, zoneOf])
 
   /* ── the second layer: the due dates of the cards this person is posting ── */
   const [items, setItems] = useState<QueueItem[]>([])
@@ -197,13 +205,14 @@ export default function PostCalendar() {
             {cells.map((cell, i) => {
               const list = byDay.get(cell.key) ?? []
               const dues = due.get(cell.key) ?? []
+              const others = outsideDays.get(cell.key) ?? []
               const shown = range === 'week' ? list : list.slice(0, MONTH_CELL_MAX)
               const more = list.length - shown.length
               return (
                 <div key={cell.key} data-day={cell.key}
                   className={cn(
                     'flex-col gap-1 border-b border-border p-2 md:border-l md:p-1.5 md:[&:nth-child(7n+1)]:border-l-0',
-                    list.length === 0 && dues.length === 0 && today !== cell.key ? 'hidden md:flex' : 'flex',
+                    list.length === 0 && dues.length === 0 && others.length === 0 && today !== cell.key ? 'hidden md:flex' : 'flex',
                     range === 'week' ? 'md:min-h-[320px]' : 'md:min-h-[104px]',
                     !cell.inMonth && 'bg-foreground/[0.02] text-muted-foreground',
                     today === cell.key && 'bg-foreground/[0.035]',
@@ -221,6 +230,7 @@ export default function PostCalendar() {
                         +{more} more
                       </button>
                     )}
+                    {others.map(o => <OutsideTile key={o.id} post={o} tz={zoneOf(clientId)} roomy={range === 'week'} />)}
                     {dues.map(e => <DueTile key={e.uid} e={e} />)}
                   </div>
                 </div>

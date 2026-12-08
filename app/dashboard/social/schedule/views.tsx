@@ -9,6 +9,9 @@ import { dropIntent, dropLabelAt, moveToDay, previewOrder } from '@/app/lib/sche
 import { previewPosts, type NetworkLine } from '@/app/lib/schedule-stage-core'
 import type { LiveTile } from '@/app/lib/feed-preview-core'
 import { feedPreviewNote } from '@/app/lib/portal-core'
+import { PostedByMark } from './PostFeedPreview'
+import { ByMdMediaMark, OutsideTile } from './OutsidePosts'
+import { outsideByDay, type OutsidePost } from '@/app/lib/feed-preview-core'
 import { networkName } from '@/app/lib/publish-core'
 import { CLIENT_WORD_LABEL, CLIENT_WORD_TONE, clientWord, clientWordLabel, previewAccount, previewAccounts, previewCaption, previewCover, previewShape } from '@/app/lib/schedule-client-word-core'
 import PlatformIcon from '../PlatformIcon'
@@ -258,8 +261,10 @@ export function ListView({ posts, tz, todayKey, onOpen, onBin, pinned, empty = '
 
 export function MonthGrid({
   month, posts, tz, todayKey, onOpen, drag, onDropItem, onDropFiles,
-  defaultTime = '11:00',
+  defaultTime = '11:00', outside = [],
 }: {
+  /** the posts on the client's accounts that did not go out from here (8 Dec 2026) */
+  outside?: OutsidePost[]
   /** 'YYYY-MM' — the month on screen */
   month: string
   posts: SchedulePostRow[]
@@ -277,6 +282,7 @@ export function MonthGrid({
   defaultTime?: string
 }) {
   const cells = monthCells(month, tz)
+  const outsideDays = outsideByDay(outside, tz)
   const [over, setOver] = useState<string | null>(null)
   const dayCells = useRef<Map<string, HTMLDivElement>>(new Map())
 
@@ -429,11 +435,13 @@ export function MonthGrid({
                         <span className="block truncate text-[11px] font-semibold">{p.item_title ?? 'Post'}</span>
                       </span>
                       {warn && <AlertMark label={warn} className="h-3 w-3 shrink-0 text-[9px]" />}
+                      {p.stage === 'posted' && <ByMdMediaMark className="shrink-0" />}
                       {/* every network, small — a post for two is not a post for one (audit S14) */}
                       <NetworkLogos platforms={p.platforms} size={9} max={3} className="shrink-0" />
                     </button>
                   )
                 })}
+                {(outsideDays.get(cell.key) ?? []).map(o => <OutsideTile key={o.id} post={o} tz={tz} />)}
               </div>
             </div>
           )
@@ -576,7 +584,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
           {feed.map(t => (
             <li key={t.id} className="overflow-hidden rounded-inner border border-border bg-card">
               <div className="flex items-center justify-between gap-2 px-3 py-2.5 text-[12px] text-muted-foreground">
-                <span>Posted{t.at ? ` · ${formatInZone(t.at, tz, 'full') ?? ''}` : ''}</span>
+                <span className="flex flex-wrap items-center gap-1.5">Posted{t.at ? ` · ${formatInZone(t.at, tz, 'full') ?? ''}` : ''}<PostedByMark by={t.by} /></span>
                 {t.permalink && <a href={t.permalink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">Open</a>}
               </div>
               {t.caption && <div className="px-3 pb-2.5"><p className="line-clamp-3 whitespace-pre-line break-words text-[14px]">{t.caption}</p></div>}
@@ -628,6 +636,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
               {t.thumbnail && <img src={t.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover" />}
               {t.mediaType === 'video' && <Play className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-white drop-shadow" aria-hidden />}
               {t.mediaType === 'carousel' && <Copy className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-white drop-shadow" aria-hidden />}
+              <PostedByMark by={t.by} short className="absolute bottom-1 left-1 max-w-[calc(100%-8px)] truncate sm:bottom-1.5 sm:left-1.5" />
             </a>
           ))}
         </div>

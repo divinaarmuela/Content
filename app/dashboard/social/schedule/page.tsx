@@ -42,6 +42,8 @@ import WeekGrid, { StoriesStrip, WEEK_ROW_PX } from './WeekGrid'
 import Tour, { useTourOnce } from './Tour'
 import { SCHEDULE_TOUR } from '@/app/lib/tour-core'
 import { ListView, MonthGrid, PreviewGrid, StoriesView, type BinHandler } from './views'
+import { OutsideStrip, useOutsidePosts } from './OutsidePosts'
+import { outsideByDay } from '@/app/lib/feed-preview-core'
 import { StageDot } from './tiles'
 import { useSchedulePosts } from './useSchedulePosts'
 import { monthLabel, rangeLabel, shiftDays, shiftMonths } from './week-nav'
@@ -472,6 +474,9 @@ export default function SchedulePage() {
   const channelPosts = useMemo(() => channelPostsAll.filter(p => onKindTab(p, kindTab)), [channelPostsAll, kindTab])
 
   const weekKeys = useMemo(() => new Set(grid.days.map(d => d.iso)), [grid.days])
+  // the posts on this client's accounts that did not go out from here (the owner, 8 Dec 2026)
+  const outside = useOutsidePosts(clientId)
+  const outsideInWeek = useMemo(() => [...outsideByDay(outside, tz)].filter(([day]) => weekKeys.has(day)).flatMap(([, list]) => list), [outside, tz, weekKeys])
 
   /** what the grids draw: Ready to post, Booked in, Posted — off the stage (`showsOnSchedule`) */
   const planned = useMemo(() => channelPosts.filter(p => showsOnSchedule(p.stage)), [channelPosts])
@@ -977,6 +982,7 @@ export default function SchedulePage() {
                   in 390px is four pixels a post. */}
               <div className="hidden min-h-0 flex-1 flex-col md:flex">
                 <StoriesStrip stories={stories} tz={tz} />
+                <OutsideStrip posts={outsideInWeek} tz={tz} />
                 <WeekGrid
                   grid={grid}
                   posts={inWeek}
@@ -1024,6 +1030,7 @@ export default function SchedulePage() {
             <MonthGrid
               month={monthKey}
               posts={planned}
+              outside={outside}
               tz={tz}
               todayKey={todayKey}
               onOpen={openPost}

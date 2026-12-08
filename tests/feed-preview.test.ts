@@ -95,3 +95,42 @@ describe('the Schedule page\'s Preview leaves stories out too (the owner, 4 Dec 
     expect(previewPosts(rows, new Set(['fb']), true).map(r => r.id)).toEqual(['c'])
   })
 })
+
+describe('who posted it (the owner, 8 Dec 2026: "posted by MD Media tags and not posted by MD Media")', () => {
+  it('a post on the account is ours when one of our publishes recorded its link, whatever shape the link has', async () => {
+    const { ourPostKeys, tagPostedBy, POSTED_BY_WORDS } = await import('../app/lib/feed-preview-core')
+    const keys = ourPostKeys([
+      { status: 'published', permalink: 'https://www.instagram.com/reel/AbC123/', platform_results: [
+        { platform: 'instagram', status: 'published', url: 'https://www.instagram.com/reel/AbC123/' },
+        { platform: 'tiktok', status: 'published', url: 'https://www.tiktok.com/@acme/video/777?utm_source=x' },
+        { platform: 'facebook', status: 'failed', url: null },
+      ] },
+      { status: 'cancelled', permalink: 'https://www.instagram.com/p/NEVER/' },
+    ])
+    const tiles = tagPostedBy([
+      { id: '1', permalink: 'https://instagram.com/p/AbC123/?igsh=1' },   // the same reel, as Instagram's feed spells it
+      { id: '2', permalink: 'https://www.instagram.com/p/Other9/' },      // posted on the phone
+      { id: '3', permalink: 'https://www.tiktok.com/@acme/video/777' },
+      { id: '4', permalink: 'https://www.instagram.com/p/NEVER/' },       // a cancelled job never went out from here
+      { id: '5', permalink: null },                                        // no link: nothing is said on a guess
+    ], keys)
+    expect(tiles.map(t => t.by)).toEqual(['md', 'other', 'md', 'other', null])
+    expect(POSTED_BY_WORDS).toEqual({ md: 'Posted by MD Media', other: 'Not posted by MD Media' })
+  })
+})
+
+describe('the posts on a calendar that did not go out from here', () => {
+  it('only the posts somebody else made, with a time, each on its day in the client zone, earliest first', async () => {
+    const { outsidePosts, outsideByDay } = await import('../app/lib/feed-preview-core')
+    const tile = (over: Record<string, unknown>) => ({ kind: 'live' as const, id: 'x', at: '2026-12-07T14:00:03.000Z', permalink: 'https://www.instagram.com/p/A/', thumbnail: 't.jpg', mediaType: 'image', likes: 0, comments: 0, caption: 'Hello', by: 'other' as const, ...over })
+    const posts = outsidePosts([
+      { account_id: 'ig1', platform: 'instagram', tiles: [tile({ id: '1' }), tile({ id: '2', by: 'md' }), tile({ id: '3', at: null }), tile({ id: '4', by: null })] },
+      { account_id: 'fb1', platform: 'facebook', tiles: [tile({ id: '5', at: '2026-12-07T13:00:00.000Z' })] },
+    ])
+    expect(posts.map(p => [p.id, p.platform])).toEqual([['fb1:5', 'facebook'], ['ig1:1', 'instagram']])
+    // 14:00 UTC on the 7th is 1 am on the 8th in Melbourne: the day the client saw it
+    const byDay = outsideByDay(posts, 'Australia/Melbourne')
+    expect([...byDay.keys()]).toEqual(['2026-12-08'])
+    expect(byDay.get('2026-12-08')!.map(p => p.id)).toEqual(['fb1:5', 'ig1:1'])
+  })
+})

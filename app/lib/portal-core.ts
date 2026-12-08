@@ -806,6 +806,8 @@ export type FeedPreviewTile = {
   earlier_no?: number | null
   /** a live post opens where it really lives */
   permalink: string | null
+  /** a live post, on the team's pages: who posted it (feed-preview-core tagPostedBy) */
+  by?: 'md' | 'other' | null
 }
 
 /** a live post as `feedFor` / portal_feeds hold it (`LiveTile`) — only what the Feed preview draws */
@@ -865,6 +867,7 @@ export function networkFeedPreview(
     .filter(t => t.id)
     .map((t): FeedPreviewTile => ({
       kind: 'live', id: t.id, at: t.at, permalink: t.permalink, caption: String(t.caption ?? ''),
+      by: (t as { by?: 'md' | 'other' | null }).by ?? null,
       cover: t.thumbnail ? { url: t.thumbnail, type: 'image' } : null,
     }))
     .sort((a, b) => (Date.parse(String(b.at ?? '')) || 0) - (Date.parse(String(a.at ?? '')) || 0))

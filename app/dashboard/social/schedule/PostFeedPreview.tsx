@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { feedPreviewNote, networkFeedPreview, type FeedPreviewTile } from '@/app/lib/portal-core'
-import type { LiveTile } from '@/app/lib/feed-preview-core'
+import { POSTED_BY_SHORT, POSTED_BY_WORDS, type LiveTile } from '@/app/lib/feed-preview-core'
 import type { PostState } from '@/app/lib/post-stage-core'
 import { formatInZone } from '@/app/lib/timezone-core'
 import { networkName } from '@/app/lib/publish-core'
@@ -124,6 +124,17 @@ function ClientMark({ t, className }: { t: FeedPreviewTile; className?: string }
   return <span data-feed-client={t.client} className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight', m.cls, className)}>{m.words}{before ? ` · ${before}` : ''}</span>
 }
 
+/** who posted a live tile (the owner, 8 Dec 2026): ours in ink, somebody else's in amber; nothing when it cannot be told */
+export function PostedByMark({ by, short, className }: { by: 'md' | 'other' | null | undefined; short?: boolean; className?: string }) {
+  if (!by) return null
+  return (
+    <span data-posted-by={by} title={POSTED_BY_WORDS[by]}
+      className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight', by === 'md' ? 'bg-ink/85 text-cream' : 'bg-amber-400 text-black', className)}>
+      {short ? POSTED_BY_SHORT[by] : POSTED_BY_WORDS[by]}
+    </span>
+  )
+}
+
 function Cover({ t, media, className }: { t: FeedPreviewTile; media: (tile: { url: string; type: 'image' | 'video' }, label: string) => ReactNode; className: string }) {
   if (!t.cover) return <div className={cn(className, 'grid place-items-center bg-foreground/[0.06] text-[11px] text-muted-foreground')}>No picture</div>
   if (t.kind !== 'live') return <div className={className}>{media(t.cover, t.kind === 'this' ? 'This post' : '')}</div>
@@ -141,6 +152,7 @@ function FeedGrid({ tiles, tall, media }: { tiles: FeedPreviewTile[]; tall: bool
           <>
             <Cover t={t} media={media} className="h-full w-full" />
             <ClientMark t={t} className="absolute left-1.5 top-1.5 max-w-[calc(100%-12px)] truncate" />
+            {t.kind === 'live' && <PostedByMark by={t.by} short className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate" />}
             {badge(t) && (
               <span className={cn('absolute bottom-1.5 left-1.5 right-1.5 rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight',
                 t.kind === 'this' ? 'bg-foreground text-background' : 'bg-ink/80 text-cream')}>{badge(t)}</span>
@@ -170,7 +182,7 @@ function FeedCards({ tiles, media }: { tiles: FeedPreviewTile[]; media: (tile: {
           <div className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
             {badge(t)
               ? <span className={cn('rounded-full px-2 py-0.5 font-semibold', t.kind === 'this' ? 'bg-foreground text-background' : 'bg-ink/80 text-cream')}>{badge(t)}</span>
-              : <span className="text-muted-foreground">Posted{when(t) ? ` · ${when(t)}` : ''}</span>}
+              : <span className="flex flex-wrap items-center gap-1.5 text-muted-foreground">Posted{when(t) ? ` · ${when(t)}` : ''}<PostedByMark by={t.by} /></span>}
             <ClientMark t={t} className="shrink-0" />
             {t.kind === 'live' && t.permalink && (
               <a href={t.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Open</a>
