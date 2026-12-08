@@ -222,6 +222,16 @@ function HomeBody({ agent, ask, chat, busy }: { agent: DemoAgent; ask: (q: strin
   )
 }
 
+/** what each business's corner button says: its own offer, not one line for all five (the owner, 8 Dec 2026: "they all
+ *  look the same here") */
+const LAUNCH: Record<DemoAgent['id'], string> = {
+  restaurant: 'Book a table',
+  finance: 'Ask a broker',
+  property: 'Find a home',
+  clinic: 'Book a treatment',
+  trades: 'Get a quote',
+}
+
 /**
  * THE TIME ON THE PHONES IS THE VISITOR'S OWN (the owner, 8 Dec 2026, of the mock-up's fixed "9:41": "the time in there
  * is wrong"). Read in the browser after the page has loaded, never on the server (whose clock and zone are not the
@@ -342,7 +352,7 @@ function App({ agent, shown, dock, setDock, bookHref }: {
       {shown && dock === 'shut' && (
         <button type="button" className="aia-launch" onClick={() => setDock(messages.length ? 'chat' : 'home')} aria-label={`Open the ${agent.business} agent`}>
           <span className="aia-launch-dot" aria-hidden>{Icon.chat}</span>
-          <span>Chat with {agent.business}</span>
+          <span className="aia-launch-text"><b>{LAUNCH[agent.id]}</b><small>{agent.business}</small></span>
         </button>
       )}
       {shown && dock !== 'shut' && (

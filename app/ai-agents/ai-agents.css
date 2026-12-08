@@ -316,6 +316,19 @@
 .aia .aia-launch:hover { transform: translateY(-2px); }
 .aia .aia-launch-dot { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--p-accent); color: var(--p-accent-ink); }
 .aia [data-theme='clinic'] .aia-launch-dot { background: linear-gradient(150deg, #F58BD0, #B98AF2); color: #FFFFFF; }
+.aia .aia-launch-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; text-align: left; }
+.aia .aia-launch-text b { font-weight: 600; }
+.aia .aia-launch-text small { font-size: 11.5px; font-weight: 400; opacity: 0.7; }
+/* five corner buttons, one per business: an ember pill, a broker's card, a pastel tile, a glass bubble, a site tag */
+.aia [data-theme='restaurant'] .aia-launch { background: linear-gradient(180deg, #FF9A2E 0%, #FF5A0A 100%); color: #1A0A02; box-shadow: 0 14px 40px rgba(255, 90, 10, 0.4); }
+.aia [data-theme='restaurant'] .aia-launch-dot { background: #1A0A02; color: #FF9A2E; }
+.aia [data-theme='finance'] .aia-launch { height: 60px; padding: 0 18px 0 9px; border-radius: 16px; background: #F4F7FB; color: #1E2A3B; box-shadow: 0 0 0 1px rgba(30, 42, 59, 0.1), 0 14px 40px rgba(0, 0, 0, 0.45); }
+.aia [data-theme='finance'] .aia-launch-dot { border-radius: 11px; }
+.aia [data-theme='property'] .aia-launch { height: 60px; padding: 0 9px 0 20px; flex-direction: row-reverse; border-radius: 22px; background: linear-gradient(120deg, #BFE9DC 0%, #DDEFC0 55%, #F3EBA6 100%); color: #1C2A21; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.aia [data-theme='clinic'] .aia-launch { background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(244, 220, 234, 0.92)); color: #35293F; backdrop-filter: blur(14px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 14px 40px rgba(181, 106, 216, 0.4); }
+.aia [data-theme='trades'] .aia-launch { height: 54px; padding: 0 18px 0 6px; border-radius: 4px; background: #FFC400; color: #171200; font-family: var(--font-sometype), ui-monospace, monospace; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 5px 5px 0 #000000; }
+.aia [data-theme='trades'] .aia-launch-dot { border-radius: 2px; background: #171200; color: #FFC400; }
+.aia [data-theme='trades'] .aia-launch-text small { font-size: 10px; }
 
 .aia .aia-dock { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; display: flex; flex-direction: column; width: 400px; max-width: calc(100vw - 24px); height: min(680px, calc(100dvh - 40px));
   overflow: hidden; border-radius: 28px; color: var(--p-ink); background: var(--p-bg); font-family: var(--font-archivo), system-ui, sans-serif;
