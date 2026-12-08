@@ -14,6 +14,10 @@ describe('the five demo agents', () => {
       expect(a.starters.length).toBeGreaterThanOrEqual(3)
       expect(a.facts.length).toBeGreaterThanOrEqual(5)
       expect(a.hello).toContain(a.business)
+      // its app: a splash line, four things to tap on the home screen, and a name for who is typing
+      expect(a.splash[0].length).toBeGreaterThan(10)
+      expect(a.tiles).toHaveLength(4)
+      expect(a.persona.length).toBeGreaterThan(2)
     }
     expect(demoAgent('finance')?.business).toBe('Harbour Lane Finance')
     expect(demoAgent('nope')).toBeNull()

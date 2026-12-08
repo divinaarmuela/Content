@@ -28,6 +28,12 @@ export type DemoAgent = {
   hello: string
   /** the two lines on its welcome screen, in the business's own voice */
   greeting: readonly [string, string]
+  /** the first screen of its app: one big line and a small one under it */
+  splash: readonly [string, string]
+  /** the assistant's own name, as the chat says who is typing */
+  persona: string
+  /** the four things on its home screen: a short title, a line under it, and what a tap asks */
+  tiles: readonly { title: string; sub: string; ask: string }[]
   /** things a visitor can tap to start */
   starters: readonly string[]
   /** everything it knows about the business */
@@ -42,6 +48,14 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     line: 'Takes bookings and answers the questions the phone gets all night.',
     does: ['Table bookings and changes', 'Menu, dietary and opening hours', 'Group and function enquiries'],
     greeting: ['Buonasera.', 'A table for tonight?'],
+    splash: ['Your table is one message away.', 'Book, change a booking or ask about the menu, any hour of the night.'],
+    persona: 'Ember',
+    tiles: [
+      { title: 'Book a table', sub: 'Any night, up to 8', ask: 'Table for 4 this Saturday at 7?' },
+      { title: 'Dietary', sub: 'Gluten-free, vegan', ask: 'Do you have gluten-free options?' },
+      { title: 'Functions', sub: 'Private room for 30', ask: 'Can you host a 30th for 25 people?' },
+      { title: 'Hours', sub: 'Lunch and dinner', ask: 'When are you open this week?' },
+    ],
     hello: 'Hi, this is Olive & Ember. Looking to book a table, or have a question about the menu?',
     starters: ['Table for 4 this Saturday at 7?', 'Do you have gluten-free options?', 'Can you host a 30th for 25 people?'],
     facts: [
@@ -61,6 +75,14 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     line: 'Explains the process, gathers the enquiry and hands the broker a ready file.',
     does: ['Home and business loan enquiries', 'What documents to bring', 'Booking a call with a broker'],
     greeting: ['Hi there.', 'Let’s get your loan moving.'],
+    splash: ['Turn loan questions into a plan.', 'What to bring, how long it takes, and a call with a broker when you are ready.'],
+    persona: 'Harbour',
+    tiles: [
+      { title: 'Home loan', sub: 'What you need to apply', ask: 'What do I need to apply for a home loan?' },
+      { title: 'Pre-approval', sub: 'How long it takes', ask: 'How long does pre-approval take?' },
+      { title: 'Business', sub: 'Equipment finance', ask: 'I run a cafe and need equipment finance' },
+      { title: 'Talk to a broker', sub: 'Free 20-minute call', ask: 'Can I book a call with a broker?' },
+    ],
     hello: 'Hi, this is Harbour Lane Finance. Are you looking at a home loan, refinancing, or finance for a business?',
     starters: ['What do I need to apply for a home loan?', 'How long does pre-approval take?', 'I run a cafe and need equipment finance'],
     facts: [
@@ -82,6 +104,14 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     line: 'Answers every listing enquiry at once and books the inspection.',
     does: ['Questions about a listing', 'Inspection times', 'Appraisal requests from sellers'],
     greeting: ['Welcome.', 'Looking to buy, or to sell?'],
+    splash: ['Find the door that is yours.', 'Ask about a listing, book an inspection, or find out what your place is worth.'],
+    persona: 'Kestrel',
+    tiles: [
+      { title: 'Brunswick', sub: '3 bed townhouse', ask: 'Tell me about the Brunswick townhouse' },
+      { title: 'Northcote', sub: '2 bed apartment', ask: 'When can I inspect the Northcote apartment?' },
+      { title: 'Selling', sub: 'Free appraisal', ask: 'What is my house worth?' },
+      { title: 'Contracts', sub: 'Section 32 by email', ask: 'Can you send me the contract for the Brunswick townhouse?' },
+    ],
     hello: 'Hi, this is Kestrel Property. Are you asking about one of our listings, or thinking of selling?',
     starters: ['Tell me about the Brunswick townhouse', 'When can I inspect the Northcote apartment?', 'What is my house worth?'],
     facts: [
@@ -101,6 +131,14 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     line: 'Answers treatment questions and fills the appointment book after hours.',
     does: ['Treatments, prices and how long they take', 'Booking and rescheduling', 'What to do before and after'],
     greeting: ['Hello, you.', 'What can we do for your skin?'],
+    splash: ['One assistant. Many ways to glow.', 'Treatments, prices and bookings, answered while the clinic is closed.'],
+    persona: 'Glow',
+    tiles: [
+      { title: 'Laser', sub: 'Prices per session', ask: 'How much is laser hair removal?' },
+      { title: 'Facials', sub: 'Book a time', ask: 'Book a facial for Friday afternoon' },
+      { title: 'Peels', sub: 'Before you come in', ask: 'What should I do before a peel?' },
+      { title: 'Consultation', sub: 'Free, 20 minutes', ask: 'Can I book a free skin consultation?' },
+    ],
     hello: 'Hi, this is Glow Room. Would you like to book a treatment, or ask about one first?',
     starters: ['How much is laser hair removal?', 'Book a facial for Friday afternoon', 'What should I do before a peel?'],
     facts: [
@@ -122,6 +160,14 @@ export const DEMO_AGENTS: readonly DemoAgent[] = [
     line: 'Turns a late-night "how much for a renovation?" into a quote request with the details filled in.',
     does: ['Quote requests with the job details', 'Site visit bookings', 'Timeframes and how the work runs'],
     greeting: ['G’day.', 'What are we building?'],
+    splash: ['From idea to quote, tonight.', 'Tell us the job. We take the details and book the site visit.'],
+    persona: 'Ironbark',
+    tiles: [
+      { title: 'Bathroom', sub: 'Ballpark and timing', ask: 'I want to renovate my bathroom' },
+      { title: 'Kitchen', sub: '4 to 6 weeks', ask: 'How long does a kitchen take?' },
+      { title: 'Extension', sub: 'Book a site visit', ask: 'Can someone come and quote an extension?' },
+      { title: 'Start dates', sub: 'When we can begin', ask: 'When could you start a job?' },
+    ],
     hello: 'Hi, this is Ironbark Builders. What are you thinking of building or renovating?',
     starters: ['I want to renovate my bathroom', 'How long does a kitchen take?', 'Can someone come and quote an extension?'],
     facts: [

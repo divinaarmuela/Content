@@ -17,7 +17,7 @@ import './ai-agents.css'
  */
 export const metadata: Metadata = {
   title: 'AI agents for your business — MD Media, Melbourne',
-  description: 'Custom-built AI agents that pair with your website and your Instagram and Facebook messages to take bookings and answer enquiries. Try five examples.',
+  description: 'Custom-built AI agents that pair with your website to take bookings and answer enquiries, day and night. Try five examples.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/ai-agents' },
 }
@@ -34,12 +34,14 @@ const why: [string, string][] = [
 const built: [string, string][] = [
   ['Custom built', 'Not a template bot. We write it around your services, your prices, your hours and the way you talk to customers.'],
   ['Paired with your site', 'It wears your brand and sits on the pages you choose. We build websites too, so the site and the agent are made to work together.'],
-  ['Where your customers already are', 'The same agent answers on your website and in your Instagram and Facebook messages, and feeds your booking system or inbox.'],
+  // ONLY WHAT IS TRUE TODAY (the owner, 8 Dec 2026: "is this true, agent is in FB or Instagram?"): the agent answers on a
+  // website. Replying inside Instagram and Facebook messages is not built, so the page does not say it is.
+  ['On your website, day and night', 'It answers every visitor the moment they ask, and sends each booking or enquiry to your inbox or booking system. Instagram and Facebook messages are next on our list.'],
   ['You stay in charge', 'It answers only from what you have approved. Anything else it passes to a person, and you can read every conversation.'],
 ]
 const steps: [string, string][] = [
   ['We learn the job', 'A short call to map your services, your prices and the questions your team answers every day.'],
-  ['We build and connect it', 'Written for your business, styled to your brand, and connected to your site, your messages and your bookings.'],
+  ['We build and connect it', 'Written for your business, styled to your brand, and connected to your site and your bookings.'],
   ['You test it, then it goes live', 'You talk to it first and tell us what to change. We keep tuning it as your business does.'],
 ]
 
@@ -51,7 +53,7 @@ export default function AiAgentsPage() {
         <div className="hm-wrap aia-hero">
           <h1>AI agents.</h1>
           <div className="aia-hero-side">
-            <p>A custom-built assistant for your business. It lives on your website and in your Instagram and Facebook messages, replies in seconds, takes the booking or the enquiry, and hands your team a ready job.</p>
+            <p>A custom-built assistant for your business. It lives on your website, replies in seconds, takes the booking or the enquiry, and hands your team a ready job.</p>
             <a className="aia-cta" href={BOOK}>Get one for your business</a>
           </div>
         </div>
