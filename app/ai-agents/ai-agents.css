@@ -105,7 +105,8 @@
 }
 
 /* ── three phones ────────────────────────────────────────────────────────── */
-.aia .aia-app { display: flex; justify-content: center; align-items: center; gap: 28px; width: 100%; padding: 26px 0 8px; }
+.aia .aia-app { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; padding: 26px 0 8px; }
+.aia .aia-phones { display: flex; justify-content: center; align-items: center; gap: 28px; width: 100%; }
 .aia .aia-app[hidden] { display: none; }
 .aia .aia-app *, .aia .aia-app *::before, .aia .aia-app *::after { box-sizing: border-box; }
 .aia .aia-app button { font-family: inherit; letter-spacing: normal; text-transform: none; cursor: pointer; }
@@ -200,16 +201,16 @@
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .aia .aia-form input { flex: 1; min-width: 0; height: 44px; padding: 0; background: none; color: var(--p-ink); border: 0; outline: none; font-family: inherit; font-size: 16px; }
 .aia .aia-form input::placeholder { color: var(--p-soft); }
-.aia .aia-form button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: var(--p-accent); color: var(--p-accent-ink); border: 0; border-radius: 50%; }
-.aia [data-theme='clinic'] .aia-form button, .aia [data-theme='clinic'] .aia-dock-go { background: #35293F; color: #FFFFFF; }
-.aia .aia-form button:disabled { opacity: 0.45; cursor: default; }
+.aia .aia-send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: var(--p-accent); color: var(--p-accent-ink); border: 0; border-radius: 50%; }
+.aia .aia-form-open { width: auto; justify-content: space-between; color: var(--p-soft); font-size: 15px; text-align: left; }
+.aia [data-theme='clinic'] .aia-send, .aia [data-theme='clinic'] .aia-dock-go, .aia [data-theme='clinic'] .aia-tabbar-go { background: #35293F; color: #FFFFFF; }
+.aia .aia-send:disabled { opacity: 0.45; cursor: default; }
 
-/* a narrow screen holds ONE phone: the app's own buttons walk through its three screens */
+/* a narrow screen: the three phones are a row to swipe through, one at a time in view */
 @media (max-width: 1019px) {
-  .aia .aia-app .aia-phone { display: none; width: min(100%, 330px); }
-  .aia .aia-app[data-screen='splash'] .aia-phone-splash,
-  .aia .aia-app[data-screen='home'] .aia-phone-home,
-  .aia .aia-app[data-screen='chat'] .aia-phone-chat { display: block; }
+  .aia .aia-phones { justify-content: flex-start; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px max(16px, calc(50% - 150px)) 14px; scrollbar-width: none; }
+  .aia .aia-phones::-webkit-scrollbar { display: none; }
+  .aia .aia-phone { scroll-snap-align: center; }
 }
 /* desktop only: three phones in a row, the home screen raised; the page's two-column sections */
 @media (min-width: 1020px) {
@@ -224,3 +225,126 @@
   .aia .aia-two { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(40px, 7vw, 110px); align-items: start; }
   .aia .aia-h2 { position: sticky; top: 110px; }
 }
+
+/* ── five home screens, five layouts ─────────────────────────────────────── */
+.aia .aia-herosub { margin-top: 6px; font-size: 13px; line-height: 1.4; opacity: 0.82; }
+.aia .aia-herobtn { display: inline-flex; align-items: center; min-height: 40px; margin-top: 14px; padding: 0 18px; border: 0; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+.aia .aia-rowhead { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 2px 0; }
+.aia .aia-rowhead b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.aia .aia-rowhead span { font-size: 12px; color: var(--p-soft); }
+.aia .aia-tabbar { flex: none; display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.aia .aia-tabbar-icons { flex: 1; display: flex; align-items: center; justify-content: space-around; height: 52px; padding: 0 6px; border-radius: 999px; background: var(--p-field); border: 1px solid var(--p-line); color: var(--p-soft);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.aia .aia-tabbar-icons span { display: grid; place-items: center; width: 36px; height: 36px; }
+.aia .aia-tabbar-icons .is-on { color: var(--p-ink); }
+.aia .aia-tabbar-go { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--p-accent); color: var(--p-accent-ink); }
+
+/* ember: one big question, a row of suggestions, a deep panel to type in */
+.aia .aia-big { margin-top: auto; padding: 0 2px; font-size: 29px; font-weight: 500; line-height: 1.08; letter-spacing: -0.035em; }
+.aia .aia-hscroll { flex: none; display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.aia .aia-hscroll::-webkit-scrollbar { display: none; }
+.aia .aia-sugg { flex: none; display: flex; flex-direction: column; gap: 2px; width: 112px; min-height: 92px; padding: 10px 12px; text-align: left; color: var(--p-ink);
+  background: rgba(20, 10, 6, 0.42); border: 1px solid var(--p-line); border-radius: 14px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.aia .aia-sugg-star { color: var(--p-accent-flat); margin-bottom: auto; }
+.aia .aia-sugg b { font-size: 13.5px; font-weight: 600; line-height: 1.15; }
+.aia .aia-sugg small { font-size: 11.5px; line-height: 1.25; color: var(--p-soft); }
+.aia .aia-sugg:disabled { opacity: 0.6; }
+.aia .aia-askpanel { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 34px; width: 100%; min-height: 150px; padding: 16px 12px 12px 16px; text-align: left;
+  color: var(--p-soft); background: rgba(8, 5, 4, 0.62); border: 1px solid var(--p-line); border-radius: 26px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.aia .aia-askpanel-text { font-size: 14.5px; line-height: 1.4; }
+.aia .aia-askpanel-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aia .aia-pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); color: var(--p-ink); font-size: 12.5px; }
+
+/* slate: a promo card, filters, and a list of questions */
+.aia [data-theme='finance'] .aia-herobtn { background: #EEF2F8; color: #1E2A3B; }
+.aia .aia-chips { flex: none; display: flex; gap: 6px; overflow: hidden; }
+.aia .aia-chips span { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.62); font-size: 12.5px; color: var(--p-soft); }
+.aia .aia-chips .is-on { background: var(--p-accent-flat); color: #F4F7FB; }
+.aia .aia-qlist { display: flex; flex-direction: column; }
+.aia .aia-q { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 2px; text-align: left; background: none; color: var(--p-ink); border: 0; border-top: 1px solid var(--p-line); }
+.aia .aia-q:first-child { border-top: 0; }
+.aia .aia-q b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+.aia .aia-q small { display: block; margin-top: 2px; font-size: 12px; color: var(--p-soft); }
+.aia .aia-q em { flex: none; font-style: normal; font-size: 11px; padding: 3px 9px; border: 1px solid var(--p-soft); border-radius: 999px; color: var(--p-soft); }
+
+/* mint: a tinted promo card with a dark button, over the grid of tiles */
+.aia [data-theme='property'] .aia-herobtn { width: 100%; justify-content: center; background: var(--p-accent); color: var(--p-accent-ink); }
+
+/* blush: a glass card with three stars, three small tiles, a list of glass rows */
+.aia .aia-herocard-art { position: relative; min-height: 128px; overflow: hidden; }
+.aia .aia-herocard-art .aia-herotitle, .aia .aia-herocard-art .aia-herosub { position: relative; max-width: 62%; }
+.aia .aia-sparkles i { position: absolute; display: block; background: linear-gradient(150deg, #FFE1F1 0%, #F58BD0 45%, #B98AF2 100%);
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%); filter: drop-shadow(0 6px 10px rgba(190, 100, 210, 0.35)); }
+.aia .aia-sparkles i:nth-child(1) { right: 14px; top: 16px; width: 62px; height: 62px; }
+.aia .aia-sparkles i:nth-child(2) { right: 70px; top: 10px; width: 30px; height: 30px; opacity: 0.9; }
+.aia .aia-sparkles i:nth-child(3) { right: 58px; bottom: 12px; width: 38px; height: 38px; opacity: 0.85; }
+.aia .aia-trio { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.aia .aia-mini { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 78px; padding: 10px; text-align: left; color: var(--p-ink);
+  background: rgba(255, 255, 255, 0.5); border: 1px solid var(--p-line); border-radius: 18px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.aia .aia-mini span { color: var(--p-accent-flat); }
+.aia .aia-mini b { font-size: 13px; font-weight: 600; }
+.aia .aia-glasslist { display: flex; flex-direction: column; gap: 8px; }
+.aia .aia-glassrow { display: block; width: 100%; padding: 11px 14px; text-align: left; color: var(--p-ink); background: rgba(255, 255, 255, 0.5); border: 1px solid var(--p-line); border-radius: 18px; }
+.aia .aia-glassrow b { display: block; font-size: 14px; font-weight: 600; }
+.aia .aia-glassrow small { display: block; margin-top: 1px; font-size: 12px; color: var(--p-soft); }
+
+/* graphite: a spec sheet, then the jobs by number */
+.aia .aia-sheet { border: 1px solid var(--p-accent-flat); }
+.aia .aia-sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 8px 12px; background: var(--p-accent-flat); color: #171200;
+  font-family: var(--font-sometype), ui-monospace, monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.aia .aia-sheet .aia-herorows { margin: 0; padding: 10px 12px; font-family: var(--font-sometype), ui-monospace, monospace; }
+.aia .aia-sheet .aia-herorows div { font-size: 12.5px; padding: 3px 0; }
+.aia .aia-jobs { display: flex; flex-direction: column; }
+.aia .aia-job { display: grid; grid-template-columns: 30px 1fr 18px; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 8px 2px; text-align: left; background: none; color: var(--p-ink); border: 0; border-top: 1px solid var(--p-line); }
+.aia .aia-job:last-child { border-bottom: 1px solid var(--p-line); }
+.aia .aia-job-n { font-family: var(--font-sometype), ui-monospace, monospace; font-size: 11px; color: var(--p-accent-flat); }
+.aia .aia-job b { display: block; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.aia .aia-job small { display: block; font-size: 12px; color: var(--p-soft); }
+.aia .aia-job svg { color: var(--p-soft); }
+.aia [data-theme='trades'] .aia-dockbar { border-radius: 4px; }
+.aia [data-theme='trades'] .aia-dock-go { border-radius: 2px; }
+
+/* ── try it: the button under the phones, and the agent in the corner ────── */
+.aia .aia-try { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--p-accent); color: var(--p-accent-ink);
+  font-size: 15.5px; font-weight: 600; box-shadow: 0 14px 34px -14px var(--p-orb-glow); transition: transform 0.15s; }
+.aia .aia-try:hover { transform: translateY(-2px); }
+.aia [data-theme='clinic'] .aia-try { background: #35293F; color: #FFFFFF; }
+
+.aia .aia-launch { position: fixed; right: 20px; bottom: 20px; z-index: 2147482000; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 7px; border: 0; border-radius: 999px;
+  background: #0E0E10; color: #FFFFFF; font-family: var(--font-archivo), system-ui, sans-serif; font-size: 14.5px; font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 40px rgba(0, 0, 0, 0.55); animation: aia-rise 0.3s ease both; transition: transform 0.15s; }
+.aia .aia-launch:hover { transform: translateY(-2px); }
+.aia .aia-launch-dot { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--p-accent); color: var(--p-accent-ink); }
+.aia [data-theme='clinic'] .aia-launch-dot { background: linear-gradient(150deg, #F58BD0, #B98AF2); color: #FFFFFF; }
+
+.aia .aia-dock { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; display: flex; flex-direction: column; width: 400px; max-width: calc(100vw - 24px); height: min(680px, calc(100dvh - 40px));
+  overflow: hidden; border-radius: 28px; color: var(--p-ink); background: var(--p-bg); font-family: var(--font-archivo), system-ui, sans-serif;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 24px 70px rgba(0, 0, 0, 0.6); animation: aia-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: bottom right; }
+.aia [data-theme='restaurant'] .aia-dock, .aia [data-theme='trades'] .aia-dock { background: #0C0A09 var(--p-bg); }
+.aia .aia-dock-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
+.aia .aia-dock-name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aia .aia-dock-name small { display: block; font-size: 12px; font-weight: 400; color: var(--p-soft); overflow: hidden; text-overflow: ellipsis; }
+.aia .aia-dock-head .aia-icon { flex: none; }
+.aia .aia-dock-home { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 14px; overflow-y: auto; scrollbar-width: none; }
+.aia .aia-dock-home::-webkit-scrollbar { display: none; }
+.aia .aia-dock-hello { padding: 4px 2px 2px; font-size: 24px; font-weight: 500; line-height: 1.12; letter-spacing: -0.03em; }
+.aia [data-theme='restaurant'] .aia-dock-hello { display: none; }
+.aia .aia-dock-home .aia-big { margin-top: 8px; }
+.aia .aia-by { margin-top: 2px; font-size: 11.5px; text-align: center; color: var(--p-soft); }
+.aia .aia-by b { font-weight: 600; color: var(--p-ink); }
+.aia .aia-dock .aia-log { padding: 8px 16px 12px; }
+.aia .aia-dock .aia-msg { font-size: 15px; }
+@keyframes aia-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .aia .aia-dock, .aia .aia-launch { animation: none; } }
+
+/* on a phone the agent takes the whole screen */
+@media (max-width: 640px) {
+  .aia .aia-dock { inset: 0; width: 100%; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .aia .aia-dock-head { padding-top: max(14px, env(safe-area-inset-top)); }
+  .aia .aia-dock .aia-form { margin-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .aia .aia-launch { right: 14px; bottom: 14px; }
+}
+
+/* the ring belongs to the whole message bar, not to the bare input inside it */
+.aia .aia-app .aia-form input:focus-visible { outline: none; }
+.aia .aia-form:focus-within { box-shadow: 0 0 0 2px var(--p-accent-flat); }
