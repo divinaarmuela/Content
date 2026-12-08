@@ -428,3 +428,28 @@ describe('Schedule it on the Post approval board (a super admin, 29 Sep 2026)', 
     }
   })
 })
+
+describe('the search box looks through captions, and through posts the lanes have let go', () => {
+  it('a post that went out more than two weeks ago is on the lanes again while something is typed', async () => {
+    const { searchPool } = await import('../app/lib/post-board-core')
+    const now = '2026-12-08T00:00:00Z'
+    const posts = [
+      { id: 'old', stage: 'posted' as const, stage_at: '2026-10-31T03:30:00Z' },
+      { id: 'new', stage: 'booked' as const, stage_at: '2026-12-07T00:00:00Z' },
+      { id: 'gone', stage: 'cancelled' as const, stage_at: '2026-12-01T00:00:00Z' },
+    ]
+    expect(searchPool(posts, now, '').map(p => p.id)).toEqual(['new'])
+    expect(searchPool(posts, now, '   ').map(p => p.id)).toEqual(['new'])
+    // a cancelled post has its own folded list and stays there
+    expect(searchPool(posts, now, 'tax').map(p => p.id)).toEqual(['old', 'new'])
+  })
+  it('a caption written for one channel only is searched as well', async () => {
+    const { captionsOf } = await import('../app/lib/post-board-core')
+    const { matchesSearch } = await import('../app/lib/pager-core')
+    const post = { caption: 'ATO calls can be scary.', per_channel: { li: { caption: 'Falling behind on tax can happen to any business.' }, tt: { tiktokConsent: true } } }
+    expect(matchesSearch(captionsOf(post), 'falling behind tax')).toBe(true)
+    expect(matchesSearch(captionsOf(post), 'ato scary')).toBe(true)
+    expect(matchesSearch(captionsOf(post), 'payroll')).toBe(false)
+    expect(captionsOf({ caption: 'x' })).toEqual(['x'])
+  })
+})

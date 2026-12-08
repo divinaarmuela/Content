@@ -52,12 +52,14 @@ const LANE_MEANING: Record<string, string> = {
  * (audit B10). Cancelled posts sit folded under the board, each with Re-book.
  */
 export function PostBoard({
-  posts, now, busyId, errorFor, onPress, initialLane, focus, channelsOf, zoneOf, clientId = '', mayComments = false, toolbar,
+  posts, now, busyId, errorFor, onPress, initialLane, focus, channelsOf, zoneOf, clientId = '', mayComments = false, toolbar, searching = false,
 }: {
   /** the page's own controls (client, search, send several), drawn on the one line with Columns · List */
   toolbar?: React.ReactNode
   /** the page's client filter — the Going out today column and the Comments view follow it */
   clientId?: string
+  /** something is typed in the search box: the Going out today column shows only the posts it found */
+  searching?: boolean
   /** account managers, quality checkers and super admins get the Comments view */
   mayComments?: boolean
   posts: readonly BoardPost[]
@@ -78,6 +80,7 @@ export function PostBoard({
   const [todayCount, setTodayCount] = useState(0)
   const [todayIdList, setTodayIdList] = useState<string[]>([])
   const todayIds = useMemo(() => new Set(todayIdList), [todayIdList])
+  const foundIds = useMemo(() => (searching ? new Set(posts.map(bp => bp.post.id)) : null), [searching, posts])
   const [dragging, setDragging] = useState<BoardPost | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const justDragged = useRef(false)
@@ -230,7 +233,7 @@ export function PostBoard({
   // GOING OUT TODAY, AS THE LAST COLUMN (12 Nov 2026, the owner): it was a card across the top of the page
   const todayLane: BoardLane = {
     key: 'today', title: 'Going out today', count: todayCount, empty: 'Nothing going out today.', cards: [],
-    replace: <TodayPanel clientId={clientId} asColumn onCount={setTodayCount} onIds={setTodayIdList} />,
+    replace: <TodayPanel clientId={clientId} only={foundIds} asColumn onCount={setTodayCount} onIds={setTodayIdList} />,
     hint: <span className="sr-only">Every post going out today, the earliest time first, with what the network says about it now.</span>,
   }
 
@@ -256,7 +259,7 @@ export function PostBoard({
       ) : view === 'list' ? (
         <>
           <PostList groups={grouped.map(g => ({ label: g.lane.label, posts: g.posts.map(p => p.bp) }))} />
-          <TodayPanel clientId={clientId} />
+          <TodayPanel clientId={clientId} only={foundIds} />
         </>
       ) : (
         <div data-tour="board-lanes">

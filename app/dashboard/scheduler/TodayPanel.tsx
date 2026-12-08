@@ -41,8 +41,10 @@ const statusWord = (s: string | null) => {
  * 2026): what it is and where, whether it still needs approval or is booked,
  * who made, approved and booked it, and what Zernio says right now.
  */
-export default function TodayPanel({ clientId, asColumn, onCount, onIds }: {
+export default function TodayPanel({ clientId, only, asColumn, onCount, onIds }: {
   clientId: string
+  /** the search box found these posts: only they are shown (the owner, 8 Dec 2026). Null = nothing is typed */
+  only?: ReadonlySet<string> | null
   /** drawn as the board's last column (12 Nov 2026, the owner: "a going out today kind of column"), not a card on top */
   asColumn?: boolean
   onCount?: (n: number) => void
@@ -75,7 +77,7 @@ export default function TodayPanel({ clientId, asColumn, onCount, onIds }: {
     return () => clearInterval(t)
   }, [load])
 
-  const shown = (rows ?? []).filter(r => !clientId || r.client_id === clientId)
+  const shown = (rows ?? []).filter(r => (!clientId || r.client_id === clientId) && (!only || only.has(r.id)))
   const needs = shown.filter(r => r.state.needsAction).length
   const count = rows === null ? null : shown.length
   useEffect(() => { if (count !== null) onCount?.(count) }, [count, onCount])

@@ -6,7 +6,7 @@ import { Search } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { matchesSearch } from '../../lib/pager-core'
 import type { ScopeViewer } from '../../lib/production-access-core'
-import { addressWithClient, clientDropdownChoices, clientFromAddress, laneFromAddress } from '../../lib/post-board-core'
+import { addressWithClient, captionsOf, clientDropdownChoices, clientFromAddress, laneFromAddress } from '../../lib/post-board-core'
 import { useRole } from '../useRole'
 import { AccountUnavailable } from '../production/shoot-ui'
 import NoReviewerBanner from '../ui/NoReviewerBanner'
@@ -79,11 +79,16 @@ export default function PostApprovalPage() {
   const lanes = useMemo(
     () => (clientId ? data.onLanes.filter(bp => bp.post.client_id === clientId) : data.onLanes),
     [data.onLanes, clientId])
-  /* ── the search box: a post's title, its client, its caption ── */
+  /* ── the search box: a post's title, its client, its captions — every channel's, and of posts that went out
+   * longer ago than the lanes keep (the owner, 8 Dec 2026: "search through captions … means the card will show") ── */
   const [q, setQ] = useState('')
   const found = useMemo(
-    () => (q.trim() ? lanes.filter(bp => matchesSearch([bp.face.title, bp.face.client, bp.post.caption], q)) : lanes),
-    [lanes, q])
+    () => (q.trim()
+      ? data.searchable
+        .filter(bp => !clientId || bp.post.client_id === clientId)
+        .filter(bp => matchesSearch([bp.face.title, bp.face.client, ...captionsOf(bp.post)], q))
+      : lanes),
+    [lanes, data.searchable, clientId, q])
 
   /* ── what the address names ── */
   const [initialLane, setInitialLane] = useState<string | null>(null)
@@ -147,6 +152,7 @@ export default function PostApprovalPage() {
               <ClientRound posts={lanes} now={data.clock.now} choicesFor={data.choicesFor} />
             </>}
             posts={found}
+            searching={q.trim() !== ''}
             clientId={clientId}
             mayComments={mayReadClientComments(viewer)}
             now={data.clock.now}

@@ -11,7 +11,7 @@ import {
   type AccountRef, type PostHat, type PostState, type TransitionContext,
 } from '../../../lib/post-stage-core'
 import {
-  onBoard, postCardFace, postVisibleTo,
+  onBoard, postCardFace, postVisibleTo, searchPool,
   type PostCardFace,
 } from '../../../lib/post-board-core'
 import { clientRecipients, type ClientRecipient } from '../../../lib/client-recipients-core'
@@ -173,6 +173,10 @@ export function usePostBoard(person: ScopeViewer | null) {
   const onLanes = useMemo(
     () => visible.filter(p => onBoard(p, clock.now)).map(decorate),
     [visible, clock.now, decorate])
+  /** EVERY POST A LANE COULD HOLD, however long ago it went out: what the search box looks through (searchPool) */
+  const searchable = useMemo(
+    () => searchPool(visible, clock.now, 'x').map(decorate),
+    [visible, clock.now, decorate])
   /** THE CALENDAR'S POSTS: every post with a time that is not cancelled, however long ago it went out (the board
    *  drops a posted post after two weeks; a calendar is where you look back) */
   const onCalendar = useMemo(
@@ -200,6 +204,7 @@ export function usePostBoard(person: ScopeViewer | null) {
     // who may see a post rests on the team and who looks after whom, so the first paint waits for those too
     loading: person === null || postsLoading || clientsLoading || teamLoading || assignmentsLoading,
     onLanes,
+    searchable,
     onCalendar,
     cancelled,
     unstaged: states.unstaged,

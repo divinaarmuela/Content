@@ -92,6 +92,25 @@ export function onBoard(post: Pick<PostState, 'stage' | 'stage_at'>, now: NowLik
   return at >= ms(now) - days * 24 * 60 * 60_000
 }
 
+/**
+ * THE POSTS THE SEARCH BOX LOOKS THROUGH (the owner, 8 Dec 2026: "add a feature to search through captions … means the
+ * card will show"). With nothing typed it is the lanes as they are. With something typed, a post that went out more
+ * than two weeks ago is looked through as well and shows in Posted again — "falling behind on tax" was a caption of
+ * 31 October, and the board had let that card go. A cancelled post keeps to its own folded list.
+ */
+export function searchPool<T extends Pick<PostState, 'stage' | 'stage_at'>>(posts: readonly T[], now: NowLike, typed: string): T[] {
+  if (!typed.trim()) return posts.filter(p => onBoard(p, now))
+  return posts.filter(p => p.stage !== 'cancelled' && pageLaneOf(POST_APPROVAL_LANES, p.stage) !== null)
+}
+
+/** every caption a post carries: the one for every channel, and any written for one channel only */
+export function captionsOf(post: { caption?: unknown; per_channel?: unknown }): string[] {
+  const own = post.per_channel && typeof post.per_channel === 'object'
+    ? Object.values(post.per_channel as Record<string, unknown>).map(x => (x && typeof x === 'object' ? (x as { caption?: unknown }).caption : null))
+    : []
+  return [post.caption, ...own].filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+}
+
 const STAGE_ORDER: Record<PostStage, number> = {
   draft: 0, quality_check: 1, with_client: 2, ready: 3, booked: 4, posted: 5, cancelled: 6,
 }
