@@ -13,6 +13,7 @@ export const MD_NAV_SERVICES = [
   ['Content & Visibility', '/services/content-visibility'],
   ['Campaign Shoots', '/campaign-shoots'],
   ['Hospitality', '/services/hospitality'], // the venue-owner landing page (owner, 11 Nov 2026: "add services like hospitality")
+  ['AI Agents', '/ai-agents'], // the five demo agents (owner, 8 Dec 2026: "add this in services navbar and footer")
 ] as const
 
 export const MD_NAV_LINKS = [

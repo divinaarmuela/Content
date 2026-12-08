@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { ExternalLink, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { fmt, type MonthKey, type TopPost } from '../../lib/client-report-core'
-import { postKind, readPostsExplained, type ExplainedPost, type Factor } from '../../lib/post-breakdown-core'
+import { postKind, readPostsExplained, UNDERPERFORM_BELOW, type ExplainedPost, type Factor } from '../../lib/post-breakdown-core'
 
 /**
  * WHY THE POSTS WORKED — UNLK.AI's breakdowns on the report (the owner, 27 Oct 2026). Every Instagram post of the month
@@ -70,9 +70,20 @@ export default function PostBreakdowns({ raw, clientId, month, onChange, noButto
       )}
 
       {explained && (
-        <ol className="flex flex-col gap-3">
-          {explained.items.map(item => <PostCard key={item.postId} item={item} post={byId.get(item.postId)} byId={byId} />)}
-        </ol>
+        <>
+          <ol className="flex flex-col gap-3">
+            {explained.items.filter(i => i.index.score >= UNDERPERFORM_BELOW).map(item => <PostCard key={item.postId} item={item} post={byId.get(item.postId)} byId={byId} />)}
+          </ol>
+          {/* their own heading (the owner, 8 Dec 2026: the weak posts sat under "Why the posts worked") */}
+          {explained.items.some(i => i.index.score < UNDERPERFORM_BELOW) && (
+            <>
+              <h2 className="mt-2 text-[20px] font-semibold">Posts that fell behind</h2>
+              <ol className="flex flex-col gap-3">
+                {explained.items.filter(i => i.index.score < UNDERPERFORM_BELOW).map(item => <PostCard key={item.postId} item={item} post={byId.get(item.postId)} byId={byId} />)}
+              </ol>
+            </>
+          )}
+        </>
       )}
     </section>
   )
