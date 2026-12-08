@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { table, withRequestCache, encodeKey } from '@/lib/db'
 import type { TeamUser, UserPageAccess } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../lib/authz'
-import { normaliseGrantedPages, isGrantablePage } from '../../../lib/page-access-core'
+import { normaliseGrantedPages, isGrantablePage, CRM_PAGE } from '../../../lib/page-access-core'
+import { crmBlockedIds } from '../../../lib/crm'
 import type { Role } from '../../../lib/identity-core'
 
 /**
@@ -52,6 +53,8 @@ export async function GET() {
     const mineRows = await access().list({ by: { team_user_id: user.id } })
     const mine = mineRows.filter(r => !r.hidden).map(r => r.href)
     const hidden = mineRows.filter(r => r.hidden).map(r => r.href)
+    // the CRM is closed to a named super admin (crm.ts): off their sidebar as well as refused by its routes
+    if (user.role === 'super_admin' && crmBlockedIds().includes(user.id) && !hidden.includes(CRM_PAGE)) hidden.push(CRM_PAGE)
 
     if (user.role !== 'super_admin') return NextResponse.json({ mine, hidden })
 

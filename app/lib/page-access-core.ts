@@ -131,6 +131,12 @@ const PERSONAL_PAGES = ['/dashboard', '/dashboard/start', '/dashboard/todos', '/
 /** the Onboarding tab on a client: the welcome email an account manager writes after the agreement is signed */
 export const ONBOARDING_SUBPAGE = '/dashboard/clients/:id/onboarding'
 
+/** THE CRM (the owner, 8 Dec 2026: "only super admins can see, except Yusuf"): Inbox, Contacts, Companies, Deals.
+ *  A super admin's and nobody else's, and never handed out by name; the one super admin it is closed to is turned
+ *  away by the routes (crm.ts requireCrm) and has it put on their hidden list (api/team/page-access). */
+export const CRM_PAGE = '/dashboard/crm'
+export const isCrmPage = (href: string): boolean => href === CRM_PAGE || href.startsWith(`${CRM_PAGE}/`)
+
 export const isAcquisitionPage = (href: string): boolean => href === '/dashboard/leads/acquisition' || href.startsWith('/dashboard/leads/acquisition/')
 
 export function defaultAllows(role: Role | null, href: string): boolean {
@@ -147,6 +153,7 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   // in the business. They are a super admin's and the quality checker's; an editor and a scheduler never had them.
   // Anyone else is opened to Leads by name, which brings these with it.
   if (isAcquisitionPage(href)) return ['super_admin', 'quality_checker'].includes(role)
+  if (isCrmPage(href)) return role === 'super_admin'
   // a Social child is nobody's default but the scheduler's Schedule and
   // Posts: everyone else reaches the children THROUGH Social (canSeePage
   // falls back to the parent), so hiding Social hides all of it in one move

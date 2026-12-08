@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/s
 import {
   LayoutGrid, Inbox, Users, Globe, Kanban, Activity, Camera, CalendarCheck,
   BarChart3, Sparkles, Bell, Settings, Menu, Sun, Moon, Share2, Megaphone, TrendingUp, UsersRound,
-  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd } from 'lucide-react'
+  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact } from 'lucide-react'
 import NotificationBell from '../NotificationBell'
 import { ActAsButton, ActingBar, useActAs } from './ActAs'
 import { visiblePages } from '@/app/lib/page-access-core'
@@ -41,6 +41,8 @@ export type NavItem = { href: string; label: string; icon: React.ComponentType<{
 export const NAV_MAIN: NavItem[] = [
   { href: '/dashboard',            label: 'Overview',         icon: LayoutGrid },
   { href: '/dashboard/leads',      label: 'Leads',            icon: Inbox },
+  // the CRM (8 Dec 2026): Inbox, Contacts, Companies, Deals — super admins only (page-access-core CRM_PAGE)
+  { href: '/dashboard/crm',        label: 'CRM',              icon: Contact },
   { href: '/dashboard/clients',    label: 'Clients',          icon: Users },
   // a client's event or content push with creators (25 Nov 2026) — super admins and account managers
   { href: '/dashboard/creators',   label: 'Creator campaigns', icon: UsersRound },
@@ -128,7 +130,7 @@ export const NAV_TOOLS: NavItem[] = [
  *  in NAV_MAIN or NAV_TOOLS that is in no group and is not the pinned one is
  *  simply never drawn, and nothing else would notice. */
 export const GROUPS: { label: string; hrefs: string[] }[] = [
-  { label: 'General', hrefs: ['/dashboard', '/dashboard/leads', '/dashboard/clients', '/dashboard/creators', '/dashboard/audience'] },
+  { label: 'General', hrefs: ['/dashboard', '/dashboard/leads', '/dashboard/crm', '/dashboard/clients', '/dashboard/creators', '/dashboard/audience'] },
   { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
   { label: 'Social',  hrefs: ['/dashboard/social'] },
   { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/upsells', '/dashboard/ai', '/dashboard/notifications'] },
@@ -139,6 +141,7 @@ export const PAGE_TITLES: Record<string, string> = {
   '/dashboard':               'Overview',
   '/dashboard/start':         'How this works',
   '/dashboard/leads':         'Leads',
+  '/dashboard/crm':           'CRM',
   '/dashboard/clients':       'Clients',
   '/dashboard/creators':      'Creator campaigns',
   '/dashboard/files':         'Files',
