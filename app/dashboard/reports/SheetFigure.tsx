@@ -4,8 +4,8 @@ import { Fragment } from 'react'
 import { X } from 'lucide-react'
 import { readPostsExplained, UNDERPERFORM_BELOW } from '../../lib/post-breakdown-core'
 import { change, fmt, monthLabel, monthRange, platformLabel, type ReportData } from '../../lib/client-report-core'
-import { viewsByType } from '../../lib/report-charts-core'
-import { tileList, type Figure } from '../../lib/report-figures'
+import { seenByKind } from '../../lib/report-charts-core'
+import { postCount, tileList, topPostsTitle, viewsAreWhole, type Figure } from '../../lib/report-figures'
 import PlatformIcon from '../social/PlatformIcon'
 import { CompareBars, DailyLine, SplitBar } from './ReportCharts'
 
@@ -70,7 +70,7 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
     case 'platform':
       return <h2 className="pr-plat"><PlatformIcon platform={p.platform} size={26} /> {platformLabel(p.platform)} at a Glance{p.handle ? <span> · @{p.handle}</span> : null}</h2>
     case 'tiles': {
-      const tiles = tileList(p).filter(t => !figure.hide.includes(t.label))
+      const tiles = tileList(p, data.candidates ?? []).filter(t => !figure.hide.includes(t.label))
       return (
         <div className="pr-tiles">
           {tiles.map(t => (
@@ -94,20 +94,20 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
         <div className="pr-chart">
           <h3>This month beside last month</h3>
           <CompareBars rows={[
-            { label: 'Views', now: p.views, was: p.previous.views },
+            ...(viewsAreWhole(p, data.candidates ?? []) ? [{ label: 'Views', now: p.views, was: p.previous.views }] : []),
             { label: 'Accounts reached', now: p.reach, was: p.previous.reach },
             { label: 'Interactions', now: p.interactions, was: p.previous.interactions },
           ]} />
         </div>
       )
     case 'split': {
-      const byKind = viewsByType(data.candidates ?? [], p.platform)
+      const { parts: byKind, unit } = seenByKind(data.candidates ?? [], p.platform)
       return (
         <div className="pr-chart">
           {byKind.length > 1 && (
             <>
               <h3>Where this month’s posts were seen, by kind of post</h3>
-              <SplitBar parts={byKind} unit="views" />
+              <SplitBar parts={byKind} unit={unit} />
             </>
           )}
           {p.viewsFromFollowers != null && p.viewsFromNonFollowers != null && (
@@ -125,7 +125,7 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
     case 'posts':
       return (
         <>
-          <h3>Top posts by views</h3>
+          <h3>{topPostsTitle(p.topPosts)}</h3>
           <div className="pr-posts">
             {p.topPosts.map((t, i) => (
               <div key={t.id} className="pr-post">
@@ -134,7 +134,7 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
                 {/* THE PLACE AND THE COUNT ARE TWO LINES (3 Dec 2026, Intersign's November report: "the views for instagram
                     top post are wrong figures"). They were right; "4. 383 views" on one line read as 4,383 views. */}
                 <p className="pr-small">No. {i + 1}</p>
-                <p><strong>{fmt(t.views)} views</strong></p>
+                <p><strong>{fmt(postCount(t).value)} {postCount(t).word}</strong></p>
                 <p className="pr-small">{fmt(t.likes)} likes · {fmt(t.comments)} comments · {fmt(t.shares)} shares</p>
                 {t.url && <p className="pr-small"><a href={t.url}>See the post</a></p>}
               </div>

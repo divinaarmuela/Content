@@ -1,4 +1,4 @@
-import { platformLabel, type PlatformFigures, type ReportData } from './client-report-core'
+import { platformLabel, type CandidatePost, type PlatformFigures, type ReportData } from './client-report-core'
 import { readPostsExplained } from './post-breakdown-core'
 import { docToHtml, readDoc, reportBodyHtml } from './report-doc'
 import { viewsByType } from './report-charts-core'
@@ -52,14 +52,35 @@ export function figureName(f: Pick<Figure, 'kind' | 'platform'>): string {
 }
 
 /** the six numbers on an account's tiles (Instagram has two more than the rest) */
-export function tileList(p: PlatformFigures): { label: string; value: number | null; was: number | null }[] {
+export function tileList(p: PlatformFigures, posts: readonly CandidatePost[] = []): { label: string; value: number | null; was: number | null }[] {
   return [
-    { label: 'Views', value: p.views, was: p.previous.views },
+    ...(viewsAreWhole(p, posts) ? [{ label: 'Views', value: p.views, was: p.previous.views }] : []),
     { label: 'Accounts reached', value: p.reach, was: p.previous.reach },
     { label: 'Interactions', value: p.interactions, was: p.previous.interactions },
     { label: 'Followers gained', value: p.followers.gained, was: p.followers.previousGained ?? null },
     ...(p.platform === 'instagram' ? [{ label: 'Profile visits', value: p.profileVisits, was: null }, { label: 'Bio link taps', value: p.linkTaps, was: null }] : []),
   ]
+}
+
+/**
+ * ARE THE MONTH'S VIEWS THE WHOLE MONTH'S? (8 Dec 2026, MGMT's November report: LinkedIn "61 views" over posts with
+ * 853.) A month cannot have fewer views than its own posts had. Where it does, the platform's account figure only
+ * covers part of the month (LinkedIn counts views for videos alone, and its daily figure began on the 30th), so the
+ * Views tile, its row beside last month and the views-each-day chart are left out; accounts reached leads.
+ */
+export function viewsAreWhole(p: Pick<PlatformFigures, 'platform' | 'views'>, posts: readonly CandidatePost[]): boolean {
+  const fromPosts = posts.filter(x => x.platform === p.platform).reduce((n, x) => n + (x.views || 0), 0)
+  return fromPosts === 0 || (p.views ?? 0) >= fromPosts
+}
+
+/** WHAT A POST'S CARD COUNTS: its views, or the people it reached where the platform gives no view count (the top
+ *  posts are ranked on that same fallback, so a card read "0 views" in third place) */
+export function postCount(t: { views?: number | null; reach?: number | null }): { value: number; word: 'views' | 'reached' } {
+  if (!t.views && (t.reach ?? 0) > 0) return { value: t.reach!, word: 'reached' }
+  return { value: t.views ?? 0, word: 'views' }
+}
+export function topPostsTitle(posts: readonly { views?: number | null; reach?: number | null }[]): string {
+  return posts.every(t => postCount(t).word === 'views') ? 'Top posts by views' : 'Top posts'
 }
 
 type ReportLike = { body?: string | null; body_doc?: unknown; posts_explained?: unknown } | null | undefined
@@ -72,7 +93,7 @@ export function figureHasData(f: Pick<Figure, 'kind' | 'platform'>, data: Report
   if (!p) return false
   switch (f.kind) {
     case 'platform': case 'tiles': return true
-    case 'daily': return p.daily.some(d => d.views > 0)
+    case 'daily': return viewsAreWhole(p, data.candidates ?? []) && p.daily.some(d => d.views > 0)
     case 'compare': return [p.previous.views, p.previous.reach, p.previous.interactions].some(v => v != null)
     case 'split': return viewsByType(data.candidates ?? [], p.platform).length > 1 || (p.viewsFromFollowers != null && p.viewsFromNonFollowers != null)
     case 'posts': return p.topPosts.length > 0

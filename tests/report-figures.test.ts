@@ -91,3 +91,59 @@ describe('the report, top to bottom', () => {
     expect(kinds(sheetParts({ body: 'x', body_doc: doc }, d))).toEqual(['tiles:instagram'])
   })
 })
+
+/* ── labels that say what the number is (the owner, 8 Dec 2026, MGMT's November report: a LinkedIn post "0 views" in
+      third place, 61 views for a month whose posts had 853, "+1378%" on followers lost) ── */
+import { postCount, topPostsTitle, viewsAreWhole } from '@/app/lib/report-figures'
+import { change } from '@/app/lib/client-report-core'
+import { seenByKind } from '@/app/lib/report-charts-core'
+
+describe('a post with no view count says how many it reached', () => {
+  it('views when the platform counts them, reach when it does not', () => {
+    expect(postCount({ views: 255, reach: 393 })).toEqual({ value: 255, word: 'views' })
+    expect(postCount({ views: 0, reach: 55 })).toEqual({ value: 55, word: 'reached' })
+    expect(postCount({ views: 0 })).toEqual({ value: 0, word: 'views' })
+  })
+  it('the heading only says "by views" when every card shows views', () => {
+    expect(topPostsTitle([{ views: 9, reach: 4 }, { views: 3 }])).toBe('Top posts by views')
+    expect(topPostsTitle([{ views: 9, reach: 4 }, { views: 0, reach: 55 }])).toBe('Top posts')
+  })
+})
+
+describe('a month\'s views that are fewer than its own posts\' views are not shown as the month\'s views', () => {
+  const posts = [
+    { platform: 'linkedin', format: 'video', views: 255, reach: 393 },
+    { platform: 'linkedin', format: 'video', views: 330, reach: 400 },
+    { platform: 'linkedin', format: 'carousel', views: 0, reach: 55 },
+    { platform: 'instagram', format: 'video', views: 500, reach: 300 },
+  ] as never[]
+  it('LinkedIn: 61 against 585 from its posts is not whole; Instagram is', () => {
+    expect(viewsAreWhole(platform('linkedin', { views: 61 }), posts)).toBe(false)
+    expect(viewsAreWhole(platform('instagram', { views: 97702 }), posts)).toBe(true)
+    expect(viewsAreWhole(platform('tiktok', { views: 10 }), [])).toBe(true)
+  })
+  it('then there is no Views tile and no views-each-day chart', () => {
+    const li = platform('linkedin', { views: 61 })
+    expect(tileList(li, posts).map(t => t.label)).not.toContain('Views')
+    expect(tileList(li, posts).map(t => t.label)).toContain('Accounts reached')
+    expect(tileList(platform('instagram', { views: 97702 }), posts).map(t => t.label)).toContain('Views')
+    const d = data([li], { candidates: posts } as never)
+    expect(allFigures(d, null).some(f => f.kind === 'daily' && f.platform === 'linkedin')).toBe(false)
+  })
+  it('by kind of post: one measure for the whole bar, named', () => {
+    expect(seenByKind(posts, 'instagram').unit).toBe('views')
+    const li = seenByKind(posts, 'linkedin')
+    expect(li.unit).toBe('reached')
+    expect(li.parts.find(p => p.label === 'Reels')?.value).toBe(793)
+    expect(li.parts.find(p => p.label === 'Carousels')?.value).toBe(55)
+  })
+})
+
+describe('no percentage across a loss', () => {
+  it('followers lost against followers lost, or a gain against a loss, is not a percentage', () => {
+    expect(change(-266, -18)).toBeNull()
+    expect(change(20, -5)).toBeNull()
+    expect(change(-3, 7)).toBeNull()
+    expect(change(20, 12)).toEqual({ text: '+67%', up: true })
+  })
+})

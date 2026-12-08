@@ -167,6 +167,9 @@ export function change(now: number | null | undefined, before: number | null | u
   // LAST MONTH'S 0 IS NOT A COMPARISON (5 Nov 2026, Capila's Facebook: views 27 "new vs last month (0)" — Zernio gave
   // 0 for September because it did not count views then, not because nobody watched). No percentage against 0.
   if (before === 0) return null
+  // NOR ACROSS A LOSS (8 Dec 2026, MGMT's November: 266 followers lost against 18 lost read "+1378%"). A percentage of a
+  // negative number says the opposite of what happened; the two figures side by side say it plainly.
+  if (now < 0 || before < 0) return null
   const pct = Math.round(((now - before) / before) * 100)
   return { text: `${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%`, up: pct >= 0 }
 }

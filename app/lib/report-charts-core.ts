@@ -45,6 +45,20 @@ export function viewsByType(posts: readonly CandidatePost[], platform: string): 
   return shares([...by].map(([label, value]) => ({ label, value })))
 }
 
+/**
+ * WHERE THE MONTH'S POSTS WERE SEEN, IN ONE MEASURE (8 Dec 2026, MGMT's November report). viewsByType adds views for a
+ * post that has them and reach for one that does not, and calls the total "views": LinkedIn and Facebook give no view
+ * count for a picture or a carousel, so their bars mixed the two. When any post of the account has reach but no views,
+ * the whole bar is people reached, and says so.
+ */
+export function seenByKind(posts: readonly CandidatePost[], platform: string): { parts: Part[]; unit: 'views' | 'reached' } {
+  const mine = posts.filter(p => p.platform === platform)
+  if (!mine.some(p => !p.views && (p.reach ?? 0) > 0)) return { parts: viewsByType(posts, platform), unit: 'views' }
+  const by = new Map<string, number>()
+  for (const p of mine) by.set(formatLabel(p.format), (by.get(formatLabel(p.format)) ?? 0) + (p.reach ?? 0))
+  return { parts: shares([...by].map(([label, value]) => ({ label, value }))), unit: 'reached' }
+}
+
 /** a round number at or above the largest value, for the top of an axis (4,210 → 5,000) */
 export function niceMax(n: number): number {
   if (!(n > 0)) return 1
