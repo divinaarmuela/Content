@@ -43,6 +43,7 @@ import Tour, { useTourOnce } from './Tour'
 import { SCHEDULE_TOUR } from '@/app/lib/tour-core'
 import { ListView, MonthGrid, PreviewGrid, StoriesView, type BinHandler } from './views'
 import { OutsideStrip, useOutsidePosts } from './OutsidePosts'
+import { CaptionSearchBox, CaptionSearchResults, useCaptionSearch } from './CaptionSearch'
 import { outsideByDay } from '@/app/lib/feed-preview-core'
 import { StageDot } from './tiles'
 import { useSchedulePosts } from './useSchedulePosts'
@@ -476,6 +477,8 @@ export default function SchedulePage() {
   const weekKeys = useMemo(() => new Set(grid.days.map(d => d.iso)), [grid.days])
   // the posts on this client's accounts that did not go out from here (the owner, 8 Dec 2026)
   const outside = useOutsidePosts(clientId)
+  // every caption, every client, every stage and date: the filters on this page are ignored while it is used
+  const find = useCaptionSearch(clientId)
   const outsideInWeek = useMemo(() => [...outsideByDay(outside, tz)].filter(([day]) => weekKeys.has(day)).flatMap(([, list]) => list), [outside, tz, weekKeys])
 
   /** what the grids draw: Ready to post, Booked in, Posted — off the stage (`showsOnSchedule`) */
@@ -758,6 +761,7 @@ export default function SchedulePage() {
             >
               Today
             </button>
+            <CaptionSearchBox typed={find.typed} onType={find.setTyped} />
             <button
               type="button"
               aria-label={monthView ? 'Previous month' : 'Previous week'}
@@ -968,7 +972,9 @@ export default function SchedulePage() {
             </p>
           )}
 
-          {data.error ? (
+          {find.active ? (
+            <CaptionSearchResults typed={find.typed} state={find.state} searching={find.searching} tz={tz} onClear={() => find.setTyped('')} />
+          ) : data.error ? (
             <p className="rounded-inner border border-border bg-surface p-6 text-[15px] text-muted-foreground">
               {loadFailedMessage('the schedule')}
             </p>
