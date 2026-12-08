@@ -1,7 +1,8 @@
 'use client'
 
+import { Fragment } from 'react'
 import { X } from 'lucide-react'
-import { readPostsExplained } from '../../lib/post-breakdown-core'
+import { readPostsExplained, UNDERPERFORM_BELOW } from '../../lib/post-breakdown-core'
 import { change, fmt, monthLabel, monthRange, platformLabel, type ReportData } from '../../lib/client-report-core'
 import { viewsByType } from '../../lib/report-charts-core'
 import { tileList, type Figure } from '../../lib/report-figures'
@@ -149,16 +150,21 @@ export default function SheetFigure({ figure, data, report, onHideTile }: {
       const byId = new Map((x?.posts ?? []).map(post => [post.id, post]))
       return (
         <>
-          <h3>Why the posts worked</h3>
-          {items.map(i => {
-            const post = byId.get(i.postId)
-            return (
-              <p key={i.postId} className="pr-small">
-                <strong>{post?.publishedAt ? new Date(post.publishedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : ''} · score {i.index.score} ({i.index.multiple}× a typical post).</strong> {i.breakdown!.verdict}
-                {post?.url && <> <a href={post.url}>See the post</a></>}
-              </p>
-            )
-          })}
+          {/* two headings, not one (the owner, 8 Dec 2026: the posts that fell behind sat under "Why the posts worked") */}
+          {([['Why the posts worked', items.filter(i => i.index.score >= UNDERPERFORM_BELOW)], ['Posts that fell behind', items.filter(i => i.index.score < UNDERPERFORM_BELOW)]] as const).map(([title, list]) => list.length > 0 && (
+            <Fragment key={title}>
+              <h3>{title}</h3>
+              {list.map(i => {
+                const post = byId.get(i.postId)
+                return (
+                  <p key={i.postId} className="pr-small">
+                    <strong>{post?.publishedAt ? new Date(post.publishedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : ''} · score {i.index.score} ({i.index.multiple}× a typical post).</strong> {i.breakdown!.verdict}
+                    {post?.url && <> <a href={post.url}>See the post</a></>}
+                  </p>
+                )
+              })}
+            </Fragment>
+          ))}
         </>
       )
     }
