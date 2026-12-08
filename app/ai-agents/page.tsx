@@ -59,7 +59,7 @@ export default function AiAgentsPage() {
         </div>
 
         <div className="hm-wrap hm-sec">
-          <div className="hm-split hm-mono hm-label"><span>Try one</span><span>Five businesses · five agents</span></div>
+          <div className="hm-mono hm-label"><span>Try one</span></div>
           <AgentShowcase bookHref={BOOK} />
         </div>
 

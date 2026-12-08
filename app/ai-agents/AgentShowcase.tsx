@@ -41,13 +41,18 @@ export default function AgentShowcase({ bookHref }: { bookHref: string }) {
 
   return (
     <div className="aia-show">
-      <div className="aia-list" role="tablist" aria-label="Choose a business">
-        {DEMO_AGENTS.map(a => (
-          <button key={a.id} type="button" role="tab" aria-selected={a.id === picked} data-agent={a.id}
-            className={`aia-pick${a.id === picked ? ' is-on' : ''}`} onClick={() => setPicked(a.id)}>
-            {a.industry}
-          </button>
-        ))}
+      {/* one bar to change business: it fits on a desk and slides sideways under a thumb on a phone, the chosen one
+          brought into view (the owner, 8 Dec 2026: "just have scrollbar on phone to allow them to change") */}
+      <div className="aia-listwrap">
+        <div className="aia-list" role="tablist" aria-label="Choose a business">
+          {DEMO_AGENTS.map(a => (
+            <button key={a.id} type="button" role="tab" aria-selected={a.id === picked} data-agent={a.id} data-theme={a.id}
+              className={`aia-pick${a.id === picked ? ' is-on' : ''}`}
+              onClick={e => { setPicked(a.id); e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }) }}>
+              <i className="aia-pick-dot" aria-hidden />{a.industry}
+            </button>
+          ))}
+        </div>
       </div>
       <p className="aia-line"><b>{agent.business}</b> · {agent.line}</p>
       {/* one app per agent, kept mounted so each conversation survives a switch */}

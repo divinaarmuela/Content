@@ -65,3 +65,38 @@ describe('which model answers the demos', () => {
     expect(demoAgentModel({})).toBeNull()
   })
 })
+
+/* the owner, 8 Dec 2026: "I would also want restaurant to perform ordering, look up and stuff" */
+describe('the restaurant takes an order and looks one up', () => {
+  const r = DEMO_AGENTS.find(a => a.id === 'restaurant')!
+  const said = demoAgentInstructions(r, 'Tuesday 8 December 2026, 6:00 pm')
+  it('has a priced takeaway menu, so a total can be added up and never invented', () => {
+    for (const dish of ['Margherita $24', 'Diavola $28', 'Cacio e pepe $28', 'Tiramisu $16']) expect(said).toContain(dish)
+    expect(said).toMatch(/add up the total/i)
+    expect(said).toMatch(/pickup/i)
+  })
+  it('holds sample orders and a booking it can look up by number or name', () => {
+    expect(said).toContain('Order 4821')
+    expect(said).toContain('Order 4830')
+    expect(said).toMatch(/Booking under Sofia/)
+    expect(said).toMatch(/not find/i)
+  })
+  it('its home screen offers both', () => {
+    expect(r.tiles.map(t => t.title)).toEqual(['Book a table', 'Order takeaway', 'Track an order', 'Dietary'])
+    expect(r.tiles[2].ask).toContain('4821')
+  })
+})
+
+/* the owner, 8 Dec 2026: "also skin clinic as well" */
+describe('the skin clinic takes a product order and looks up an appointment', () => {
+  const c = DEMO_AGENTS.find(a => a.id === 'clinic')!
+  const said = demoAgentInstructions(c, 'Tuesday 8 December 2026, 6:00 pm')
+  it('has priced skincare to order and appointments and orders on file', () => {
+    for (const x of ['Daily SPF 50 $42', 'Vitamin C serum $68', 'Appointment under Chloe', 'Order 2207']) expect(said).toContain(x)
+    expect(said).toMatch(/add up the total/i)
+    expect(said).toMatch(/not find/i)
+  })
+  it('its home screen offers them', () => {
+    expect(c.tiles.map(t => t.title)).toEqual(['Facials', 'Skincare', 'My booking', 'Consultation'])
+  })
+})

@@ -14,12 +14,26 @@
 .aia .aia-cta:hover { background: var(--hm-ink); color: var(--hm-bg); }
 
 .aia .aia-show { display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.aia .aia-list { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.aia .aia-listwrap { position: relative; max-width: 100%; }
+.aia .aia-list { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; padding: 5px; scrollbar-width: none; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--hm-line); scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .aia .aia-list::-webkit-scrollbar { display: none; }
-.aia .aia-pick { flex: none; min-height: 46px; padding: 0 18px; cursor: pointer; background: none; color: var(--hm-dim);
-  border: 1px solid var(--hm-line); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
-.aia .aia-pick:hover { color: var(--hm-ink); border-color: var(--hm-faint); }
-.aia .aia-pick.is-on { color: var(--hm-bg); background: var(--hm-ink); border-color: var(--hm-ink); }
+.aia .aia-pick { flex: none; display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; cursor: pointer; background: none; color: var(--hm-dim);
+  border: 0; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; scroll-snap-align: center; transition: color 0.15s, background 0.2s; }
+.aia .aia-pick-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--p-accent-flat); opacity: 0.55; transition: opacity 0.15s, transform 0.2s; }
+.aia .aia-pick[data-theme='clinic'] .aia-pick-dot { background: linear-gradient(150deg, #F58BD0, #B98AF2); }
+.aia .aia-pick[data-theme='finance'] .aia-pick-dot { background: #9FB2CC; }
+.aia .aia-pick[data-theme='property'] .aia-pick-dot { background: #7FD9A8; }
+.aia .aia-pick:hover { color: var(--hm-ink); }
+.aia .aia-pick.is-on { color: #0E0E10; background: var(--hm-ink); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.aia .aia-pick.is-on .aia-pick-dot { opacity: 1; transform: scale(1.15); }
+/* on a phone the bar runs edge to edge and slides; a fade on the right says there is more */
+@media (max-width: 640px) {
+  .aia .aia-listwrap { width: 100%; }
+  .aia .aia-listwrap::after { content: ''; position: absolute; top: 1px; right: 1px; bottom: 1px; width: 44px; border-radius: 0 999px 999px 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(14, 14, 16, 0), rgba(14, 14, 16, 0.92)); }
+  .aia .aia-list { padding-right: 34px; }
+}
 .aia .aia-line { max-width: 52ch; text-align: center; font-size: 15px; line-height: 1.5; color: var(--hm-dim); }
 .aia .aia-line b { font-weight: 500; color: var(--hm-ink); }
 
