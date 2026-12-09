@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowDownRight, ArrowUpRight, ExternalLink } from 'lucide-react'
 import { availableStats, statsFor, STAT_WORD, STATS, type Stat, change, fmt, monthRange, type Breakdown, type MonthKey, type PlatformFigures, type ReportData, type TopPost, platformLabel } from '../../lib/client-report-core'
+import { topPostsTitle } from '../../lib/report-figures'
 
 /** THE MONTH'S FIGURES, drawn — shared by the Reports page and the client's portal (5 Nov 2026) */
 
@@ -96,7 +97,7 @@ export function PlatformSection({ p, month, running, avail = null }: { p: Platfo
       )}
       {p.topPosts.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-[15px] font-semibold">Top {p.topPosts.length} posts by views</h3>
+          <h3 className="text-[15px] font-semibold">{topPostsTitle(p.topPosts)}</h3>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{p.topPosts.map((t, i) => <PostTile key={t.id} t={t} rank={i + 1} shown={statsFor({ ...t, platform: p.platform }, stats)} />)}</ol>
         </div>
       )}

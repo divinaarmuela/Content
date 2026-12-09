@@ -292,8 +292,11 @@ export function reportPrompt(input: {
     ...(input.breakdowns ?? []),
     ...includedLines(data, input.included ?? null),
     ...(data.platforms.some(p => p.platform === 'tiktok' || p.platform === 'linkedin')
-      ? ['', `This report also covers ${data.platforms.filter(p => p.platform === 'tiktok' || p.platform === 'linkedin').map(p => platformLabel(p.platform)).join(' and ')}. Report on each of these accounts in its own right (its posts, what worked, its followers) alongside Instagram and Facebook. For LinkedIn and for Facebook carousels and images, the platform gives reach rather than views; use reach for those.`]
+      ? ['', `This report also covers ${data.platforms.filter(p => p.platform === 'tiktok' || p.platform === 'linkedin').map(p => platformLabel(p.platform)).join(' and ')}. Report on each of these accounts in its own right (its posts, what worked, its followers) alongside Instagram and Facebook.`]
       : []),
+    // REACH WHERE THERE IS NO VIEW COUNT, FOR EVERY CLIENT (9 Dec 2026): this was part of the TikTok/LinkedIn line above, so
+    // a client with Instagram and Facebook only never got it and a Page of carousels was written up as "0 views"
+    '', 'Facebook and LinkedIn give no view count for a picture or a carousel, only how many people it reached. For a post whose views are 0 and whose reach is above 0, use its reach and say "reached": never write "0 views" for it and never call it unseen. Videos and reels have views: use views for those. In a table that lists both kinds, head the column "Views or reach" and put the reach figure for the posts that have no view count.',
     '',
     'With the following analytics below:',
     // an older month's audience may still carry a gender split — it is never sent

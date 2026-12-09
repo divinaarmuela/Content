@@ -147,3 +147,27 @@ describe('no percentage across a loss', () => {
     expect(change(20, 12)).toEqual({ text: '+67%', up: true })
   })
 })
+
+/* 9 Dec 2026, Shan Personal's Facebook: five carousels, none with a view count, under "Top posts by views" */
+describe('a list where no post has a view count is ranked by reach, and says so', () => {
+  it('names the measure the cards show', () => {
+    expect(topPostsTitle([{ views: 0, reach: 27 }, { views: 0, reach: 15 }])).toBe('Top posts by reach')
+    expect(topPostsTitle([{ views: 9 }, { views: 0, reach: 15 }])).toBe('Top posts')
+    expect(topPostsTitle([{ views: 9 }, { views: 3 }])).toBe('Top posts by views')
+  })
+  it('the report on screen uses the same heading as the PDF', () => {
+    const src = require('node:fs').readFileSync('app/dashboard/reports/ReportFigures.tsx', 'utf8')
+    expect(src).toContain('topPostsTitle(p.topPosts)')
+    expect(src).not.toContain('posts by views</h3>')
+  })
+})
+
+/* the owner, 9 Dec 2026: "in posts don't include any stories … either fb or instagram" */
+describe('a story is not a post on the analytics pages', () => {
+  it('trimPost drops a story, by its product type or its link', async () => {
+    const { trimPost } = await import('@/app/lib/social-analytics-core')
+    expect(trimPost({ _id: 'a', mediaProductType: 'STORY', platformPostUrl: 'https://www.instagram.com/stories/x/1' })).toBeNull()
+    expect(trimPost({ _id: 'b', platforms: [{ platform: 'facebook', platformPostUrl: 'https://www.facebook.com/stories/123/abc' }] })).toBeNull()
+    expect(trimPost({ _id: 'c', platformPostUrl: 'https://www.instagram.com/reel/ABC/' })?.id).toBe('c')
+  })
+})

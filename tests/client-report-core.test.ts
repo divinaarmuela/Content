@@ -92,3 +92,17 @@ it2('TikTok and LinkedIn: a 0 is not "not given" (5 Nov 2026)', () => {
   ex2(l.get('linkedin:image')?.has('shares')).toBe(true)
   ex2(l.get('linkedin:image')?.has('saves')).toBe(false)
 })
+
+/* 9 Dec 2026, Shan Personal (Instagram and Facebook only): the rule "use reach where there are no views" was only
+   sent when a client also had TikTok or LinkedIn, so a Facebook Page of carousels was written up as "0 views". */
+describe('the prompt says how to write a post that has reach and no view count, for every client', () => {
+  const data = (platforms: string[]): ReportData => ({ clientId: 'c', clientName: 'X', industry: 'Finance', month: '2026-11', fetchedAt: 'x', platforms: platforms.map(p => ({ platform: p, handle: 'x', followers: { start: 1, end: 2 } })) as never, audience: null, gaps: [] })
+  const user = (p: string[]) => reportPrompt({ data: data(p), objective: 'Growth', notes: '', shootConcepts: [], previousReport: null }).user
+  it('Instagram and Facebook alone still get the rule', () => {
+    expect(user(['instagram', 'facebook'])).toMatch(/never write "0 views"/i)
+    expect(user(['instagram', 'facebook'])).toMatch(/videos and reels have views/i)
+  })
+  it('and it is said once, with TikTok or LinkedIn or without', () => {
+    expect(user(['instagram', 'facebook', 'linkedin']).match(/never write "0 views"/gi)).toHaveLength(1)
+  })
+})

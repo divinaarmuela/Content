@@ -80,7 +80,9 @@ export function postCount(t: { views?: number | null; reach?: number | null }): 
   return { value: t.views ?? 0, word: 'views' }
 }
 export function topPostsTitle(posts: readonly { views?: number | null; reach?: number | null }[]): string {
-  return posts.every(t => postCount(t).word === 'views') ? 'Top posts by views' : 'Top posts'
+  const words = posts.map(t => postCount(t).word)
+  // every card shows the same measure: name it (a Page of pictures and carousels has no view counts at all)
+  return words.every(w => w === 'views') ? 'Top posts by views' : words.every(w => w === 'reached') ? 'Top posts by reach' : 'Top posts'
 }
 
 type ReportLike = { body?: string | null; body_doc?: unknown; posts_explained?: unknown } | null | undefined

@@ -53,6 +53,10 @@ export function trimPost(raw: unknown): AnalyticsPost | null {
   for (const [k] of METRIC_WORDS) metrics[k] = num(a[k])
   const media = Array.isArray(r.mediaItems) ? r.mediaItems[0] as Record<string, unknown> | undefined : undefined
   const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
+  // A STORY IS NOT A POST HERE (the owner, 9 Dec 2026: "in posts don't include any stories … either fb or instagram"):
+  // 36 of one account's 40 "posts" in a week were stories, most reading 0. Instagram's are on the Stories tab.
+  const link = str(r.platformPostUrl) ?? str(first?.platformPostUrl)
+  if (String(r.mediaProductType ?? first?.mediaProductType ?? '').toUpperCase() === 'STORY' || /\/stories\//i.test(link ?? '')) return null
   return {
     id,
     content: typeof r.content === 'string' ? r.content.slice(0, 600) : '',
