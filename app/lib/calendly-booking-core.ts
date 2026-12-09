@@ -126,8 +126,17 @@ export function inviteeBody(input: {
   const ours = answersInOrder(lead)
   const questions = [...(eventType.custom_questions ?? [])].filter(q => q.enabled !== false).sort((a, b) => a.position - b.position)
   const qa: { question: string; answer: string; position: number }[] = []
-  questions.forEach((q, i) => {
-    let answer = ours[i] ?? ''
+  // a question that asks for their number (a video-call event has no phone location to carry it) takes the number
+  // and is not one of our six, so the answers after it keep their places (9 Dec 2026)
+  const asksPhone = (name: string) => /\b(phone|mobile)\b/i.test(name)
+  let i = 0
+  questions.forEach(q => {
+    if (asksPhone(q.name)) {
+      const phone = t(input.phone) || (q.required ? 'Not provided' : '')
+      if (phone) qa.push({ question: q.name, answer: phone, position: q.position })
+      return
+    }
+    let answer = ours[i++] ?? ''
     const choices = (q.answer_choices ?? []).filter(Boolean)
     if (choices.length > 0 && answer && !choices.includes(answer)) {
       // Calendly keeps a choice exactly as it was typed, stray spaces and all (read live, 3 Dec 2026: "Podcast Studio ",

@@ -111,6 +111,15 @@ describe('what it sends Calendly', () => {
     expect(inviteeBody({ eventType: { ...type, locations: [{ kind: 'zoom_conference' }] }, start: 'x', lead, phone: 'p', tz: TZ }).location).toEqual({ kind: 'zoom_conference' })
     expect(inviteeBody({ eventType: { ...type, locations: [] }, start: 'x', lead, phone: 'p', tz: TZ }).location).toBeUndefined()
   })
+  it('a video-call event that asks for a phone number gets their number as that answer, and the other answers keep their places', () => {
+    const meet: CalEventType = { ...type, locations: [{ kind: 'google_conference' }], custom_questions: [{ name: 'Phone number', position: 0, required: true, enabled: true }, ...(type.custom_questions ?? []).map(q => ({ ...q, position: q.position + 1 }))] }
+    const b = inviteeBody({ eventType: meet, start: 'x', lead, phone: '+61 400 000 000', tz: TZ }) as { location?: unknown; questions_and_answers: { question: string; answer: string }[] }
+    expect(b.location).toEqual({ kind: 'google_conference' })
+    expect(b.questions_and_answers.map(q => [q.question, q.answer])).toEqual([
+      ['Phone number', '+61 400 000 000'],
+      ...body.questions_and_answers.map(q => [q.question, q.answer]),
+    ])
+  })
   it('the event’s OWN questions, word for word, in its order, ours filling them by position', () => {
     expect(body.questions_and_answers.map(q => [q.position, q.question, q.answer])).toEqual([
       [0, 'Which service are you after?', 'Content Creation Packages'],
