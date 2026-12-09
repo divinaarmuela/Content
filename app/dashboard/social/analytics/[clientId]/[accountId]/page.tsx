@@ -19,9 +19,11 @@ import { ChannelSection } from './Sections'
 import { Crumbs, FreshnessCard, LoadingBlock, PeriodPicker, PostRow, PostSheet, TotalsRow, followerWords, n, usePeriod } from '../../shared'
 
 type ChannelData = {
-  channel: { id: string; platform: string; username: string | null; name: string | null; followers: number | null; growth: number | null; growthSince: string | null; followersReadAt: string | null }
+  channel: { id: string; platform: string; username: string | null; name: string | null; followers: number | null; growth: number | null; growthSince: string | null; followersReadAt: string | null; followersVia?: string }
   client: { id: string; name: string } | null
   posts: AnalyticsPost[]
+  /** who gave the post numbers: 'Meta', 'Zernio' or both */
+  source?: string
   complete: boolean
   readable: boolean
   asOf: string | null
@@ -96,7 +98,7 @@ function ChannelAnalytics() {
       ) : !data ? <LoadingBlock /> : (
         <>
           <FreshnessCard range={range} asOf={data.asOf} followersReadAt={data.channel.followersReadAt} />
-          <TotalsRow followers={data.channel.followers} followerNote={followerWords(data.channel.growth, data.channel.growthSince)} posts={data.posts.length} totals={totals} />
+          <TotalsRow followers={data.channel.followers} followerNote={followerWords(data.channel.growth, data.channel.growthSince)} posts={data.posts.length} totals={totals} via={data.source} followersVia={data.channel.followersVia} />
           {!data.readable && <p className="text-secondary-13 text-muted-foreground">The platforms did not answer, so the posts are missing. Try again in a moment.</p>}
           {data.readable && !data.complete && <p className="text-secondary-13 text-muted-foreground">Showing the first 3,000 posts — pick fewer days to see them all.</p>}
 

@@ -67,6 +67,22 @@ export function followersFrom(platform: string, json: unknown): number | null {
   }
 }
 
+/**
+ * WHICH OF A CLIENT'S PICKED META ACCOUNTS IS THIS ROW? (9 Dec 2026.) A client's Meta connection has one Page and one
+ * Instagram account ticked. A client with two Pages connected for posting had the ticked Page's follower count
+ * written onto both rows every day. The client's only account of a platform takes the ticked one; where there are
+ * several, only the row whose name is the ticked account's does, and the others are counted as before.
+ */
+export function metaAssetFor(row: { platform: string; username?: string | null; name?: string | null }, picked: readonly { kind: string; asset_id: string; name?: string | null }[], sameKind: number): string | null {
+  const kind = row.platform === 'instagram' ? 'instagram' : row.platform === 'facebook' ? 'page' : null
+  const asset = kind ? picked.find(r => r.kind === kind) : undefined
+  if (!asset) return null
+  if (sameKind <= 1) return asset.asset_id
+  const norm = (v: string | null | undefined) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const mine = norm(asset.name)
+  return mine && (norm(row.username) === mine || norm(row.name) === mine) ? asset.asset_id : null
+}
+
 export type LiveStats = { views?: number; likes?: number; comments?: number; shares?: number }
 
 /** the request that reads one post's public numbers from its link, or null (a story, no link, a platform not read) */

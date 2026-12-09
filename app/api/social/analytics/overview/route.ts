@@ -4,6 +4,8 @@ import { requireRole, authzErrorResponse } from '@/app/lib/authz'
 import { getPublisher } from '@/app/lib/publisher'
 import { channelsWithFollowers, publishedBetween } from '@/app/lib/social-analytics'
 import { sortPosts, summariseByAccount, type AnalyticsPost, type ChannelSummary } from '@/app/lib/social-analytics-core'
+import { metaStatsFor } from '@/app/lib/analytics-meta'
+import { sourceLabel, withMetaStats } from '@/app/lib/analytics-meta-core'
 
 const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
 
@@ -50,12 +52,19 @@ export async function GET(req: Request) {
       }
       const mine = new Set(channels.map(c => c.provider_account_id))
       posts = posts.filter(p => p.accountId && mine.has(p.accountId))
+      // META'S OWN NUMBERS WHERE META HAS THEM (9 Dec 2026): one client's page only. All clients at once would be a
+      // Graph read per post per client, so that page stays on the publisher's figures and says so.
+      posts = withMetaStats(posts, clientId ? await metaStatsFor(clientId, from, to) : null)
+      const sources: Record<string, string> = {}
+      for (const c of channels) sources[c.provider_account_id] = sourceLabel(posts.filter(p => p.accountId === c.provider_account_id))
       const summaries: Record<string, ChannelSummary> = Object.fromEntries(summariseByAccount(posts))
 
       return NextResponse.json({
         clients: clientId ? clients.filter(c => c.id === clientId) : clients,
         channels,
         summaries,
+        sources,
+        source: sourceLabel(posts),
         top: clientId ? sortPosts(posts, 'views').slice(0, 6) : [],
         complete,
         readable,

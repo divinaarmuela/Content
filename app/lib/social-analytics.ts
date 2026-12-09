@@ -3,6 +3,8 @@ import { table } from '@/lib/db'
 import type { Client, SocialAccount } from '@/lib/db-types'
 import { getPublisher } from './publisher'
 import { followerChange, pictureExpired, refreshPictures, trimPost, type AnalyticsPost } from './social-analytics-core'
+import { followersTagged } from './analytics-meta-core'
+import { latestFollowers } from './scrape-stats'
 
 const PAGE = 100
 
@@ -51,6 +53,8 @@ export type ChannelRow = {
   growthSince: string | null
   /** when today's follower count was read */
   followersReadAt: string | null
+  /** who counted the followers: 'Meta', 'Our scraper' or 'Zernio' (analytics-meta-core, 9 Dec 2026) */
+  followersVia?: string
 }
 
 type FollowerStats = {
@@ -84,14 +88,18 @@ export async function channelsWithFollowers(clientId: string | null, range: { fr
     table<Client>('clients').list(),
   ])
   const followers = await followersFor(range, clientId ? rows.map(r => r.provider_account_id).filter(Boolean) : undefined)
+  // one client's page: our own newest daily count of each account, as its report shows it (all clients at once would
+  // be a read per account for a number that page does not show)
+  const ours = new Map(clientId ? await Promise.all(rows.map(async r => [r.id, await latestFollowers(r.id).catch(() => null)] as const)) : [])
   return {
     channels: rows.map(r => {
       const f = followers.get(r.provider_account_id)
       return {
         id: r.id, client_id: r.client_id, platform: r.platform, provider_account_id: r.provider_account_id,
         username: r.username, name: r.name, avatar_url: r.avatar_url,
-        followers: f?.followers ?? null, growth: f?.growth ?? null, growthSince: f?.growthSince ?? null,
+        growth: f?.growth ?? null, growthSince: f?.growthSince ?? null,
         followersReadAt: f?.readAt ?? null,
+        ...(clientId ? followersTagged({ followers: f?.followers ?? null }, ours.get(r.id) ?? null) : { followers: f?.followers ?? null }),
       }
     }),
     clients: clients.map(c => ({ id: c.id, name: c.name })),

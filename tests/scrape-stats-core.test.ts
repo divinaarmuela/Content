@@ -169,3 +169,26 @@ describe('Instagram followers gained is our own count from November 2026 (the ow
     expect(n).toContain('if (pnet && !ownCount(prevRange.from.slice(0, 7), prevDaily))')
   })
 })
+
+/* 9 Dec 2026: Anthony Chimirri has two Facebook Pages connected; from the day his Meta connection was made, the
+   second one ("Ace and Chica", 1 follower) was recorded with the picked Page's 139. */
+import { metaAssetFor } from '@/app/lib/scrape-stats-core'
+describe('Meta\'s follower count goes onto the account it belongs to', () => {
+  const picked = [
+    { kind: 'page', asset_id: 'P1', name: 'Anthony Chimirri' },
+    { kind: 'instagram', asset_id: 'I1', name: 'anthkodefinance' },
+  ]
+  it('the client\'s only account of a platform takes the picked one, whatever it is called', () => {
+    expect(metaAssetFor({ platform: 'facebook', username: 'Anthony C' }, picked, 1)).toBe('P1')
+    expect(metaAssetFor({ platform: 'instagram', username: 'anthkodefinance' }, picked, 1)).toBe('I1')
+  })
+  it('with two Pages, only the one whose name is the picked Page\'s', () => {
+    expect(metaAssetFor({ platform: 'facebook', username: 'Anthony Chimirri' }, picked, 2)).toBe('P1')
+    expect(metaAssetFor({ platform: 'facebook', username: 'Ace and Chica' }, picked, 2)).toBeNull()
+    expect(metaAssetFor({ platform: 'facebook', username: ' anthony  chimirri ' }, picked, 2)).toBe('P1')
+  })
+  it('nothing picked, or another platform: none', () => {
+    expect(metaAssetFor({ platform: 'facebook', username: 'x' }, [], 1)).toBeNull()
+    expect(metaAssetFor({ platform: 'tiktok', username: 'x' }, picked, 1)).toBeNull()
+  })
+})

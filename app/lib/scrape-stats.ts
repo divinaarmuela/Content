@@ -2,7 +2,7 @@ import 'server-only'
 import { table } from '@/lib/db'
 import { isAgeRestricted, shortcodeOf } from './office-reader-core'
 import {
-  followerRequest, followersFrom, melbourneDay, mergeFollowerDays, overlayStats, postRequest, postStatsFrom,
+  followerRequest, followersFrom, melbourneDay, metaAssetFor, mergeFollowerDays, overlayStats, postRequest, postStatsFrom,
   type LiveStats, type ScrapeRequest,
 } from './scrape-stats-core'
 
@@ -48,7 +48,7 @@ async function pooled<T, R>(items: readonly T[], limit: number, work: (item: T) 
 
 /* ── followers, day by day ───────────────────────────────────────────────── */
 
-type AccountRow = { id: string; client_id: string | null; platform: string; provider_account_id: string | null; username: string | null; active?: boolean | null }
+type AccountRow = { id: string; client_id: string | null; platform: string; provider_account_id: string | null; username: string | null; name?: string | null; active?: boolean | null }
 type ZernioAccount = { _id?: string; platform?: string; username?: string; profileUrl?: string; followersCount?: number; metadata?: { accountType?: string } }
 export type FollowerMonthRow = {
   id: string; account_id: string; provider_account_id: string | null; client_id: string | null; platform: string; month: string
@@ -85,12 +85,13 @@ export type FollowerRead = { account_id: string; platform: string; username: str
  * Luxe is accurate already, right?"): the Instagram account's or the Page's own follower count, read from Meta on the
  * client's connection. Null when the client is not connected that way, or Meta does not answer: the scrape is next.
  */
-async function metaFollowers(row: AccountRow): Promise<number | null> {
+async function metaFollowers(row: AccountRow, sameKind = 1): Promise<number | null> {
   if (!row.client_id || (row.platform !== 'instagram' && row.platform !== 'facebook')) return null
   try {
     const { authFor, mdGraph } = await import('./md-app')
     const { auth, picked } = await authFor(row.client_id)
-    const id = picked.find(r => r.kind === (row.platform === 'instagram' ? 'instagram' : 'page'))?.asset_id
+    // only the row that IS the ticked account (metaAssetFor: a second Page was given the first one's count)
+    const id = metaAssetFor(row, picked, sameKind)
     if (!id) return null
     const who = row.platform === 'instagram' ? auth : await mdGraph.pageAuth(auth, id)
     const j = await mdGraph.get(who, id, { fields: 'followers_count' })
@@ -99,9 +100,9 @@ async function metaFollowers(row: AccountRow): Promise<number | null> {
 }
 
 /** read one account's follower count now: ScrapeCreators where it can, else Zernio's own last count */
-export async function readFollowers(row: AccountRow, z: ZernioAccount | undefined): Promise<FollowerRead> {
+export async function readFollowers(row: AccountRow, z: ZernioAccount | undefined, sameKind = 1): Promise<FollowerRead> {
   const base = { account_id: row.id, platform: row.platform, username: row.username }
-  const fromMeta = await metaFollowers(row)
+  const fromMeta = await metaFollowers(row, sameKind)
   if (fromMeta != null) return { ...base, followers: fromMeta, source: 'meta', note: null }
   const asked = followerRequest({ platform: row.platform, username: z?.username ?? row.username, profileUrl: z?.profileUrl ?? null, accountType: z?.metadata?.accountType ?? null })
   let note: string | null = asked.request ? null : asked.why
@@ -122,13 +123,13 @@ export async function readFollowers(row: AccountRow, z: ZernioAccount | undefine
  * the days inside it, so a month's days are one read by id and the table never has to be read whole.
  */
 export async function recordFollowersToday(now = new Date(), opts: { onlyAccountId?: string } = {}): Promise<{ accounts: number; fromMeta: number; scraped: number; fromZernio: number; missed: number; reads: FollowerRead[] }> {
-  const rows = (await table<AccountRow>('social_accounts').list({ where: a => a.active !== false && !!a.client_id && !!a.provider_account_id }))
-    .filter(a => !opts.onlyAccountId || a.id === opts.onlyAccountId)
+  const all = await table<AccountRow>('social_accounts').list({ where: a => a.active !== false && !!a.client_id && !!a.provider_account_id })
+  const rows = all.filter(a => !opts.onlyAccountId || a.id === opts.onlyAccountId)
   const zs = await zernioAccounts()
   const day = melbourneDay(now)
   const month = day.slice(0, 7)
   const reads = await pooled(rows, 5, async row => {
-    const read = await readFollowers(row, zs.get(String(row.provider_account_id)))
+    const read = await readFollowers(row, zs.get(String(row.provider_account_id)), all.filter(a => a.client_id === row.client_id && a.platform === row.platform).length)
     if (read.followers == null || !read.source) return read
     const id = `${row.id}__${month}`
     try {

@@ -39,6 +39,9 @@ export const GRANTABLE_PAGES: { href: string; label: string; parent?: string }[]
   { href: '/dashboard/files', label: 'Files' },
   { href: '/dashboard/audience', label: 'Audience' },
   { href: '/dashboard/social', label: 'Social channels' },
+  // Analytics on its own (the owner, 9 Dec 2026: "give Raven and Daniella access to analytics page"): it rides on
+  // Social channels for whoever has that, and can be opened by name to someone who should not have the rest of Social
+  { href: '/dashboard/social/analytics', label: 'Analytics' },
   { href: '/dashboard/website', label: 'Website' },
   { href: '/dashboard/production', label: 'Shoots' },
   { href: '/dashboard/editor', label: 'Editor' },
@@ -157,6 +160,8 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   // a Social child is nobody's default but the scheduler's Schedule and
   // Posts: everyone else reaches the children THROUGH Social (canSeePage
   // falls back to the parent), so hiding Social hides all of it in one move
+  // Analytics can be opened by name (9 Dec 2026), so it answers for itself: whoever has Social by default has it
+  if (href === '/dashboard/social/analytics') return defaultAllows(role, SOCIAL_PAGE)
   if (socialParentOf(href)) return (role === 'scheduler' || role === 'general') && SCHEDULER_SOCIAL_PAGES.includes(href)
   // the monthly client report: a super admin's and an account manager's, nobody else's by default
   if (href === '/dashboard/reports') return role === 'super_admin' || role === 'account_manager'
@@ -226,6 +231,8 @@ export function canSeeSubpage(
 export function canSeePage(role: Role | null, href: string, granted: GrantedPages, hidden: GrantedPages = []): boolean {
   if (role === null) return false
   if (hidden.includes(href)) return false
+  // Analytics has Social's default, so hiding Social still hides it (unless it was opened to the person by name)
+  if (href === '/dashboard/social/analytics' && hidden.includes(SOCIAL_PAGE) && !granted.includes(href)) return false
   if (defaultAllows(role, href)) return true
   // a grant is for a team member; a client is a different axis entirely
   if (role === 'client') return false

@@ -16,7 +16,7 @@ import { PostExtras, type PostExtrasData } from './PostExtras'
 import { CAL_TZ } from '@/app/lib/gcal-core'
 import { ANALYTICS_PERIODS, customRange, isPeriod, periodRange, rangeWords, type AnalyticsPeriod } from '@/app/lib/analytics-period-core'
 import {
-  FRESHNESS_RULES, METRIC_WORDS, engagement, freshnessFor, pictureExpired, type AnalyticsPost, type Metrics, type TimelineDay,
+  ANALYTICS_SOURCE, FRESHNESS_RULES, METRIC_WORDS, engagement, freshnessFor, pictureExpired, type AnalyticsPost, type Metrics, type TimelineDay,
 } from '@/app/lib/social-analytics-core'
 
 export type Picked = AnalyticsPeriod | 'custom'
@@ -157,11 +157,15 @@ export function Crumbs({ items }: { items: { label: string; href?: string }[] })
 
 export const n = (v: number | null | undefined) => (typeof v === 'number' ? v.toLocaleString('en-AU') : '—')
 
-export function Stat({ label, value, hint }: { label: string; value: number | null; hint?: string }) {
+export function Stat({ label, value, hint, via }: { label: string; value: number | null; hint?: string; via?: string }) {
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-secondary-13 text-muted-foreground">{label}</p>
+        <p className="flex items-center justify-between gap-2 text-secondary-13 text-muted-foreground">
+          {label}
+          {/* who gave the number, the same chip a report's figure carries */}
+          {via && <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[11px] font-semibold text-foreground" data-via title={`Read from ${via}`}>{via}</span>}
+        </p>
         <p className="font-mono text-2xl tabular-nums">{n(value)}</p>
         {hint && <p className="text-[12px] text-muted-foreground">{hint}</p>}
       </CardContent>
@@ -171,17 +175,21 @@ export function Stat({ label, value, hint }: { label: string; value: number | nu
 
 /** Followers, posts, and the numbers that matter most, in one row. */
 /** `followers` left out on the all-clients page — a sum of everyone's followers says nothing (the owner, 2 Nov 2026) */
-export function TotalsRow({ followers, followerNote, posts, totals }: {
+export function TotalsRow({ followers, followerNote, posts, totals, via = ANALYTICS_SOURCE, followersVia = ANALYTICS_SOURCE }: {
   followers?: number | null; followerNote?: string | null; posts: number; totals: Metrics
+  /** who gave the post numbers: 'Meta', 'Zernio' or both (the follower count is always the publisher's) */
+  via?: string
+  /** who counted the followers */
+  followersVia?: string
 }) {
   const withFollowers = followers !== undefined
   return (
     <div className={`grid grid-cols-2 gap-3 ${withFollowers ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-      {withFollowers && <Stat label="Followers" value={followers} hint={followerNote ? `today · ${followerNote}` : 'today'} />}
-      <Stat label="Posts" value={posts} />
-      <Stat label="Views" value={Math.max(totals.views, totals.impressions)} hint={totals.views ? 'plays and views' : 'times shown'} />
-      <Stat label="Reach" value={totals.reach} hint="people" />
-      <Stat label="Engagement" value={engagement(totals)} hint="likes, comments, shares, saves" />
+      {withFollowers && <Stat label="Followers" value={followers} hint={followerNote ? `today · ${followerNote}` : 'today'} via={followersVia} />}
+      <Stat label="Posts" value={posts} via={ANALYTICS_SOURCE} />
+      <Stat label="Views" value={Math.max(totals.views, totals.impressions)} hint={totals.views ? 'plays and views' : 'times shown'} via={via} />
+      <Stat label="Reach" value={totals.reach} hint="people" via={via} />
+      <Stat label="Engagement" value={engagement(totals)} hint="likes, comments, shares, saves" via={via} />
     </div>
   )
 }
@@ -229,6 +237,7 @@ export function PostRow({ post, onOpen }: { post: AnalyticsPost; onOpen: (p: Ana
         <p className="line-clamp-2 text-body-15">{post.content || '(no caption)'}</p>
         <p className="mt-0.5 text-secondary-13 text-muted-foreground">
           {postedOn(post.publishedAt)}{post.mediaType ? ` · ${post.mediaType}` : ''}
+          {post.source && <span className="ml-2 rounded-full border border-border bg-muted px-1.5 py-px text-[11px] font-semibold text-foreground" data-via>{post.source === 'meta' ? 'Meta' : ANALYTICS_SOURCE}</span>}
         </p>
       </div>
       <dl className="hidden shrink-0 grid-cols-4 gap-4 text-right sm:grid">

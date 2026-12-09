@@ -30,6 +30,8 @@ export type AnalyticsPost = {
   engagementRate: number | null
   /** when these numbers were last read from the platform */
   updatedAt: string | null
+  /** who gave these numbers (analytics-meta-core, 9 Dec 2026): Meta through the client's own connection, else Zernio */
+  source?: 'meta' | 'zernio'
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -145,6 +147,11 @@ export function sortPosts(posts: readonly AnalyticsPost[], by: PostSort): Analyt
 }
 
 /** One channel's numbers for a period, for the client's page. */
+/** WHO GIVES THE ANALYTICS PAGES THEIR NUMBERS, as the tag on each tile says it (9 Dec 2026; Reports tags Meta, Zernio
+ *  and our scraper figure by figure). The publisher's name: what a number carries unless Meta gave it
+ *  (analytics-meta-core.ts). */
+export const ANALYTICS_SOURCE = 'Zernio'
+
 export type ChannelSummary = { accountId: string; posts: number; totals: Metrics }
 
 export function summariseByAccount(posts: readonly AnalyticsPost[]): Map<string, ChannelSummary> {

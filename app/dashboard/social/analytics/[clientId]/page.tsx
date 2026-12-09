@@ -12,12 +12,16 @@ import EmptyState from '../../../EmptyState'
 import PageTitle from '../../../ui/PageTitle'
 import { emptyMetrics, engagement, type AnalyticsPost, type ChannelSummary, type Metrics } from '@/app/lib/social-analytics-core'
 import type { ChannelRow } from '@/app/lib/social-analytics'
+import { viaOfMany } from '@/app/lib/analytics-meta-core'
 import { Crumbs, FreshnessCard, LoadingBlock, PeriodPicker, PostSheet, Thumb, TotalsRow, followerWords, n, newest, postedOn, usePeriod } from '../shared'
 
 type ClientData = {
   clients: { id: string; name: string }[]
   channels: ChannelRow[]
   summaries: Record<string, ChannelSummary>
+  /** who gave each channel's post numbers, and the page's totals */
+  sources?: Record<string, string>
+  source?: string
   top: AnalyticsPost[]
   complete: boolean
   readable: boolean
@@ -80,7 +84,7 @@ function ClientAnalytics() {
       ) : !data ? <LoadingBlock /> : (
         <>
           <FreshnessCard range={range} asOf={data.asOf} followersReadAt={newest(data.channels.map(c => c.followersReadAt))} />
-          <TotalsRow followers={all.followers} posts={all.posts} totals={all.totals} />
+          <TotalsRow followers={all.followers} posts={all.posts} totals={all.totals} via={data.source} followersVia={viaOfMany(data.channels.map(c => c.followersVia))} />
           {!data.readable && <p className="text-secondary-13 text-muted-foreground">The platforms did not answer, so the post numbers are missing. Try again in a moment.</p>}
 
           <section className="flex flex-col gap-2">
@@ -102,14 +106,16 @@ function ClientAnalytics() {
                             <div className="flex items-center gap-3">
                               <PlatformIcon platform={ch.platform} size={32} />
                               <div className="min-w-0">
-                                <p className="truncate text-body-15 font-medium">{brandFor(ch.platform).label}</p>
+                                <p className="flex items-center gap-2 truncate text-body-15 font-medium">{brandFor(ch.platform).label}
+                                  {data.sources?.[ch.provider_account_id] && <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[11px] font-semibold text-foreground" data-via>{data.sources[ch.provider_account_id]}</span>}
+                                </p>
                                 <p className="truncate text-secondary-13 text-muted-foreground">
                                   {ch.username ? `@${ch.username}` : ch.name ?? ''}
                                 </p>
                               </div>
                               <div className="ml-auto text-right">
                                 <p className="font-mono text-body-15 tabular-nums">{n(ch.followers)}</p>
-                                <p className="text-[12px] text-muted-foreground">followers today</p>
+                                <p className="text-[12px] text-muted-foreground">followers today{ch.followersVia ? ` · ${ch.followersVia}` : ''}</p>
                                 {followerWords(ch.growth, ch.growthSince) && (
                                   <p className="text-[12px] text-muted-foreground">{followerWords(ch.growth, ch.growthSince)}</p>
                                 )}

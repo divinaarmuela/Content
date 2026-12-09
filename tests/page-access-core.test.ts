@@ -310,3 +310,20 @@ describe('a general user', () => {
     }
   })
 })
+
+/* the owner, 9 Dec 2026: "give Raven and Daniella access to analytics page" — Analytics alone, not the rest of Social */
+describe('Analytics can be opened to a person by name', () => {
+  const A = '/dashboard/social/analytics'
+  it('a scheduler and an editor do not have it; a grant gives them it and nothing else of Social', () => {
+    expect(canSeePage('scheduler', A, [])).toBe(false)
+    expect(canSeePage('editor', A, [])).toBe(false)
+    expect(canSeePage('scheduler', A, [A])).toBe(true)
+    expect(canSeePage('editor', A, [A])).toBe(true)
+    expect(canSeePage('editor', '/dashboard/social', [A])).toBe(false)
+    expect(canSeePage('editor', '/dashboard/social/inbox', [A])).toBe(false)
+  })
+  it('the grant survives a save from the Team page', () => {
+    expect(normaliseGrantedPages([A], 'editor')).toEqual([A])
+    expect(isGrantablePage(A)).toBe(true)
+  })
+})
