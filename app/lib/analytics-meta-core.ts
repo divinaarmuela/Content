@@ -8,7 +8,7 @@
  */
 import { codeOf } from './report-v2/meta-direct-core'
 import { followerProvider } from './report-v2/definitions'
-import { ANALYTICS_SOURCE, type AnalyticsPost, type MetricKey } from './social-analytics-core'
+import { ANALYTICS_SOURCE, emptyMetrics, type AnalyticsPost, type MetricKey, type Metrics } from './social-analytics-core'
 
 const FROM_META: readonly MetricKey[] = ['views', 'reach', 'likes', 'comments', 'shares', 'saves']
 
@@ -48,4 +48,29 @@ export function viaOfMany(tags: readonly (string | null | undefined)[]): string 
   const parts = new Set(tags.flatMap(t => (t ? t.split(' + ') : [])))
   const out = [...order.filter(o => parts.has(o)), ...[...parts].filter(p => !order.includes(p))]
   return out.length ? out.join(' + ') : ANALYTICS_SOURCE
+}
+
+/** Meta's own account totals for a stretch of days (report-v2/meta-direct `metaChannelRange`); null = Meta gave none */
+export type MetaRange = { views: number | null; reach: number | null; engagement: number | null }
+export type ChannelNumbers = { views: number; reach: number; engagement: number; via: { views: string; reach: string; engagement: string }; tag: string }
+
+/**
+ * A CHANNEL'S THREE NUMBERS AND WHO GAVE EACH. For an account connected through our Meta app they are Meta's totals
+ * for the days picked: everything seen in those days, stories and older posts included, which is what the account's
+ * report shows and what Instagram's own Insights screen shows. A figure Meta did not give, and every channel that is
+ * not connected, is added up from the posts published in those days, under the posts' own tag.
+ */
+export function channelNumbers(totals: Metrics | undefined, meta: MetaRange | undefined, postsTag: string = ANALYTICS_SOURCE): ChannelNumbers {
+  const t = totals ?? emptyMetrics()
+  const mine = { views: Math.max(t.views, t.impressions), reach: t.reach, engagement: t.likes + t.comments + t.shares + t.saves }
+  const pick = (k: 'views' | 'reach' | 'engagement') => (meta && typeof meta[k] === 'number' ? { n: meta[k] as number, via: 'Meta' } : { n: mine[k], via: postsTag })
+  const v = pick('views'), r = pick('reach'), e = pick('engagement')
+  return { views: v.n, reach: r.n, engagement: e.n, via: { views: v.via, reach: r.via, engagement: e.via }, tag: viaOfMany([v.via, r.via, e.via]) }
+}
+
+/** the posts' numbers added up */
+export function sumOfPosts(posts: readonly AnalyticsPost[]): Metrics {
+  const t = emptyMetrics()
+  for (const p of posts) for (const k of Object.keys(t) as MetricKey[]) t[k] += p.metrics[k]
+  return t
 }

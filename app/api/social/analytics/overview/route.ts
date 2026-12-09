@@ -4,8 +4,8 @@ import { requireRole, authzErrorResponse } from '@/app/lib/authz'
 import { getPublisher } from '@/app/lib/publisher'
 import { channelsWithFollowers, publishedBetween } from '@/app/lib/social-analytics'
 import { sortPosts, summariseByAccount, type AnalyticsPost, type ChannelSummary } from '@/app/lib/social-analytics-core'
-import { metaStatsFor } from '@/app/lib/analytics-meta'
-import { sourceLabel, withMetaStats } from '@/app/lib/analytics-meta-core'
+import { metaStatsFor, metaTotalsFor } from '@/app/lib/analytics-meta'
+import { channelNumbers, sourceLabel, withMetaStats, type ChannelNumbers } from '@/app/lib/analytics-meta-core'
 
 const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
 
@@ -58,12 +58,17 @@ export async function GET(req: Request) {
       const sources: Record<string, string> = {}
       for (const c of channels) sources[c.provider_account_id] = sourceLabel(posts.filter(p => p.accountId === c.provider_account_id))
       const summaries: Record<string, ChannelSummary> = Object.fromEntries(summariseByAccount(posts))
+      // each channel's three numbers and who gave each: Meta's own totals for a connected Instagram or Facebook channel
+      const metaTotals = clientId ? await metaTotalsFor(clientId, channels, from, to) : {}
+      const numbers: Record<string, ChannelNumbers> = {}
+      for (const c of channels) numbers[c.provider_account_id] = channelNumbers(summaries[c.provider_account_id]?.totals, metaTotals[c.provider_account_id], sources[c.provider_account_id])
 
       return NextResponse.json({
         clients: clientId ? clients.filter(c => c.id === clientId) : clients,
         channels,
         summaries,
         sources,
+        numbers,
         source: sourceLabel(posts),
         top: clientId ? sortPosts(posts, 'views').slice(0, 6) : [],
         complete,

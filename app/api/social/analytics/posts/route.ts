@@ -3,8 +3,8 @@ import { table, withRequestCache } from '@/lib/db'
 import type { Client, SocialAccount } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '@/app/lib/authz'
 import { followersFor, publishedBetween, withLivePictures } from '@/app/lib/social-analytics'
-import { metaStatsFor } from '@/app/lib/analytics-meta'
-import { followersTagged, sourceLabel, withMetaStats } from '@/app/lib/analytics-meta-core'
+import { metaStatsFor, metaTotalsFor } from '@/app/lib/analytics-meta'
+import { channelNumbers, followersTagged, sourceLabel, sumOfPosts, withMetaStats } from '@/app/lib/analytics-meta-core'
 import { latestFollowers } from '@/app/lib/scrape-stats'
 
 const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
@@ -36,6 +36,11 @@ export async function GET(req: Request) {
       // Meta's own numbers for an Instagram channel of a client connected through our Meta app (9 Dec 2026)
       const posts = withMetaStats(listed, account.platform === 'instagram' && account.client_id ? await metaStatsFor(account.client_id, from, to) : null)
 
+      // the channel's three numbers: Meta's own totals for the days when this is the client's connected account
+      const siblings = account.client_id ? await table<SocialAccount>('social_accounts').list({ by: { client_id: account.client_id }, where: a => a.active !== false }) : [account]
+      const metaTotals = account.client_id ? await metaTotalsFor(account.client_id, siblings, from, to) : {}
+      const numbers = channelNumbers(sumOfPosts(posts), metaTotals[account.provider_account_id], sourceLabel(posts))
+
       return NextResponse.json({
         channel: {
           id: account.id, platform: account.platform, username: account.username, name: account.name,
@@ -47,6 +52,7 @@ export async function GET(req: Request) {
         client: client ? { id: client.id, name: client.name } : null,
         posts,
         source: sourceLabel(posts),
+        numbers,
         complete: read?.complete ?? false,
         asOf: read?.asOf ?? null,
         syncing: read?.syncing ?? false,

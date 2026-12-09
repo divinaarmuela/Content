@@ -5,6 +5,7 @@ import {
   lastValue, metricValues, monthWindow, peopleNote, peopleWindow, postAnalytics, zoneMidnight,
 } from './meta-direct-core'
 import type { RawAccountMonth, ZernioAnswer } from './types'
+import { metaAssetFor } from '../scrape-stats-core'
 import { previousMonth } from '../client-report-core'
 
 /**
@@ -149,6 +150,43 @@ export async function metaInstagramStats(clientId: string, fromDay: string, toDa
       if (Object.keys(stats).length) out.set(code, stats)
     })
     return out
+  } catch { return null }
+}
+
+/**
+ * ONE CONNECTED ACCOUNT'S OWN TOTALS FOR ANY STRETCH OF DAYS, FROM META (the owner, 9 Dec 2026, on the analytics page:
+ * "his fb is connected too right"). The same reads a month's report makes, for the days picked: an Instagram
+ * account's views, people reached and likes + comments + shares + saves; a Page's views, post engagements and people
+ * reached. People are never added across windows: Instagram's reach is given only when the days fit one 30-day
+ * window, a Page's only for exactly seven days (Meta's weekly figure) or about a month (its 28-day figure), and null
+ * otherwise, which the page then shows from the posts and says so. Only the row that IS the ticked account
+ * (metaAssetFor). Null when not connected or Meta does not answer. READ ONLY.
+ */
+export async function metaChannelRange(clientId: string, row: { platform: string; username?: string | null; name?: string | null }, sameKind: number, fromDay: string, toDay: string, zone: string, now = new Date()): Promise<{ views: number | null; reach: number | null; engagement: number | null } | null> {
+  if (row.platform !== 'instagram' && row.platform !== 'facebook') return null
+  try {
+    const { auth, picked } = await authFor(clientId)
+    const id = metaAssetFor(row, picked, sameKind)
+    if (!id) return null
+    const w = cappedAt({ since: zoneMidnight(fromDay, zone), until: zoneMidnight(toDay, zone) + 86400 }, Math.floor(now.getTime() / 1000))
+    if (w.until <= w.since) return null
+    if (row.platform === 'instagram') {
+      const insights = (win: { since: number; until: number }, metric: string) => get(auth, `${id}/insights`, { metric, period: 'day', metric_type: 'total_value', since: win.since, until: win.until })
+      const counts = countWindows(w), people = peopleWindow(w)
+      const pieces = await Promise.all(counts.map(c => insights(c, IG_MONTH_METRICS.join(','))))
+      const m = igMonthAsZernio(pieces, people.whole && counts.length === 1 ? pieces[0] : null).metrics
+      if (!Object.keys(m).length) return null
+      const parts = ['likes', 'comments', 'shares', 'saves'].filter(k => typeof m[k] === 'number')
+      return { views: m.views ?? null, reach: people.whole ? m.reach ?? null : null, engagement: parts.length ? parts.reduce((n, k) => n + m[k], 0) : null }
+    }
+    const pa = await pageAuth(auth, id)
+    const cur = await pageMonth(pa, id, w)
+    const days = Math.round((w.until - w.since) / 86400)
+    const reach = days === 7
+      ? lastValue(await get(pa, `${id}/insights`, { metric: 'page_total_media_view_unique', period: 'week', since: w.until - 3 * 86400, until: w.until }).catch(() => null), 'page_total_media_view_unique')
+      : days >= 28 && days <= 31 ? cur.reach28 : null
+    if (cur.views == null && reach == null && cur.engagements == null) return null
+    return { views: cur.views, reach, engagement: cur.engagements }
   } catch { return null }
 }
 

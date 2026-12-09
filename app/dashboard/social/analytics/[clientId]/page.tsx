@@ -12,7 +12,7 @@ import EmptyState from '../../../EmptyState'
 import PageTitle from '../../../ui/PageTitle'
 import { emptyMetrics, engagement, type AnalyticsPost, type ChannelSummary, type Metrics } from '@/app/lib/social-analytics-core'
 import type { ChannelRow } from '@/app/lib/social-analytics'
-import { viaOfMany } from '@/app/lib/analytics-meta-core'
+import { viaOfMany, type ChannelNumbers } from '@/app/lib/analytics-meta-core'
 import { Crumbs, FreshnessCard, LoadingBlock, PeriodPicker, PostSheet, Thumb, TotalsRow, followerWords, n, newest, postedOn, usePeriod } from '../shared'
 
 type ClientData = {
@@ -21,6 +21,8 @@ type ClientData = {
   summaries: Record<string, ChannelSummary>
   /** who gave each channel's post numbers, and the page's totals */
   sources?: Record<string, string>
+  /** each channel's three numbers and who gave each (Meta's own totals for a connected channel) */
+  numbers?: Record<string, ChannelNumbers>
   source?: string
   top: AnalyticsPost[]
   complete: boolean
@@ -64,7 +66,13 @@ function ClientAnalytics() {
       posts += s.posts
       for (const k of Object.keys(totals) as (keyof Metrics)[]) totals[k] += s.totals[k]
     }
-    return { totals, posts, followers: (data?.channels ?? []).reduce((s, c) => s + (c.followers ?? 0), 0) }
+    // the page's three numbers are its channels' added up, each named by everyone who gave a part of it
+    const each = Object.values(data?.numbers ?? {})
+    const numbers = each.length ? {
+      views: each.reduce((s, x) => s + x.views, 0), reach: each.reduce((s, x) => s + x.reach, 0), engagement: each.reduce((s, x) => s + x.engagement, 0),
+      via: { views: viaOfMany(each.map(x => x.via.views)), reach: viaOfMany(each.map(x => x.via.reach)), engagement: viaOfMany(each.map(x => x.via.engagement)) },
+    } : undefined
+    return { totals, posts, numbers, followers: (data?.channels ?? []).reduce((s, c) => s + (c.followers ?? 0), 0) }
   }, [data])
   // by network, so a client's Facebook is always in the same place
   const channels = useMemo(() => [...(data?.channels ?? [])].sort((a, b) =>
@@ -84,7 +92,7 @@ function ClientAnalytics() {
       ) : !data ? <LoadingBlock /> : (
         <>
           <FreshnessCard range={range} asOf={data.asOf} followersReadAt={newest(data.channels.map(c => c.followersReadAt))} />
-          <TotalsRow followers={all.followers} posts={all.posts} totals={all.totals} via={data.source} followersVia={viaOfMany(data.channels.map(c => c.followersVia))} />
+          <TotalsRow followers={all.followers} posts={all.posts} totals={all.totals} via={data.source} followersVia={viaOfMany(data.channels.map(c => c.followersVia))} numbers={all.numbers} />
           {!data.readable && <p className="text-secondary-13 text-muted-foreground">The platforms did not answer, so the post numbers are missing. Try again in a moment.</p>}
 
           <section className="flex flex-col gap-2">
@@ -98,6 +106,7 @@ function ClientAnalytics() {
                 {channels.map(ch => {
                   const s = data.summaries[ch.provider_account_id]
                   const t = s?.totals ?? emptyMetrics()
+                  const num = data.numbers?.[ch.provider_account_id]
                   return (
                     <li key={ch.id}>
                       <Link href={`/dashboard/social/analytics/${clientId}/${ch.id}?${query}`} className="block h-full">
@@ -107,7 +116,7 @@ function ClientAnalytics() {
                               <PlatformIcon platform={ch.platform} size={32} />
                               <div className="min-w-0">
                                 <p className="flex items-center gap-2 truncate text-body-15 font-medium">{brandFor(ch.platform).label}
-                                  {data.sources?.[ch.provider_account_id] && <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[11px] font-semibold text-foreground" data-via>{data.sources[ch.provider_account_id]}</span>}
+                                  {(num?.tag ?? data.sources?.[ch.provider_account_id]) && <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[11px] font-semibold text-foreground" data-via>{num?.tag ?? data.sources?.[ch.provider_account_id]}</span>}
                                 </p>
                                 <p className="truncate text-secondary-13 text-muted-foreground">
                                   {ch.username ? `@${ch.username}` : ch.name ?? ''}
@@ -122,7 +131,7 @@ function ClientAnalytics() {
                               </div>
                             </div>
                             <dl className="grid grid-cols-4 gap-2 border-t border-border pt-3">
-                              {([['Posts', s?.posts ?? 0], ['Views', Math.max(t.views, t.impressions)], ['Reach', t.reach], ['Engaged', engagement(t)]] as const).map(([k, v]) => (
+                              {([['Posts', s?.posts ?? 0], ['Views', num?.views ?? Math.max(t.views, t.impressions)], ['Reach', num?.reach ?? t.reach], ['Engaged', num?.engagement ?? engagement(t)]] as const).map(([k, v]) => (
                                 <div key={k}>
                                   <dt className="text-[12px] text-muted-foreground">{k}</dt>
                                   <dd className="font-mono text-body-15 tabular-nums">{n(v)}</dd>

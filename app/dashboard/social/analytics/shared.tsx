@@ -175,21 +175,23 @@ export function Stat({ label, value, hint, via }: { label: string; value: number
 
 /** Followers, posts, and the numbers that matter most, in one row. */
 /** `followers` left out on the all-clients page — a sum of everyone's followers says nothing (the owner, 2 Nov 2026) */
-export function TotalsRow({ followers, followerNote, posts, totals, via = ANALYTICS_SOURCE, followersVia = ANALYTICS_SOURCE }: {
+export function TotalsRow({ followers, followerNote, posts, totals, via = ANALYTICS_SOURCE, followersVia = ANALYTICS_SOURCE, numbers }: {
   followers?: number | null; followerNote?: string | null; posts: number; totals: Metrics
   /** who gave the post numbers: 'Meta', 'Zernio' or both (the follower count is always the publisher's) */
   via?: string
   /** who counted the followers */
   followersVia?: string
+  /** the three numbers and who gave each, when they are not simply the posts added up (a channel read from Meta) */
+  numbers?: { views: number; reach: number; engagement: number; via: { views: string; reach: string; engagement: string } }
 }) {
   const withFollowers = followers !== undefined
   return (
     <div className={`grid grid-cols-2 gap-3 ${withFollowers ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
       {withFollowers && <Stat label="Followers" value={followers} hint={followerNote ? `today · ${followerNote}` : 'today'} via={followersVia} />}
       <Stat label="Posts" value={posts} via={ANALYTICS_SOURCE} />
-      <Stat label="Views" value={Math.max(totals.views, totals.impressions)} hint={totals.views ? 'plays and views' : 'times shown'} via={via} />
-      <Stat label="Reach" value={totals.reach} hint="people" via={via} />
-      <Stat label="Engagement" value={engagement(totals)} hint="likes, comments, shares, saves" via={via} />
+      <Stat label="Views" value={numbers?.views ?? Math.max(totals.views, totals.impressions)} hint={numbers?.via.views.includes('Meta') ? 'everything seen in these days' : totals.views ? 'plays and views' : 'times shown'} via={numbers?.via.views ?? via} />
+      <Stat label="Reach" value={numbers?.reach ?? totals.reach} hint="people" via={numbers?.via.reach ?? via} />
+      <Stat label="Engagement" value={numbers?.engagement ?? engagement(totals)} hint="likes, comments, shares, saves" via={numbers?.via.engagement ?? via} />
     </div>
   )
 }

@@ -73,3 +73,26 @@ describe('the follower count says who counted it, as a report\'s "Followers now"
     expect(viaOfMany([])).toBe('Zernio')
   })
 })
+
+/* the owner, 9 Dec 2026, on Anthony's page still saying "Meta + Zernio": "fb? how about instagram… his fb is connected
+   too right". A connected account's Views, Reach and Engagement are Meta's own totals for the days picked (stories
+   included), as its report's are; each figure Meta did not give stays the posts' and says so. */
+describe('a connected channel shows Meta\'s own totals for the days picked', () => {
+  const totals = { ...emptyMetrics(), views: 900, impressions: 1200, reach: 700, likes: 5, comments: 1, shares: 2, saves: 3 }
+  it('all three from Meta', async () => {
+    const { channelNumbers } = await import('@/app/lib/analytics-meta-core')
+    expect(channelNumbers(totals, { views: 43866, reach: 11766, engagement: 1521 })).toEqual({
+      views: 43866, reach: 11766, engagement: 1521, via: { views: 'Meta', reach: 'Meta', engagement: 'Meta' }, tag: 'Meta',
+    })
+  })
+  it('a figure Meta did not give keeps the posts\' number and its name', async () => {
+    const { channelNumbers } = await import('@/app/lib/analytics-meta-core')
+    const n = channelNumbers(totals, { views: 1756, reach: null, engagement: 7 }, 'Zernio')
+    expect(n).toMatchObject({ views: 1756, reach: 700, engagement: 7, via: { views: 'Meta', reach: 'Zernio', engagement: 'Meta' }, tag: 'Meta + Zernio' })
+  })
+  it('not connected: the posts\' numbers, under the posts\' tag', async () => {
+    const { channelNumbers } = await import('@/app/lib/analytics-meta-core')
+    expect(channelNumbers(totals, undefined, 'Meta + Zernio')).toMatchObject({ views: 1200, reach: 700, engagement: 11, tag: 'Meta + Zernio' })
+    expect(channelNumbers(undefined, undefined)).toMatchObject({ views: 0, reach: 0, engagement: 0, tag: 'Zernio' })
+  })
+})

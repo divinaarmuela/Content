@@ -24,6 +24,8 @@ type ChannelData = {
   posts: AnalyticsPost[]
   /** who gave the post numbers: 'Meta', 'Zernio' or both */
   source?: string
+  /** the channel's three numbers and who gave each (Meta's own totals for a connected channel) */
+  numbers?: { views: number; reach: number; engagement: number; via: { views: string; reach: string; engagement: string } }
   complete: boolean
   readable: boolean
   asOf: string | null
@@ -98,7 +100,7 @@ function ChannelAnalytics() {
       ) : !data ? <LoadingBlock /> : (
         <>
           <FreshnessCard range={range} asOf={data.asOf} followersReadAt={data.channel.followersReadAt} />
-          <TotalsRow followers={data.channel.followers} followerNote={followerWords(data.channel.growth, data.channel.growthSince)} posts={data.posts.length} totals={totals} via={data.source} followersVia={data.channel.followersVia} />
+          <TotalsRow followers={data.channel.followers} followerNote={followerWords(data.channel.growth, data.channel.growthSince)} posts={data.posts.length} totals={totals} via={data.source} followersVia={data.channel.followersVia} numbers={data.numbers} />
           {!data.readable && <p className="text-secondary-13 text-muted-foreground">The platforms did not answer, so the posts are missing. Try again in a moment.</p>}
           {data.readable && !data.complete && <p className="text-secondary-13 text-muted-foreground">Showing the first 3,000 posts — pick fewer days to see them all.</p>}
 
