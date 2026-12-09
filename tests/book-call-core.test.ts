@@ -60,6 +60,8 @@ describe('Calendly prefill matches the live booking form (11 Nov 2026)', () => {
     } }))
     const g = (k: string) => u.searchParams.get(k)
     expect([g('location'), g('a1'), g('a2'), g('a3'), g('a4'), g('a5'), g('a6')]).toEqual(['+61 412 345 678', 'Content Subscriptions', 'S', 'G', 'X', '$8,000+/month', 'Instagram'])
+    // a video-call event has no phone location: the number also fills the event's own Phone number question, the 7th (9 Dec 2026)
+    expect(g('a7')).toBe('+61 412 345 678')
   })
   it('a service or budget that is not one of Calendly’s options is left out, not sent wrong', async () => {
     const { calendlyEmbedUrl } = await import('../app/lib/book-call-core')

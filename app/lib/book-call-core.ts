@@ -72,6 +72,9 @@ export function calendlyEmbedUrl(opts: { utm: Utm; from?: string | null; cta?: s
   put('a2', a.share); put('a3', a.goal); put('a4', a.struggles)
   if (a.budget && (CALENDLY_BUDGETS as readonly string[]).includes(a.budget)) put('a5', a.budget)
   put('a6', a.found)
+  // the event's own "Phone number" question, the 7th (9 Dec 2026: the call became a Google Meet, so there is no
+  // phone location to carry the number). Ignored by Calendly while the event has no 7th question.
+  put('a7', a.phone)
   // Calendly's own embed flag: no cookie banner inside the frame
   pairs.push(['hide_gdpr_banner', '1'])
   return `${CALENDLY_CALL_URL}?${pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`
