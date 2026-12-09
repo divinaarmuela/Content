@@ -112,10 +112,6 @@ const FAQS: [string, string][] = [
   ['Is it Melbourne only?', 'Placeholder: where you shoot.'],
 ]
 
-function Slot({ label, ratio }: { label: string; ratio: string }) {
-  return <div className="hx-slot" style={{ aspectRatio: ratio }}><span>{label}</span></div>
-}
-
 export default function HospitalityPage() {
   return (
     <div className={`${archivo.variable} ${sometype.variable}`}>
@@ -226,16 +222,8 @@ export default function HospitalityPage() {
           </ol>
         </section>
 
-        {/* 6. AN OWNER SAYS: the one dark moment on a light page */}
-        <div className="hx-quote-wrap">
-          <section className="cv-wrap hx-quote">
-            <Slot label="[ Owner video, 20 sec, or photo ]" ratio="4 / 5" />
-            <blockquote>
-              <p>“Placeholder: one or two sentences from an owner or GM, in their words.”</p>
-              <p className="hx-cite">Name · Role, Venue</p>
-            </blockquote>
-          </section>
-        </div>
+        {/* AN OWNER SAYS: removed until there is a real quote (owner, 9 Dec 2026). The .hx-quote styles stay: the
+            ad landing pages use them. Bring it back with a real name, venue and words only. */}
 
         {/* 7. QUESTIONS */}
         <section className="cv-wrap hx-sec hx-faq-grid">
