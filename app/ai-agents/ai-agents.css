@@ -51,6 +51,15 @@
 .aia .aia-how h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin: 0; }
 .aia .aia-how p { font-size: 16px; line-height: 1.55; color: var(--hm-dim); max-width: 44ch; }
 
+.aia .aia-cta-end { margin-top: 40px; }
+/* why speed matters: four sourced numbers, each with its source underneath */
+.aia .aia-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 1px solid var(--hm-line); }
+.aia .aia-stats li { display: grid; align-content: start; gap: 10px; padding: 28px 24px 28px 0; border-bottom: 1px solid var(--hm-line); }
+.aia .aia-stats b { font-size: clamp(44px, 6vw, 76px); font-weight: 500; line-height: 1; letter-spacing: -0.045em; }
+.aia .aia-stats p { font-size: 16px; line-height: 1.5; color: var(--hm-ink); max-width: 28ch; }
+.aia .aia-stats a { font-size: 11px; line-height: 1.4; color: var(--hm-dim); text-decoration: underline; text-underline-offset: 3px; }
+.aia .aia-stats a:hover { color: var(--hm-ink); }
+
 /* ── the five colour worlds ──────────────────────────────────────────────── */
 /* ember: black with an orange fire behind it */
 .aia [data-theme='restaurant'] {
