@@ -24,7 +24,7 @@ import PlatformIcon from '../PlatformIcon'
  * not allow that is said plainly rather than shown as a black strip.
  */
 export default function CoverPicker({
-  videoUrl, playable, platforms, current, locked, onPick, channels, saveWords, savedNote, perChannel,
+  videoUrl, playable, platforms, current, locked, onPick, channels, saveWords, savedNote, perChannel, onSaving,
 }: {
   /** the master file in the post */
   videoUrl: string
@@ -46,6 +46,9 @@ export default function CoverPicker({
   savedNote?: string | null
   /** the cover each channel gets now, to show side by side (the owner, 2 Nov 2026: 'we can see the cover it shows for each platform') */
   perChannel?: readonly { id: string; platform: string; name: string | null; url: string | null }[]
+  /** true while a chosen cover is still being saved, so the window holds Save / Schedule until it is in (Renee,
+   *  10 Dec 2026: the Alia reel went out with no cover — a frame was chosen, nothing showed, it was booked first) */
+  onSaving?: (saving: boolean) => void
 }) {
   const takers = coverPlatforms(platforms)
   // WHICH CHANNELS GET IT: every channel that takes a cover, until the person unticks one
@@ -65,6 +68,9 @@ export default function CoverPicker({
   const scrubRun = useRef(false)
   const video = useRef<HTMLVideoElement | null>(null)
   const file = useRef<HTMLInputElement | null>(null)
+  const saving = busy === 'Saving the cover' || busy === 'Uploading the cover'
+  useEffect(() => { onSaving?.(saving) }, [saving, onSaving])
+  useEffect(() => () => onSaving?.(false), [onSaving])
 
   /* ── the strip: eight stills along the clip, drawn small ── */
   useEffect(() => {
@@ -320,7 +326,10 @@ export default function CoverPicker({
       )}
 
       {savedNote && !busy && <p role="status" className="text-[12px] font-semibold text-accent-green-deep" data-cover-saved>✓ {savedNote}</p>}
-      {busy && mode !== 'frames' && <p role="status" className="text-[12px] text-muted-foreground">{busy}…</p>}
+      {/* SAID WHEREVER THE PERSON IS LOOKING: choosing a frame used to show nothing at all while it saved */}
+      {saving
+        ? <p role="status" className="text-[12px] font-semibold text-accent-blue-deep" data-cover-saving>{busy}… wait for the tick before you save or schedule.</p>
+        : busy && mode !== 'frames' && <p role="status" className="text-[12px] text-muted-foreground">{busy}…</p>}
       {/* the readable red, and said out loud: an upload that was refused has
           to reach somebody who is not looking at this corner of the panel */}
       {problem && <p role="alert" className="text-[12px] font-medium text-accent-red-deep">{problem}</p>}

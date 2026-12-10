@@ -723,6 +723,8 @@ export default function PostWindow({
    * with the reason said here and in its Log — never silently off the schedule.
    */
   const [coverNote, setCoverNote] = useState<string | null>(null)
+  /** a cover still saving: Save / Schedule wait for it, or the post goes out without it (the Alia reel, 10 Dec 2026) */
+  const [coverSaving, setCoverSaving] = useState(false)
   // a draft's cover is kept once the draft is saved: the note says so then
   useEffect(() => { if (!state.dirty && coverNote?.startsWith('Cover set')) setCoverNote('Cover saved') }, [state.dirty, coverNote])
   // THE LAST 15 MINUTES: the files are being prepared, nothing on a booked post changes (said on the window, 2 Nov 2026)
@@ -942,6 +944,7 @@ export default function PostWindow({
   const press = (offered: OfferedAction) => {
     setReply(null)
     setClosing(false)
+    if (coverSaving) { setReply({ action: offered.action, tone: 'error', text: 'The cover is still saving. Wait for the tick under Cover, then press it again.', problems: [] }); return }
     if (offered.blocked) { setReply({ action: offered.action, tone: 'error', text: offered.blocked, problems: [] }); return }
     const q = questionFor(offered)
     if (!q) { setAsking(null); void go(offered.action, {}); return }
@@ -1436,6 +1439,7 @@ export default function PostWindow({
                     locked={locked && !mayRecover}
                     channels={chosen.map(a => ({ id: a.id, platform: String(a.platform), name: a.username ?? a.name ?? null }))}
                     savedNote={coverNote}
+                    onSaving={setCoverSaving}
                     perChannel={chosen.filter(a => ['instagram', 'tiktok', 'facebook', 'youtube'].includes(String(a.platform))).map(a => {
                       const x = shown.perChannel[a.id] as { thumbnailUrl?: string; videoCoverImageUrl?: string } | undefined
                       return { id: a.id, platform: String(a.platform), name: a.username ?? a.name ?? null, url: (String(a.platform) === 'tiktok' ? x?.videoCoverImageUrl : x?.thumbnailUrl)?.trim() || null }
