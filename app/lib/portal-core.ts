@@ -21,6 +21,7 @@ import {
 } from './post-stage-core'
 import { networkName } from './publish-core'
 import { earlierNo } from './one-portal-core'
+import { isTrialTarget } from './trial-reel-core'
 import { normaliseSlides, type Slide } from './version-files-core'
 
 // ── the five columns, in the client's words ─────────────────────────────────
@@ -808,6 +809,9 @@ export type FeedPreviewTile = {
   permalink: string | null
   /** a live post, on the team's pages: who posted it (feed-preview-core tagPostedBy) */
   by?: 'md' | 'other' | null
+  /** a post not out yet that goes to this account as an Instagram Trial Reel (the owner, 10 Dec 2026: a tag on it,
+   *  like "Waiting for client") */
+  trial?: boolean
 }
 
 /** a live post as `feedFor` / portal_feeds hold it (`LiveTile`) — only what the Feed preview draws */
@@ -835,6 +839,8 @@ export function networkFeedPreview(
   others: readonly PostState[],
   accountId: string,
   live: readonly LiveFeedPost[],
+  /** the account's network: an Instagram account's Trial Reels are tagged */
+  platform?: string | null,
 ): FeedPreviewTile[] {
   const coverOf = (p: FeedPost): GridTile | null => {
     // a video's CHOSEN COVER for this channel is what its feed shows (the owner, 2 Nov 2026) — Instagram/Facebook/YouTube
@@ -851,14 +857,16 @@ export function networkFeedPreview(
   // stories?"). It sits in the ring at the top of the profile for a day and never takes a square in the grid, so a
   // post that goes to this account as a story is left out: this one, and any booked one.
   const storyHere = (p: { per_channel: Record<string, unknown> }) => (p.per_channel[accountId] as { kind?: string } | undefined)?.kind === 'story'
+  const trialHere = (p: { per_channel: Record<string, unknown> }) =>
+    isTrialTarget(platform, p.per_channel[accountId] as { kind?: string; trialGraduation?: unknown } | undefined)
   const planned: FeedPreviewTile[] = []
   if (post.channels.includes(accountId) && !storyHere(post)) {
-    planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post) })
+    planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post), trial: trialHere(post) })
   }
   for (const p of others) {
     if (p.id === post.id || p.stage !== 'booked' || !p.channels.includes(accountId) || storyHere(p)) continue
     const fp = p as unknown as FeedPost
-    planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p), earlier_no: earlierNo(p) })
+    planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p), earlier_no: earlierNo(p), trial: trialHere(fp) })
   }
   const time = (t: FeedPreviewTile) => Date.parse(String(t.at ?? ''))
   const undated = planned.filter(t => !Number.isFinite(time(t)))

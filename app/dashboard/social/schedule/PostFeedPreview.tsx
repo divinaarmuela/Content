@@ -66,7 +66,7 @@ export default function PostFeedPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked?.id, knownTiles])
 
-  const tiles = useMemo(() => picked ? networkFeedPreview(post, others, picked.id, feed?.tiles ?? []) : [], [post, others, picked, feed])
+  const tiles = useMemo(() => picked ? networkFeedPreview(post, others, picked.id, feed?.tiles ?? [], picked.platform) : [], [post, others, picked, feed])
   // this post goes to the picked account as a story: it is not drawn in the feed, and the card says why
   const thisIsStory = !!picked && (post.per_channel[picked.id] as { kind?: string } | undefined)?.kind === 'story'
 
@@ -124,6 +124,11 @@ function ClientMark({ t, className }: { t: FeedPreviewTile; className?: string }
   return <span data-feed-client={t.client} className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight', m.cls, className)}>{m.words}{before ? ` · ${before}` : ''}</span>
 }
 
+/** a Trial Reel, tagged like the client's word (the owner, 10 Dec 2026) — one look on every preview */
+export function TrialMark({ className }: { className?: string }) {
+  return <span data-trial-mark className={cn('rounded-full bg-accent-blue-deep px-2 py-0.5 text-[10px] font-semibold leading-tight text-white', className)}>Trial Reel</span>
+}
+
 /** who posted a live tile (the owner, 8 Dec 2026): ours in ink, somebody else's in amber; nothing when it cannot be told */
 export function PostedByMark({ by, short, className }: { by: 'md' | 'other' | null | undefined; short?: boolean; className?: string }) {
   if (!by) return null
@@ -152,6 +157,7 @@ function FeedGrid({ tiles, tall, media }: { tiles: FeedPreviewTile[]; tall: bool
           <>
             <Cover t={t} media={media} className="h-full w-full" />
             <ClientMark t={t} className="absolute left-1.5 top-1.5 max-w-[calc(100%-12px)] truncate" />
+            {t.trial && <TrialMark className="absolute right-1.5 top-1.5" />}
             {t.kind === 'live' && <PostedByMark by={t.by} short className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate" />}
             {badge(t) && (
               <span className={cn('absolute bottom-1.5 left-1.5 right-1.5 rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight',
@@ -184,6 +190,7 @@ function FeedCards({ tiles, media }: { tiles: FeedPreviewTile[]; media: (tile: {
               ? <span className={cn('rounded-full px-2 py-0.5 font-semibold', t.kind === 'this' ? 'bg-foreground text-background' : 'bg-ink/80 text-cream')}>{badge(t)}</span>
               : <span className="flex flex-wrap items-center gap-1.5 text-muted-foreground">Posted{when(t) ? ` · ${when(t)}` : ''}<PostedByMark by={t.by} /></span>}
             <ClientMark t={t} className="shrink-0" />
+            {t.trial && <TrialMark className="shrink-0" />}
             {t.kind === 'live' && t.permalink && (
               <a href={t.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Open</a>
             )}

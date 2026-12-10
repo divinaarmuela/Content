@@ -9,11 +9,11 @@ import { dropIntent, dropLabelAt, moveToDay, previewOrder } from '@/app/lib/sche
 import { previewPosts, type NetworkLine } from '@/app/lib/schedule-stage-core'
 import type { LiveTile } from '@/app/lib/feed-preview-core'
 import { feedPreviewNote } from '@/app/lib/portal-core'
-import { PostedByMark } from './PostFeedPreview'
+import { PostedByMark, TrialMark } from './PostFeedPreview'
 import { ByMdMediaMark, OutsideTile } from './OutsidePosts'
 import { outsideByDay, type OutsidePost } from '@/app/lib/feed-preview-core'
 import { networkName } from '@/app/lib/publish-core'
-import { CLIENT_WORD_LABEL, CLIENT_WORD_TONE, clientWord, clientWordLabel, previewAccount, previewAccounts, previewCaption, previewCover, previewShape } from '@/app/lib/schedule-client-word-core'
+import { CLIENT_WORD_LABEL, CLIENT_WORD_TONE, clientWord, clientWordLabel, previewAccount, previewTrial, previewAccounts, previewCaption, previewCover, previewShape } from '@/app/lib/schedule-client-word-core'
 import PlatformIcon from '../PlatformIcon'
 import Chip from '../../ui/Chip'
 import { AlertMark, NetworkLogos, STAGE_DIM, STAGE_RING, StageDot, Thumb, clockLabel } from './tiles'
@@ -574,6 +574,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
                       <StageDot tone={p.facts.tone} className="border-0" /> {p.facts.label} · {when(p)}
                     </span>
                     <ClientWordMark post={p} />
+                    {previewTrial(p, account) && <TrialMark />}
                   </span>
                   {words && <span className="px-3 pb-2.5"><span className="line-clamp-3 whitespace-pre-line break-words text-[14px]">{words}</span></span>}
                   {cover && <span className="relative block aspect-[4/5] max-h-[420px] w-full overflow-hidden bg-foreground/[0.06]"><Thumb slide={cover as never} label={p.item_title ?? 'Post'} className="absolute inset-0 h-full w-full" /></span>}
@@ -615,6 +616,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
               {/* ON A PHONE a tile is about 120px wide: the mark wraps instead of being cut ("Client: not appr…", seen in the
                   render, 27 Nov 2026), and the badge keeps the time — the dot beside it says the stage */}
               <ClientWordMark post={p} className="absolute left-1 top-1 max-w-[calc(100%-8px)] text-left sm:left-1.5 sm:top-1.5" />
+              {previewTrial(p, account) && <TrialMark className="absolute right-1 top-1 sm:right-1.5 sm:top-1.5" />}
               <span className="absolute bottom-1 left-1 right-1 flex items-center justify-center gap-1.5 rounded-lg bg-ink/80 px-1.5 py-1 text-center text-[10px] font-semibold leading-tight text-cream sm:bottom-1.5 sm:left-1.5 sm:right-1.5 sm:px-2 sm:text-[11px]">
                 <StageDot tone={p.facts.tone} className="border-0" />
                 <span><span className="hidden sm:inline">{p.facts.label} · </span>{when(p)}</span>

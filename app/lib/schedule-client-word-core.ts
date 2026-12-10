@@ -10,6 +10,7 @@
  * (`reviewState`) and what the team chose for a post they have not answered (`ifNoAnswerOf`).
  */
 import { earlierNo, ifNoAnswerOf, reviewState } from './one-portal-core'
+import { isTrialTarget } from './trial-reel-core'
 
 export type ClientWord = 'waiting' | 'posts_anyway' | 'approved' | 'not_approved' | 'no_approval'
 
@@ -122,6 +123,11 @@ const own = (p: PostFiles, accountId: string) =>
   ((p.per_channel && typeof p.per_channel === 'object' ? (p.per_channel as Record<string, unknown>)[accountId] : null) ?? {}) as {
     slides?: readonly Slide[] | null; caption?: string | null; thumbnailUrl?: string; videoCoverImageUrl?: string
   }
+
+/** does this post go to this account as an Instagram Trial Reel — the tag on its preview tile (10 Dec 2026) */
+export function previewTrial(p: PostFiles, account: { id: string; platform: string }): boolean {
+  return isTrialTarget(account.platform, own(p, account.id) as { kind?: string; trialGraduation?: unknown })
+}
 
 /**
  * What ONE account leads a post with — the same rule the post window's Feed preview and the portal use
