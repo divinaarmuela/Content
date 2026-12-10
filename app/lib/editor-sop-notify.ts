@@ -161,7 +161,12 @@ export async function runEditorSopNudges(now: Date = new Date()): Promise<{ twel
   const TZ = 'Australia/Melbourne'
   const today = dayKeyInZone(now, TZ) ?? now.toISOString().slice(0, 10)
   const unacked = await table<ContentItem>('content_items').list({
-    where: r => !!r.owner_id && r.status === 'draft_uploaded' && !(r as { ack_nudged_at?: unknown }).ack_nudged_at,
+    // NOT A CARD MADE FOR A POST (the owner, 10 Dec 2026, "please remove what [is] unnecessary"): a file uploaded in the
+    // Social Schedule makes its own card (`adhoc_post`, schedule-upload.ts) held by whoever uploaded it — there is no
+    // editor to acknowledge it. Every one of the 113 "Please acknowledge" emails of the week before was one of these,
+    // sent to the scheduler or manager who had made the post themselves.
+    where: r => !!r.owner_id && r.status === 'draft_uploaded' && !(r as { ack_nudged_at?: unknown }).ack_nudged_at
+      && (r as { adhoc_post?: unknown }).adhoc_post !== true,
     limit: 500,
   })
   if (unacked.length > 0) {

@@ -38,6 +38,8 @@ describe('the editor SOP sweep fires each nudge once', () => {
         { id: 'twentyfour', title: 'Reel B', client_id: 'c1', owner_id: EDITOR.id, status: 'draft_uploaded', blocked_at: ago(25), blocked_need: 'footage', blocked_nudged_12_at: ago(13), blocked_note: 'Scene 3 missing', created_at: ago(2) },
         { id: 'unacked', title: 'Reel C', client_id: 'c1', owner_id: EDITOR.id, status: 'draft_uploaded', created_at: ago(30) },
         { id: 'acked', title: 'Reel D', client_id: 'c1', owner_id: EDITOR.id, status: 'draft_uploaded', created_at: ago(30) },
+        // a post's own card, made by a file uploaded in the Social Schedule: nobody to acknowledge it (10 Dec 2026)
+        { id: 'adhoc', title: 'Post E', client_id: 'c1', owner_id: EDITOR.id, status: 'draft_uploaded', adhoc_post: true, created_at: ago(30) },
       ] as unknown as Row[],
       workflow_activity: [
         { id: 'w1', entity_type: 'content_item', entity_id: 'acked', action: 'acknowledged', actor_id: EDITOR.id, created_at: ago(29) },
@@ -52,6 +54,7 @@ describe('the editor SOP sweep fires each nudge once', () => {
     expect(by('editor_ack_nudge')).toEqual(['ed@zz.invalid'])
     expect(emails.filter(e => String(e.entityId).startsWith('unacked'))).toHaveLength(1)
     expect(emails.some(e => String(e.entityId).startsWith('acked'))).toBe(false)
+    expect(emails.some(e => String(e.entityId).startsWith('adhoc'))).toBe(false)
 
     // the stamps are on the rows…
     const rows = Object.fromEntries(fake.rows('content_items').map(r => [r.id, r as Record<string, unknown>]))
