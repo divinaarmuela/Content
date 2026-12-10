@@ -7,6 +7,8 @@ import { firstNoteThread, openNoteCounts, placeNotes, type NoteInput, type PostN
 import { slideTypeFromUrl, type Slide } from '@/app/lib/version-files-core'
 import { X } from 'lucide-react'
 import { Thumb } from './tiles'
+import { LinkedText } from '@/app/components/LinkedText'
+import { formatInZone } from '@/app/lib/timezone-core'
 
 /**
  * NOTES ON THE POST — per file, from the first build (the owner's decision 9,
@@ -18,7 +20,7 @@ import { Thumb } from './tiles'
  * place in the carousel, so moving the pictures around cannot move a note
  * onto the wrong one (audit P10).
  */
-export default function PostNotes({ slides, notes, version, onAdd, className }: {
+export default function PostNotes({ slides, notes, version, onAdd, className, tz = 'Australia/Melbourne' }: {
   /** the files on screen — the frozen version, or the draft being made */
   slides: Slide[]
   notes: PostNote[]
@@ -27,6 +29,8 @@ export default function PostNotes({ slides, notes, version, onAdd, className }: 
   /** writes the note; the list itself arrives live */
   onAdd: (note: NoteInput) => Promise<{ ok: true } | { ok: false; reason: string }>
   className?: string
+  /** the post's own time zone, for when each note was written */
+  tz?: string
 }) {
   // the client's thread first when the client has said anything — that is the work (30 Sep 2026: Jordan's notes sat
   // behind the Team tab and a click per slide, so the post looked like it had none)
@@ -151,8 +155,10 @@ export default function PostNotes({ slides, notes, version, onAdd, className }: 
             <span className="block">
               <span className="font-semibold">{n.author_name ?? 'Someone'}</span>
               {n.version != null && <span className="text-[11px] text-muted-foreground"> · version {n.version}</span>}
+              {/* when it was said (the owner, 10 Dec 2026: "why are there no date and time?") */}
+              {n.created_at && <span className="text-[11px] text-muted-foreground"> · {formatInZone(n.created_at, tz, 'short')}</span>}
             </span>
-            <p className="whitespace-pre-wrap">{n.body}</p>
+            <p className="whitespace-pre-wrap break-words"><LinkedText text={n.body} /></p>
             {replaced && n.file_url && (
               <button type="button" onClick={() => setZoom({ slide: earlier(n.file_url!, slide), caption: `Slide ${slide ?? ''} — the earlier one this note was written on` })}
                 className="mt-1 flex items-center gap-2 text-[12px] font-semibold underline-offset-2 hover:underline">

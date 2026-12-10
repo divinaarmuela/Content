@@ -1607,7 +1607,7 @@ export default function PostWindow({
             </ul>
           )
           const notesBox = id && post && (
-            <PostNotes slides={shown.slides} notes={notes} version={noteVersionOf(post)} onAdd={addNote} />
+            <PostNotes slides={shown.slides} notes={notes} version={noteVersionOf(post)} onAdd={addNote} tz={tz} />
           )
           const previewPane = (frame?: string, intro?: string) => (
             <PostPreviewPane playable={playable} videoFor={(url, label) => videoView({ url, type: 'video' }, label, 'h-full w-full')} previews={storyPlan?.ok ? preview.networks.map(n => ({ ...n, problems: (n.problems ?? []).filter(x => !/Story takes exactly one|cannot mix photos and video/i.test(x)) })) : preview.networks} intro={intro}
