@@ -67,8 +67,8 @@ export default function AiAgentsPage() {
     <div className={`hm aia ${archivo.variable} ${sometype.variable}`}>
       <MdNav />
       <main>
-        <section className="aia-top">
-        <div className="aia-top-bg" aria-hidden="true">
+        <section className="aia-herowrap">
+        <div className="aia-herobg" aria-hidden="true">
           <Silk color="#b08a6c" sheenColor="#f9f4eb" speed={3} scale={1.1} sheen={0.5} depth={0.3} glow={0} noiseIntensity={1.2}
             rotation={-0.2} mouseInteraction={false} clickRipple={false} />
         </div>

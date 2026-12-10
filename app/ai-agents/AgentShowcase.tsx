@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
 import { DEMO_AGENTS, DEMO_LIMITS, type DemoAgent, type DemoAgentId } from '../lib/demo-agents-core'
@@ -285,6 +285,30 @@ function App({ agent, shown, dock, setDock, bookHref }: {
   // the corner window opened on its chat: the cursor is in the box
   useEffect(() => { if (dock === 'chat') inputRef.current?.focus({ preventScroll: true }) }, [dock])
 
+  /* THE KEYBOARD ON A PHONE (the owner, 10 Dec 2026: "a black cover is blocking the input once opened"): a phone's
+   * keyboard does not shrink the page, it slides the visible part over it, so a full-screen window pinned to the
+   * page had its message bar under the keyboard and a black gap in view. The window follows the visible part instead. */
+  const dockRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null
+    if (!vv || dock === 'shut') return
+    const phone = window.matchMedia('(max-width: 640px)')
+    const fit = () => {
+      const el = dockRef.current
+      if (!el) return
+      if (!phone.matches) { el.style.removeProperty('--aia-vh'); el.style.removeProperty('--aia-vt'); return }
+      el.style.setProperty('--aia-vh', `${Math.round(vv.height)}px`)
+      el.style.setProperty('--aia-vt', `${Math.round(vv.offsetTop)}px`)
+      const log = dockLog.current
+      if (log) log.scrollTop = log.scrollHeight
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    phone.addEventListener('change', fit)
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); phone.removeEventListener('change', fit) }
+  }, [dock, shown])
+
   const send = (raw: string) => {
     const t = raw.trim()
     if (!t || busy || full) return
@@ -292,17 +316,28 @@ function App({ agent, shown, dock, setDock, bookHref }: {
     setDock('chat')
     void sendMessage({ text: t.slice(0, DEMO_LIMITS.input) })
   }
-  const said = (m: (typeof messages)[number]) => m.parts.filter(p => p.type === 'text').map(p => (p as { text?: string }).text ?? '').join('')
   const time = useClock()
 
   const home = <HomeBody agent={agent} ask={send} chat={() => setDock('chat')} busy={busy} />
   const thread = (
     <>
       <p className="aia-msg aia-bot">{agent.hello}</p>
-      {messages.map(m => {
-        const t = said(m)
-        return t ? <p key={m.id} className={`aia-msg ${m.role === 'user' ? 'aia-me' : 'aia-bot'}`}>{t}</p> : null
-      })}
+      {messages.map(m => (
+        // THE TOOL, SEEN (10 Dec 2026, "so we know tool calling works"): the parts in the order they came, so the
+        // confirmation email the agent sends is its own line between what it said before and after
+        <Fragment key={m.id}>
+          {m.parts.map((part, i) => {
+            if (part.type === 'text') {
+              const t = (part as { text?: string }).text?.trim()
+              return t ? <p key={i} className={`aia-msg ${m.role === 'user' ? 'aia-me' : 'aia-bot'}`}>{t}</p> : null
+            }
+            if (part.type !== 'tool-send_confirmation') return null
+            const tp = part as unknown as { state: string; output?: { ok?: boolean; sent_to?: string } }
+            if (tp.state !== 'output-available') return <p key={i} className="aia-working" role="status">Sending the email…</p>
+            return tp.output?.ok ? <p key={i} className="aia-msg aia-bot aia-action" role="status"><span aria-hidden>✓</span> Confirmation emailed to {tp.output.sent_to}</p> : null
+          })}
+        </Fragment>
+      ))}
       {status === 'submitted' && <p className="aia-working" role="status">{agent.persona} is typing…</p>}
       {error && <p className="aia-msg aia-bot aia-problem" role="alert">{problemWords(error)}</p>}
       {full && <p className="aia-msg aia-bot">That is the end of this demo chat. <a href={bookHref}>Book a call</a> and we will show you one built for your business.</p>}
@@ -361,7 +396,7 @@ function App({ agent, shown, dock, setDock, bookHref }: {
         </button>
       )}
       {shown && dock !== 'shut' && (
-        <div className="aia-dock" role="dialog" aria-label={`${agent.business}: AI agent, demo`} data-view={dock} data-lenis-prevent>
+        <div className="aia-dock" ref={dockRef} role="dialog" aria-label={`${agent.business}: AI agent, demo`} data-view={dock} data-lenis-prevent>
           <div className="aia-dock-head">
             {dock === 'chat'
               ? <button type="button" className="aia-icon" onClick={() => setDock('home')} aria-label="Back to the home screen">{Icon.back}</button>

@@ -7,9 +7,9 @@
 /* ── the page ────────────────────────────────────────────────────────────── */
 /* THE HERO (10 Dec 2026, "a very good hero section"): the headline and the ask on the left, a conversation playing on
    the right (HeroChat), React Bits' Silk moving slowly behind both, darkened so the words always read. */
-.aia .aia-top { position: relative; overflow: hidden; isolation: isolate; }
-.aia .aia-top-bg { position: absolute; inset: 0; z-index: -1; }
-.aia .aia-top-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+.aia .aia-herowrap { position: relative; overflow: hidden; isolation: isolate; }
+.aia .aia-herobg { position: absolute; inset: 0; z-index: -1; }
+.aia .aia-herobg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(11, 11, 11, 0.8) 0%, rgba(11, 11, 11, 0.35) 50%, rgba(11, 11, 11, 0.05) 100%),
               linear-gradient(180deg, rgba(11, 11, 11, 0.45) 0%, rgba(11, 11, 11, 0) 25%, rgba(11, 11, 11, 0) 70%, #0b0b0b 100%); }
 .aia .aia-hero { display: grid; gap: 56px; align-items: center; min-height: min(100svh, 900px); padding-top: 110px; padding-bottom: 60px; }
@@ -263,6 +263,8 @@
 .aia .aia-bot { align-self: flex-start; background: var(--p-bot); color: var(--p-ink); border-bottom-left-radius: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .aia .aia-me { align-self: flex-end; background: var(--p-me); color: var(--p-me-ink); border-bottom-right-radius: 6px; }
 .aia .aia-working { align-self: flex-start; padding: 0 6px; font-size: 12px; color: var(--p-soft); }
+.aia .aia-action { display: flex; align-items: center; gap: 8px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(127, 217, 168, 0.55); }
+.aia .aia-action span { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #7FD9A8; color: #0b0b0b; font-size: 11px; }
 .aia .aia-problem { box-shadow: inset 0 0 0 1px var(--p-accent-flat); }
 .aia .aia-msg a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .aia .aia-form { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 5px 5px 5px 16px; background: var(--p-field); border: 1px solid var(--p-line); border-radius: 999px;
@@ -419,7 +421,7 @@
 
 /* on a phone the agent takes the whole screen */
 @media (max-width: 640px) {
-  .aia .aia-dock { inset: 0; width: 100%; max-width: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .aia .aia-dock { inset: auto 0 auto 0; top: var(--aia-vt, 0px); width: 100%; max-width: none; height: var(--aia-vh, 100dvh); border-radius: 0; box-shadow: none; animation: none; }
   .aia .aia-dock-head { padding-top: max(14px, env(safe-area-inset-top)); }
   .aia .aia-dock .aia-form { margin-bottom: max(14px, env(safe-area-inset-bottom)); }
   .aia .aia-launch { right: 14px; bottom: 14px; }

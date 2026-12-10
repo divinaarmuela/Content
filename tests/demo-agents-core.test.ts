@@ -28,7 +28,9 @@ describe('the five demo agents', () => {
       const said = demoAgentInstructions(a, 'Wednesday 9 December 2026, 2:00 pm')
       expect(said).toContain('FICTIONAL business made by MD Media')
       expect(said).toContain('Answer only from the FACTS below')
-      expect(said).toContain('never ask for a phone number, an email, an address or a surname')
+      // an email only for the confirmation they asked for (10 Dec 2026, demo-agents-email.test.ts); nothing else
+      expect(said).toContain('never ask for a phone number, an address or a surname')
+      expect(said).toContain('Ask for an email address only as below')
       expect(said).toContain('That was a demo, so nothing was really booked.')
       expect(said).toContain(a.facts[0])
       expect(said).toContain('Wednesday 9 December 2026, 2:00 pm')
