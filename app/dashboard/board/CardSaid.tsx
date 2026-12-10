@@ -9,6 +9,7 @@ import MentionBox from '../MentionBox'
 import { splitSlideTag } from '../../lib/slide-comment-core'
 import type { CardPerson } from '../../lib/card-people-core'
 import CommentReactions from './CommentReactions'
+import { LinkedText } from '../../components/LinkedText'
 
 /**
  * WHAT WAS SAID — the one comments section, drawn the same on the Editor
@@ -88,7 +89,8 @@ export default function CardSaid({
               {c.visibility === 'client' && roleOf(c.author_id) !== 'client' && <Chip tone="blue" className="px-2 py-0.5">Client sees this</Chip>}
               {roleOf(c.author_id) === 'client' && <Chip tone="amber" className="px-2 py-0.5">Client</Chip>}
             </p>
-            <p className="mt-1 whitespace-pre-wrap">{rest}</p>
+            {/* links in a comment open (the owner, 10 Dec 2026: "why are comments not hyperlink") */}
+            <p className="mt-1 whitespace-pre-wrap break-words"><LinkedText text={rest} /></p>
             {itemId && <CommentReactions itemId={itemId} commentId={c.id} reactions={c.reactions} meId={meId} nameOf={uid => nameOf(uid)} />}
           </div>
         )
