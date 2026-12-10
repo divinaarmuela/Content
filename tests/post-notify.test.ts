@@ -98,15 +98,16 @@ describe('notifyPostMove — after the write landed', () => {
     expect(h.emails).toHaveLength(0)
   })
 
-  it('Send for quality check emails nobody (10 Dec 2026)', async () => {
+  it('Send for quality check reaches the quality checker only', async () => {
     const row = { ...basePost, stage: 'draft', sent_version: null, draft_version: 1 }
     seed([row])
     const post = state(row)
     const plan = planPostTransition(post, 'send_to_qc', { id: 'cath', hats: ['creator', 'scheduler'] }, {}, { now: NOW, accounts: [{ id: 'acc-ig', platform: 'instagram', live: true }] })
     if (!plan.ok) throw new Error(plan.reason)
     await notifyPostMove({ plan, post: land(post, plan.patch), actor: { id: 'cath', name: 'Cath', email: 'cath@x.invalid' }, now: NOW })
-    // not emailed since 10 Dec 2026 (the owner: "only not approved and comments … for Joy as well")
-    expect(h.emails).toHaveLength(0)
+    expect(h.emails.map(e => e.recipientEmail)).toEqual(['joy@x.invalid'])
+    expect(h.emails[0]).toMatchObject({ subject: 'Quality check: Spring menu', actorName: 'Cath' })
+    expect(h.emails.some(e => e.toClient === true)).toBe(false)
   })
 })
 
@@ -255,8 +256,8 @@ describe('the seams P1\'s engine calls', () => {
     if (!plan.ok) throw new Error(plan.reason)
     const { sendPostNotice } = await import('../app/lib/post-notify')
     await sendPostNotice({ to: 'quality_checkers', action: 'send_to_qc', person_id: null, post: land(post, plan.patch), actor: { id: 'cath', name: 'Cath' }, event: plan.event })
-    // Send for quality check is not emailed since 10 Dec 2026
-    expect(h.emails).toHaveLength(0)
+    expect(h.emails).toHaveLength(1)
+    expect(h.emails[0]).toMatchObject({ recipientEmail: 'joy@x.invalid', actorName: 'Cath', actorEmail: 'cath@x.invalid', entityId: 'p1#r5' })
   })
 
   it('one post sent from the engine is a round of one: from Divina, of the frozen version, only the client list; a link emails nobody', async () => {

@@ -155,8 +155,7 @@ describe('who hears about each move (decision 14: the next person is always told
   it('Send for quality check tells the quality checker, and the words say what to do', () => {
     const { plan, after } = run(mk(), 'send_to_qc', actor('cath', ['creator', 'scheduler']))
     const planned = planMoveEmails({ ...plan, version: plan.event.version, post: after, roster: roster(), actorId: 'cath', now: NOW })
-    // not emailed since 10 Dec 2026 (the owner: "only not approved and comments") — the words stay for the bell
-    expect(planned.ok && planned.emails).toEqual([])
+    expect(planned.ok && planned.emails.map(e => [e.person.id, e.target])).toEqual([['joy', 'quality_checkers']])
     const w = moveWords('send_to_qc', 'quality_checkers', { title: 'Spring menu', actor: 'Cath', when: null, post: after })!
     expect(w.subject).toBe('Quality check: Spring menu')
     expect(w.lines).toEqual(['Cath sent Spring menu for the quality check (version 1).', 'Open it, then press Passed, or Ask for a change.'])

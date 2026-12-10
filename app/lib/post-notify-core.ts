@@ -254,6 +254,8 @@ export type MoveEmailPlan =
  *  asked for a change (their comment is in it), the team's own Ask for a change, and a post that did not go through. A client's comment on its own is
  *  emailed from the portal's own route, not from here. */
 export const EMAILED_MOVES: ReadonlySet<string> = new Set([
+  // a post waiting for its quality check: the checker has to know (the owner, 10 Dec 2026: "that one needs")
+  'send_to_qc',
   'client_not_approved', 'client_ask_change', 'ask_change',
   'booking_failed', 'record_failed', 'record_partial',
 ])
