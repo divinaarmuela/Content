@@ -61,7 +61,6 @@ export default function HeroChat() {
         </div>
         <div className="aia-hc-foot hm-mono">
           <span className={step >= 3 ? 'is-on' : ''}>{s.took}</span>
-          <span>{i + 1} / {SCENES.length}</span>
         </div>
       </div>
     </div>

@@ -74,18 +74,12 @@ export default function AiAgentsPage() {
         </div>
         <div className="hm-wrap aia-hero">
           <div className="aia-hero-copy">
-            <p className="hm-mono aia-eyebrow"><span className="aia-live" />AI agents · custom built in Melbourne</p>
             <h1>Every enquiry answered. <em>In seconds.</em></h1>
             <p className="aia-hero-lede">Your customers ask at 11 pm and expect an answer now, not tomorrow morning. We build an AI agent for your website that replies day and night, takes the booking or the enquiry, and hands your team a ready job.</p>
             <div className="aia-hero-ctas">
               <a className="aia-cta aia-cta-fill" href={BOOK}>Get one for your business</a>
               <a className="aia-cta-text" href="#try">Try one first ↓</a>
             </div>
-            <ul className="aia-hero-proof hm-mono">
-              <li>Built around your business</li>
-              <li>Answers only what you approve</li>
-              <li>A person can always take over</li>
-            </ul>
           </div>
           <HeroChat />
         </div>
