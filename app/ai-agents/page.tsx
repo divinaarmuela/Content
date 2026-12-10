@@ -4,6 +4,8 @@ import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import '../components/home-v2/home.css'
 import AgentShowcase from './AgentShowcase'
+import HeroChat from './HeroChat'
+import Silk from './Silk'
 import './ai-agents.css'
 
 /**
@@ -65,13 +67,29 @@ export default function AiAgentsPage() {
     <div className={`hm aia ${archivo.variable} ${sometype.variable}`}>
       <MdNav />
       <main>
-        <div className="hm-wrap aia-hero">
-          <h1>AI agents.</h1>
-          <div className="aia-hero-side">
-            <p>Your customers ask a question and expect an answer now, not tomorrow morning. An AI agent is a custom-built assistant on your website that replies in seconds, day and night, takes the booking or the enquiry, and hands your team a ready job.</p>
-            <a className="aia-cta" href={BOOK}>Get one for your business</a>
-          </div>
+        <section className="aia-top">
+        <div className="aia-top-bg" aria-hidden="true">
+          <Silk color="#b08a6c" sheenColor="#f9f4eb" speed={3} scale={1.1} sheen={0.5} depth={0.3} glow={0} noiseIntensity={1.2}
+            rotation={-0.2} mouseInteraction={false} clickRipple={false} />
         </div>
+        <div className="hm-wrap aia-hero">
+          <div className="aia-hero-copy">
+            <p className="hm-mono aia-eyebrow"><span className="aia-live" />AI agents · custom built in Melbourne</p>
+            <h1>Every enquiry answered. <em>In seconds.</em></h1>
+            <p className="aia-hero-lede">Your customers ask at 11 pm and expect an answer now, not tomorrow morning. We build an AI agent for your website that replies day and night, takes the booking or the enquiry, and hands your team a ready job.</p>
+            <div className="aia-hero-ctas">
+              <a className="aia-cta aia-cta-fill" href={BOOK}>Get one for your business</a>
+              <a className="aia-cta-text" href="#try">Try one first ↓</a>
+            </div>
+            <ul className="aia-hero-proof hm-mono">
+              <li>Built around your business</li>
+              <li>Answers only what you approve</li>
+              <li>A person can always take over</li>
+            </ul>
+          </div>
+          <HeroChat />
+        </div>
+        </section>
 
         <div className="hm-wrap hm-sec">
           <div className="hm-mono hm-label"><span>Why speed matters</span></div>
@@ -86,7 +104,7 @@ export default function AiAgentsPage() {
           </ul>
         </div>
 
-        <div className="hm-wrap hm-sec">
+        <div className="hm-wrap hm-sec" id="try">
           <div className="hm-mono hm-label"><span>Try one</span></div>
           <AgentShowcase bookHref={BOOK} />
         </div>

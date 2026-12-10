@@ -5,10 +5,60 @@
 .aia .aia-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── the page ────────────────────────────────────────────────────────────── */
-.aia .aia-hero { display: grid; gap: 28px; padding-top: clamp(120px, 20vh, 190px); padding-bottom: 72px; }
-.aia .aia-hero h1 { font-size: clamp(56px, 11vw, 148px); font-weight: 500; line-height: 0.92; letter-spacing: -0.045em; }
-.aia .aia-hero-side { display: grid; gap: 22px; max-width: 46ch; }
-.aia .aia-hero-side p { font-size: 17px; line-height: 1.55; color: var(--hm-dim); }
+/* THE HERO (10 Dec 2026, "a very good hero section"): the headline and the ask on the left, a conversation playing on
+   the right (HeroChat), React Bits' Silk moving slowly behind both, darkened so the words always read. */
+.aia .aia-top { position: relative; overflow: hidden; isolation: isolate; }
+.aia .aia-top-bg { position: absolute; inset: 0; z-index: -1; }
+.aia .aia-top-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 11, 11, 0.8) 0%, rgba(11, 11, 11, 0.35) 50%, rgba(11, 11, 11, 0.05) 100%),
+              linear-gradient(180deg, rgba(11, 11, 11, 0.45) 0%, rgba(11, 11, 11, 0) 25%, rgba(11, 11, 11, 0) 70%, #0b0b0b 100%); }
+.aia .aia-hero { display: grid; gap: 56px; align-items: center; min-height: min(100svh, 920px); padding-top: clamp(120px, 17vh, 170px); padding-bottom: 96px; }
+@media (min-width: 1020px) { .aia .aia-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 64px; } }
+.aia .aia-hero-copy { display: grid; gap: 26px; }
+.aia .aia-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-dim); }
+.aia .aia-live { width: 8px; height: 8px; border-radius: 50%; background: #7FD9A8; box-shadow: 0 0 0 0 rgba(127, 217, 168, 0.6); animation: aia-pulse 2.2s infinite; }
+@keyframes aia-pulse { 70% { box-shadow: 0 0 0 9px rgba(127, 217, 168, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 217, 168, 0); } }
+.aia .aia-hero h1 { font-size: clamp(48px, 7.4vw, 112px); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; max-width: 11ch; }
+.aia .aia-hero h1 em { font-style: normal; color: var(--hm-dim); }
+.aia .aia-hero-lede { font-size: 18px; line-height: 1.55; color: rgba(249, 244, 235, 0.72); max-width: 46ch; }
+.aia .aia-hero-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.aia .aia-cta.aia-cta-fill { background: var(--hm-ink); color: var(--hm-bg); }
+.aia .aia-cta.aia-cta-fill:hover { background: transparent; color: var(--hm-ink); }
+.aia .aia-cta-text { font-size: 15px; color: var(--hm-dim); text-decoration: underline; text-underline-offset: 4px; }
+.aia .aia-cta-text:hover { color: var(--hm-ink); }
+.aia .aia-hero-proof { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-top: 22px; border-top: 1px solid var(--hm-line); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hm-dim); }
+.aia .aia-hero-proof li::before { content: '✓'; margin-right: 8px; color: var(--hm-ink); }
+
+/* the conversation that plays in the hero */
+.aia .aia-hc { position: relative; justify-self: center; width: min(100%, 430px); }
+.aia .aia-hc-glow { position: absolute; inset: 8% -6% -4%; z-index: -1; border-radius: 50%; background: var(--p-orb-glow); filter: blur(70px); opacity: 0.55; transition: background 0.8s; }
+.aia .aia-hc-card { display: grid; grid-template-rows: auto 1fr auto; min-height: 400px; border-radius: 28px; overflow: hidden;
+  background: rgba(17, 15, 14, 0.78); border: 1px solid rgba(249, 244, 235, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: aia-hc-in 0.5s ease both; }
+@keyframes aia-hc-in { from { opacity: 0; transform: translateY(10px); } }
+.aia .aia-hc-top { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid rgba(249, 244, 235, 0.08); }
+.aia .aia-hc-top b { display: block; font-size: 15px; font-weight: 600; color: var(--hm-ink); }
+.aia .aia-hc-top small { font-size: 12px; color: #7FD9A8; }
+.aia .aia-hc-orb { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--p-orb); box-shadow: 0 0 18px var(--p-orb-glow); }
+.aia .aia-hc-when { margin-left: auto; font-size: 11px; color: var(--hm-dim); }
+.aia .aia-hc-body { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 20px 18px; }
+.aia .aia-hc-body p { max-width: 82%; padding: 11px 14px; font-size: 14.5px; line-height: 1.45; border-radius: 18px; animation: aia-msg 0.35s ease both; }
+@keyframes aia-msg { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.aia .aia-hc-me { align-self: flex-end; background: var(--p-me); color: var(--p-me-ink); border-bottom-right-radius: 6px; }
+.aia .aia-hc-bot { align-self: flex-start; background: rgba(249, 244, 235, 0.08); color: var(--hm-ink); border-bottom-left-radius: 6px; }
+.aia .aia-hc-dots { display: flex; gap: 5px; }
+.aia .aia-hc-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--hm-dim); animation: aia-dot 1s infinite; }
+.aia .aia-hc-dots i:nth-child(2) { animation-delay: 0.15s; }
+.aia .aia-hc-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes aia-dot { 50% { transform: translateY(-4px); opacity: 0.5; } }
+.aia .aia-hc-done { align-self: stretch; max-width: none !important; display: flex; align-items: center; gap: 10px; font-size: 13.5px !important; font-weight: 500;
+  color: var(--hm-ink); background: rgba(127, 217, 168, 0.1); border: 1px solid rgba(127, 217, 168, 0.35); border-radius: 14px !important; }
+.aia .aia-hc-done span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #7FD9A8; color: #0b0b0b; font-size: 11px; }
+.aia .aia-hc-foot { display: flex; justify-content: space-between; padding: 12px 18px; font-size: 11px; color: var(--hm-faint); border-top: 1px solid rgba(249, 244, 235, 0.08); }
+.aia .aia-hc-foot .is-on { color: #7FD9A8; }
+@media (prefers-reduced-motion: reduce) {
+  .aia .aia-live, .aia .aia-hc-card, .aia .aia-hc-body p, .aia .aia-hc-dots i { animation: none; }
+}
 .aia .aia-cta { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 1px solid var(--hm-ink); border-radius: 999px;
   font-size: 15px; font-weight: 500; color: var(--hm-ink); transition: background 0.15s, color 0.15s; }
 .aia .aia-cta:hover { background: var(--hm-ink); color: var(--hm-bg); }
