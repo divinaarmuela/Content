@@ -109,12 +109,10 @@ describe('an email reports a fact the LANDED post shows (audit V14)', () => {
     const booked = mk({ stage: 'booked', sent_version: 1, draft_version: 2, booking: { job_ids: [], pending: true, at: NOW, for_time: LATER } })
     const { plan, after } = run(booked, 'booking_done', actor(null as unknown as string, ['system']), { job_ids: ['job-1'] })
     const planned = planMoveEmails({ ...plan, version: plan.event.version, post: after, roster: roster(), actorId: 'cath', now: NOW })
-    // not Joy: a quality reviewer hears "Booked in" only for a post assigned to her or one she made
-    expect(planned.ok && planned.emails.map(e => e.person.id)).toEqual(['manal', 'akmal'])
-    // the same email against a post whose booking FAILED in the meantime: nobody is told it was booked
+    // "Booked in" is emailed to nobody since 10 Dec 2026 (Raven: "flooded … only on contents that didn't push through")
+    expect(planned.ok && planned.emails).toEqual([])
     const failed = { ...after, stage: 'ready' as const, booking: null, problem: 'Instagram refused it.' }
-    const refused = planMoveEmails({ ...plan, version: plan.event.version, post: failed, roster: roster(), actorId: 'cath', now: NOW })
-    expect(refused).toMatchObject({ ok: false, reason: expect.stringMatching(/Ready to post, not Booked in/) })
+    expect(factProblem('booking_done', failed)).toMatch(/Ready to post, not Booked in/)
     expect(factProblem('booking_done', { ...after, booking: { job_ids: ['job-1'], pending: true, at: NOW, for_time: LATER } }))
       .toMatch(/no finished booking/)
   })
@@ -157,7 +155,8 @@ describe('who hears about each move (decision 14: the next person is always told
   it('Send for quality check tells the quality checker, and the words say what to do', () => {
     const { plan, after } = run(mk(), 'send_to_qc', actor('cath', ['creator', 'scheduler']))
     const planned = planMoveEmails({ ...plan, version: plan.event.version, post: after, roster: roster(), actorId: 'cath', now: NOW })
-    expect(planned.ok && planned.emails.map(e => [e.person.id, e.target])).toEqual([['joy', 'quality_checkers']])
+    // not emailed since 10 Dec 2026 (the owner: "only not approved and comments") — the words stay for the bell
+    expect(planned.ok && planned.emails).toEqual([])
     const w = moveWords('send_to_qc', 'quality_checkers', { title: 'Spring menu', actor: 'Cath', when: null, post: after })!
     expect(w.subject).toBe('Quality check: Spring menu')
     expect(w.lines).toEqual(['Cath sent Spring menu for the quality check (version 1).', 'Open it, then press Passed, or Ask for a change.'])
@@ -174,7 +173,8 @@ describe('who hears about each move (decision 14: the next person is always told
     const wc = mk({ stage: 'with_client', sent_version: 1, draft_version: 2, client_send: { version: 1, at: NOW, to: ['jordan@tkbg.com.au'], via: 'email', approve_by: '2026-10-02T06:00:00.000Z', for_time: LATER } })
     const client = run(wc, 'client_approve', actor('portal', ['client']), { version: 1 })
     const planned = planMoveEmails({ ...client.plan, version: client.plan.event.version, post: client.after, roster: roster(), actorId: 'portal', now: NOW })
-    expect(planned.ok && planned.emails.map(e => e.person.id)).toEqual(['raven', 'joy', 'manal', 'akmal'])
+    // an approval is not emailed since 10 Dec 2026
+    expect(planned.ok && planned.emails).toEqual([])
 
     const mgr = run(wc, 'approve_for_client', actor('manal', ['am']), { version: 1, agreed_via: 'whatsapp' })
     const words = moveWords('approve_for_client', 'schedulers', {
@@ -187,7 +187,8 @@ describe('who hears about each move (decision 14: the next person is always told
     const ready = mk({ stage: 'ready', sent_version: 1, draft_version: 2, approval: { version: 1, by: 'portal', hat: 'client', at: NOW } })
     const { plan, after } = run(ready, 'change_time', actor('cath', ['scheduler']), { scheduled_for: '2026-10-03T08:00:00.000Z' })
     const planned = planMoveEmails({ ...plan, version: plan.event.version, post: after, roster: roster(), actorId: 'cath', now: NOW })
-    expect(planned.ok && planned.emails.map(e => [e.person.id, e.target])).toEqual([['joy', 'client'], ['manal', 'client'], ['akmal', 'client']])
+    // not emailed since 10 Dec 2026
+    expect(planned.ok && planned.emails).toEqual([])
     const w = moveWords('change_time', 'client', { title: 'Spring menu', actor: 'Cath', when: 'Fri 3 Oct', previousWhen: 'Thu 2 Oct', post: after })!
     expect(w.lines.join(' ')).toContain('Please tell them the new time — the app never emails a client on its own.')
     expect(moveWords('change_time', 'schedulers', { title: 't', actor: 'a', when: null, post: after })).toBeNull()

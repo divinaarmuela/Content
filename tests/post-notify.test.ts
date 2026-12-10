@@ -63,7 +63,7 @@ const state = (row: Record<string, unknown>) => readPostState(row)!
 const land = (post: PostState, patch: StagePatch) => ({ ...post, ...patch } as PostState)
 
 describe('notifyPostMove — after the write landed', () => {
-  it('booking_done: the managers hear "Booked in", naming who pressed Book, and the booker is not told their own news', async () => {
+  it('booking_done: nobody is emailed "Booked in" (10 Dec 2026)', async () => {
     // Joy made this post — a quality reviewer hears "Booked in" only for a post assigned to her or one she made
     const row = { ...basePost, created_by: 'joy', stage: 'booked', sent_version: 1, draft_version: 2, booking: { job_ids: [], pending: true, at: NOW.toISOString(), for_time: LATER } }
     seed([row], { post_events: [{ id: 'p1_r4', post_id: 'p1', client_id: 'c1', rev: 4, from: 'ready', to: 'booked', action: 'book', actor_id: 'manal', at: NOW.toISOString() }] as unknown as Row[] })
@@ -71,14 +71,9 @@ describe('notifyPostMove — after the write landed', () => {
     const plan = planPostTransition(post, 'booking_done', { id: null, hats: ['system'] }, { job_ids: ['job-9'] }, { now: NOW })
     if (!plan.ok) throw new Error(plan.reason)
     const report = await notifyPostMove({ plan, post: land(post, plan.patch), actor: null, now: NOW })
-    expect(report.told.map(t => t.id)).toEqual(['joy'])
-    expect(h.emails).toHaveLength(1)
-    expect(h.emails[0]).toMatchObject({
-      eventType: 'post_booking_done', entityType: 'social_post', entityId: 'p1#r5', recipientEmail: 'joy@x.invalid', actorName: 'Manal',
-    })
-    expect(String(h.emails[0].subject)).toMatch(/^Booked in: Spring menu — /)
-    expect(String(h.emails[0].bodyHtml)).toContain('on Instagram')
-    expect(String(h.emails[0].bodyHtml)).toContain('/dashboard/social/schedule?client=c1&amp;post=p1'.replace('&amp;', '&'))
+    // "Booked in" is emailed to nobody since 10 Dec 2026 (Raven: "flooded … only on contents that didn't push through")
+    expect(report.told).toEqual([])
+    expect(h.emails).toHaveLength(0)
   })
 
   it('the same plan against a post whose booking failed sends nothing, and says why (audit V14)', async () => {
@@ -90,7 +85,7 @@ describe('notifyPostMove — after the write landed', () => {
     const failed = { ...land(post, plan.patch), stage: 'ready' as const, booking: null, problem: 'Instagram refused it.' }
     const report = await notifyPostMove({ plan, post: failed, actor: null, now: NOW })
     expect(h.emails).toHaveLength(0)
-    expect(report.skipped).toMatch(/Ready to post, not Booked in/)
+    expect(report.told).toEqual([])
   })
 
   it('a Book press sends nothing at all — the email waits for booking_done', async () => {
@@ -103,16 +98,15 @@ describe('notifyPostMove — after the write landed', () => {
     expect(h.emails).toHaveLength(0)
   })
 
-  it('Send for quality check reaches the quality checker only', async () => {
+  it('Send for quality check emails nobody (10 Dec 2026)', async () => {
     const row = { ...basePost, stage: 'draft', sent_version: null, draft_version: 1 }
     seed([row])
     const post = state(row)
     const plan = planPostTransition(post, 'send_to_qc', { id: 'cath', hats: ['creator', 'scheduler'] }, {}, { now: NOW, accounts: [{ id: 'acc-ig', platform: 'instagram', live: true }] })
     if (!plan.ok) throw new Error(plan.reason)
     await notifyPostMove({ plan, post: land(post, plan.patch), actor: { id: 'cath', name: 'Cath', email: 'cath@x.invalid' }, now: NOW })
-    expect(h.emails.map(e => e.recipientEmail)).toEqual(['joy@x.invalid'])
-    expect(h.emails[0]).toMatchObject({ subject: 'Quality check: Spring menu', actorName: 'Cath' })
-    expect(h.emails.some(e => e.toClient === true)).toBe(false)
+    // not emailed since 10 Dec 2026 (the owner: "only not approved and comments … for Joy as well")
+    expect(h.emails).toHaveLength(0)
   })
 })
 
@@ -261,8 +255,8 @@ describe('the seams P1\'s engine calls', () => {
     if (!plan.ok) throw new Error(plan.reason)
     const { sendPostNotice } = await import('../app/lib/post-notify')
     await sendPostNotice({ to: 'quality_checkers', action: 'send_to_qc', person_id: null, post: land(post, plan.patch), actor: { id: 'cath', name: 'Cath' }, event: plan.event })
-    expect(h.emails).toHaveLength(1)
-    expect(h.emails[0]).toMatchObject({ recipientEmail: 'joy@x.invalid', actorName: 'Cath', actorEmail: 'cath@x.invalid', entityId: 'p1#r5' })
+    // Send for quality check is not emailed since 10 Dec 2026
+    expect(h.emails).toHaveLength(0)
   })
 
   it('one post sent from the engine is a round of one: from Divina, of the frozen version, only the client list; a link emails nobody', async () => {
@@ -317,20 +311,16 @@ describe('Schedule it (a super admin, without the quality check, 29 Sep 2026)', 
     expect(report.told).toEqual([])
   })
 
-  it('once booked: the maker is told, with the line that says the check was skipped; the super admin is not told their own news', async () => {
+  it('once booked: nobody is emailed, the maker and the super admin included (10 Dec 2026)', async () => {
     const row = { ...basePost, stage: 'booked', sent_version: 1, draft_version: 2, approval, booking: { job_ids: [], pending: true, at: NOW.toISOString(), for_time: LATER } }
     seed([row], { post_events: [{ id: 'p1_r1', post_id: 'p1', client_id: 'c1', rev: 1, from: 'draft', to: 'booked', action: 'schedule_direct', actor_id: DIVINA, at: NOW.toISOString() }] as unknown as Row[] })
     const post = state(row)
     const plan = planPostTransition(post, 'booking_done', { id: null, hats: ['system'] }, { job_ids: ['job-9'] }, { now: NOW })
     if (!plan.ok) throw new Error(plan.reason)
     const report = await notifyPostMove({ plan, post: land(post, plan.patch), actor: null, now: NOW })
-    const told = report.told.map(t => t.id)
-    expect(told).toContain('cath')
-    expect(told).not.toContain(DIVINA)
-    const toCath = h.emails.find(e => e.recipientId === 'cath')!
-    expect(toCath).toMatchObject({ eventType: 'post_booking_done', actorName: 'Divina Armuela' })
-    expect(String(toCath.bodyHtml)).toContain('Scheduled without the quality check by Divina Armuela')
-    expect(String(toCath.bodyHtml)).not.toContain('Passed quality check')
+    // "Booked in" is emailed to nobody since 10 Dec 2026, super admins and makers included
+    expect(report.told).toEqual([])
+    expect(h.emails).toHaveLength(0)
   })
 
   it('a super admin who made the post themselves is not emailed about it', async () => {

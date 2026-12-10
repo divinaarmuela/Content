@@ -56,13 +56,12 @@ describe('the inbox address', () => {
 })
 
 describe('a client’s word on a post', () => {
-  it('an approval goes to the client’s managers AND the inbox, on a client it is not on', () => {
+  it('an approval is not emailed to anyone (the owner, 10 Dec 2026: "only not approved and comments")', () => {
     const r = plan('client_ok', post(), [KARLY, RAVEN, CONTACT, OTHER])
-    expect(r.ok && r.emails.map(e => e.person.id)).toEqual(['karly', 'contact'])
-    expect(r.ok && r.emails.map(e => e.target)).toEqual(['account_managers', 'account_managers'])
+    expect(r.ok && r.emails).toEqual([])
   })
 
-  it('so does a no, and an approval that books a waiting post', () => {
+  it('a no goes to the client’s managers AND the inbox', () => {
     const no = post({ stage: 'draft', booking: null, client_review: { version: 2, verdict: 'not_approved', note: 'Change the cover', by: 'Paula', at: '2026-11-27T05:00:00.000Z' } })
     const r = plan('client_not_approved', no, [KARLY, CONTACT])
     expect(r.ok && r.emails.map(e => e.person.id)).toEqual(['karly', 'contact'])
@@ -71,15 +70,16 @@ describe('a client’s word on a post', () => {
   })
 
   it('it is not told twice when it is already on the client, and not at all when switched off or missing', () => {
+    const no = post({ stage: 'draft', booking: null, client_review: { version: 2, verdict: 'not_approved', note: 'Change the cover', by: 'Paula', at: '2026-11-27T05:00:00.000Z' } })
     const on = planMoveEmails({
-      action: 'client_ok', from: 'booked', to: 'booked', version: 2,
-      effects: [{ when: 'after', kind: 'notify', to: 'account_managers', action: 'client_ok' as never }],
-      post: post(), roster: { people: [KARLY, CONTACT], clientTeamIds: ['karly', 'contact'], defaultSchedulerIds: [] }, actorId: null, now: '2026-11-27T05:00:00.000Z',
+      action: 'client_not_approved', from: 'booked', to: 'draft', version: 2,
+      effects: [{ when: 'after', kind: 'notify', to: 'account_managers', action: 'client_not_approved' as never }],
+      post: no, roster: { people: [KARLY, CONTACT], clientTeamIds: ['karly', 'contact'], defaultSchedulerIds: [] }, actorId: null, now: '2026-11-27T05:00:00.000Z',
     })
     expect(on.ok && on.emails.map(e => e.person.id)).toEqual(['karly', 'contact'])
-    const off = plan('client_ok', post(), [KARLY, CONTACT], null)
+    const off = plan('client_not_approved', no, [KARLY, CONTACT], null)
     expect(off.ok && off.emails.map(e => e.person.id)).toEqual(['karly'])
-    const none = plan('client_ok', post(), [KARLY])
+    const none = plan('client_not_approved', no, [KARLY])
     expect(none.ok && none.emails.map(e => e.person.id)).toEqual(['karly'])
   })
 
@@ -89,7 +89,8 @@ describe('a client’s word on a post', () => {
       effects: [{ when: 'after', kind: 'notify', to: 'account_managers', action: 'booking_done' as never }],
       post: post(), roster: roster([KARLY, CONTACT]), actorId: null, now: '2026-11-27T05:00:00.000Z',
     })
-    expect(r.ok && r.emails.map(e => e.person.id)).toEqual(['karly'])
+    // "Booked in" is not emailed at all now (10 Dec 2026)
+    expect(r.ok && r.emails).toEqual([])
   })
 })
 

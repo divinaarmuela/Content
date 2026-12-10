@@ -250,6 +250,14 @@ export type MoveEmailPlan =
  * change that leaves the post with a named person adds that person. The fact
  * is checked first: when it is not true of the landed post, nobody hears.
  */
+/** THE ONLY POSTING MOVES THAT SEND AN EMAIL, to anyone, super admins included (10 Dec 2026): the client said no or
+ *  asked for a change (their comment is in it), the team's own Ask for a change, and a post that did not go through. A client's comment on its own is
+ *  emailed from the portal's own route, not from here. */
+export const EMAILED_MOVES: ReadonlySet<string> = new Set([
+  'client_not_approved', 'client_ask_change', 'ask_change',
+  'booking_failed', 'record_failed', 'record_partial',
+])
+
 export function planMoveEmails(input: {
   action: PostAction | string
   from: PostStage
@@ -263,6 +271,11 @@ export function planMoveEmails(input: {
   /** the address that hears every client answer (client-answer-inbox-core); null adds nobody */
   inbox?: string | null
 }): MoveEmailPlan {
+  // ONLY WHAT NEEDS SOMEBODY IS EMAILED (the owner, 10 Dec 2026, after Raven: "I get flooded with notifications about
+  // all the contents I've scheduled … only on contents that didn't push through" — "no more notifications for everyone
+  // for this, including super admin" — "only not approved and comments okay"). 587 "Booked in" emails went out in the
+  // week before. Every other move is still on the post, its Log and the board; it is just not an email.
+  if (!EMAILED_MOVES.has(String(input.action))) return { ok: true, emails: [] }
   const targets = input.effects.filter((e): e is Extract<PostEffect, { kind: 'notify' }> => e.kind === 'notify')
   const next = nextPersonId({ from: input.from, to: input.to }, input.post, input.actorId, input.now)
   if (targets.length === 0 && !next) return { ok: true, emails: [] }
