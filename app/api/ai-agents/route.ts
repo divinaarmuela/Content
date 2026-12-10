@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from 'ai'
+import { convertToModelMessages, hasToolCall, stepCountIs, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { anthropic } from '@ai-sdk/anthropic'
 import { groq } from '@ai-sdk/groq'
 import { NextResponse } from 'next/server'
 import { table } from '@/lib/db'
-import { DEMO_EMAIL_LIMITS, DEMO_LIMITS, countDemoVisit, demoAgent, demoAgentInstructions, demoAgentModel, demoConfirmEmail, demoEmailAddress, demoOverLimit } from '../../lib/demo-agents-core'
+import { DEMO_EMAIL_LIMITS, DEMO_LIMITS, countDemoVisit, demoAgent, demoAgentInstructions, demoAgentModel, demoConfirmEmail, demoEmailAddress, demoEmailText, demoOverLimit } from '../../lib/demo-agents-core'
 import { sendSystemEmail } from '../../lib/mailer'
 
 export const maxDuration = 30
@@ -66,7 +66,9 @@ export async function POST(req: Request) {
     system: demoAgentInstructions(agent, now),
     messages: await convertToModelMessages(messages),
     maxOutputTokens: DEMO_LIMITS.reply,
-    stopWhen: stepCountIs(DEMO_LIMITS.steps),
+    // THE EMAIL ENDS THE TURN (the owner, 10 Dec 2026: "two confirmation replies"): the chat's card says what happened,
+    // so the model is not asked to say it again
+    stopWhen: [stepCountIs(DEMO_LIMITS.steps), hasToolCall('send_confirmation')],
     tools: {
       send_confirmation: tool({
         description: 'Email the visitor a confirmation of the booking or enquiry they just finished. Only after they said yes to an email and typed their address in this chat.',
@@ -86,7 +88,7 @@ export async function POST(req: Request) {
               return { ok: false as const, problem: 'The demo has sent as many emails as it can today.' }
             }
             if (process.env.DEMO_AGENTS_DRY_RUN !== '1') await sendSystemEmail({ to, subject: mail.subject, html: mail.html })
-            return { ok: true as const, sent_to: to }
+            return { ok: true as const, sent_to: to, summary: demoEmailText(summary, DEMO_EMAIL_LIMITS.summary) }
           } catch (e) {
             console.error('demo agent confirmation email failed:', e)
             return { ok: false as const, problem: 'The email could not be sent just now.' }

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
-import { DEMO_AGENTS, DEMO_LIMITS, type DemoAgent, type DemoAgentId } from '../lib/demo-agents-core'
+import { DEMO_AGENTS, DEMO_LIMITS, demoReplyText, type DemoAgent, type DemoAgentId } from '../lib/demo-agents-core'
 
 /**
  * THE FIVE AGENTS: THE PHONES SHOW THEM, THE CORNER RUNS THEM.
@@ -328,13 +328,19 @@ function App({ agent, shown, dock, setDock, bookHref }: {
         <Fragment key={m.id}>
           {m.parts.map((part, i) => {
             if (part.type === 'text') {
-              const t = (part as { text?: string }).text?.trim()
+              const raw = (part as { text?: string }).text ?? ''
+              const t = (m.role === 'user' ? raw : demoReplyText(raw)).trim()
               return t ? <p key={i} className={`aia-msg ${m.role === 'user' ? 'aia-me' : 'aia-bot'}`}>{t}</p> : null
             }
             if (part.type !== 'tool-send_confirmation') return null
-            const tp = part as unknown as { state: string; output?: { ok?: boolean; sent_to?: string } }
-            if (tp.state !== 'output-available') return <p key={i} className="aia-working" role="status">Sending the email…</p>
-            return tp.output?.ok ? <p key={i} className="aia-msg aia-bot aia-action" role="status"><span aria-hidden>✓</span> Confirmation emailed to {tp.output.sent_to}</p> : null
+            // A CARD, AS THE SITE'S OWN AGENT SHOWS A BOOKING (the owner, 10 Dec 2026: "no tool call ui like our main page")
+            const tp = part as unknown as { state: string; output?: { ok?: boolean; sent_to?: string; summary?: string; problem?: string } }
+            if (tp.state !== 'output-available' && tp.state !== 'output-error') {
+              return <div key={i} className="aia-card aia-card-busy" role="status"><span className="aia-dots" aria-hidden><i /><i /><i /></span><b>Sending your confirmation…</b></div>
+            }
+            return tp.output?.ok
+              ? <div key={i} className="aia-card" role="status" data-emailed><b><span aria-hidden>✓</span> Confirmation emailed</b><span>{tp.output.sent_to}</span>{tp.output.summary && <small>{tp.output.summary}</small>}</div>
+              : <div key={i} className="aia-card aia-card-no" role="alert"><b>The email was not sent</b><small>{tp.output?.problem ?? 'Something went wrong. Try again in a moment.'}</small></div>
           })}
         </Fragment>
       ))}

@@ -66,3 +66,19 @@ describe('the route keeps the fences', () => {
     expect(route).toMatch(/sendSystemEmail\(\{ to, subject: mail\.subject, html: mail\.html \}\)/)
   })
 })
+
+describe('the reply the visitor reads (10 Dec 2026)', () => {
+  it('takes out a note the model wrote to itself in brackets', async () => {
+    const { demoReplyText } = await import('../app/lib/demo-agents-core')
+    expect(demoReplyText('What is your email? (waiting for email)')).toBe('What is your email?')
+    expect(demoReplyText('Sure [sending] done')).toBe('Sure done')
+    expect(demoReplyText('Table for 2 (outside) at 7pm')).toBe('Table for 2 (outside) at 7pm')
+  })
+  it('ends the turn at the email, so the booking is not confirmed twice', async () => {
+    const fs = await import('node:fs')
+    const src = fs.readFileSync('app/api/ai-agents/route.ts', 'utf8')
+    expect(src).toContain("hasToolCall('send_confirmation')")
+    const { demoAgentInstructions, DEMO_AGENTS } = await import('../app/lib/demo-agents-core')
+    expect(demoAgentInstructions(DEMO_AGENTS[0], 'now')).toContain('do not confirm the booking again')
+  })
+})
