@@ -219,3 +219,36 @@ export async function sendBookingDetails(b: Booking, leadUrl: string | null): Pr
       invite(to, uids.block, call, null))
   }
 }
+
+/**
+ * TEMPORARY (11 Dec 2026, the owner: "delete all these test bookings"). Every upcoming, still-active call with who
+ * booked it, and a cancel for ONE call. Removed again once the test bookings are gone.
+ */
+export type UpcomingCall = { id: string; name: string; start_time: string; created_at: string; invitees: { name: string; email: string }[] }
+
+export async function listUpcomingCalls(): Promise<UpcomingCall[]> {
+  const me = (await cal('/users/me')).resource
+  const out: UpcomingCall[] = []
+  let token: string | null = null
+  for (let page = 0; page < 10; page++) {
+    const q = new URLSearchParams({ user: me.uri, count: '100', sort: 'start_time:asc', status: 'active', min_start_time: new Date().toISOString() })
+    if (token) q.set('page_token', token)
+    const j = await cal(`/scheduled_events?${q}`)
+    for (const e of j.collection ?? []) {
+      const id = String(e.uri).split('/').pop() ?? ''
+      const inv = await cal(`/scheduled_events/${id}/invitees?count=100`)
+      out.push({
+        id, name: String(e.name ?? 'Call'), start_time: String(e.start_time ?? ''), created_at: String(e.created_at ?? ''),
+        invitees: (inv.collection ?? []).filter((i: any) => i.status !== 'canceled').map((i: any) => ({ name: String(i.name ?? ''), email: String(i.email ?? '') })),
+      })
+    }
+    token = j.pagination?.next_page_token ?? null
+    if (!token) break
+  }
+  return out
+}
+
+export async function cancelCall(id: string): Promise<void> {
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) throw new Error('not a Calendly event id')
+  await cal(`/scheduled_events/${id}/cancellation`, { method: 'POST', body: JSON.stringify({ reason: 'Test booking removed' }) })
+}

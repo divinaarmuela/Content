@@ -151,6 +151,7 @@ export const config = {
     '/api/act-as/:path*',
     '/api/calendly/connect',
     '/api/calendly/bookings',
+    '/api/calendly/test-bookings',
     '/api/asana/:path*',
     '/api/assets/:path*',
     '/api/audience/:path*',
