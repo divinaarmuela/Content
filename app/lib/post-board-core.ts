@@ -28,7 +28,7 @@
 import {
   APPROVAL_STEPS_LABEL, MISSED_LABEL, POST_APPROVAL_LANES, POST_TRANSITIONS, ROW_OF, STAGE_LABEL, approveByOf,
   STAGE_WORDS, approvalLine, approvalStepsOf, changesAskedLine, checkPostTransition, clientSendLine, reminderWords,
-  HELD_FOR_CLIENT, heldForClient, STAGE_PAGE, WAITING_FOR_CLIENT, waitingForClient, waitingForClientWords, laneOf, mayWorkOnPost, pageLaneOf, postLaneOf, postActions, postTitle, postTone, postedWords, slotMissed, waitingOn,
+  HELD_FOR_CLIENT, heldForClient, STAGE_PAGE, WAITING_FOR_CLIENT, waitingForClient, waitingForClientWords, laneOf, mayWorkOnPost, pageLaneOf, postLaneOf, postActions, postTitle, postTone, postedWords, problemWords, slotMissed, waitingOn,
   type Lane, type NowLike, type OfferedAction, type PostAction, type PostActionList, type PostHat,
   type PostStage, type PostState, type StageTone, type TransitionContext, type Waiting,
 } from './post-stage-core'
@@ -527,8 +527,8 @@ export function postCardFace(
     version: current != null && post.stage !== 'draft' ? `Version ${current}` : null,
     steps: approving ? APPROVAL_STEPS_LABEL[approvalStepsOf(post, opts.client)] : null,
     problem: post.source_deleted
-      ? [post.problem, 'The card it came from was deleted.'].filter(Boolean).join(' ')
-      : post.problem,
+      ? [problemWords(post), 'The card it came from was deleted.'].filter(Boolean).join(' ')
+      : problemWords(post),
     thumbs: post.slides.slice(0, 3).map(s => ({ url: s.url, type: s.type === 'video' ? 'video' : 'image' })),
     // only when it says more than the stage chip already does: "Posted on 1 of 2 — LinkedIn did not go
     // out". A plain "Posted" under a "Posted" chip and a "Posted" waiting line was said three times.

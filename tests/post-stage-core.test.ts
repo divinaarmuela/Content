@@ -1260,3 +1260,23 @@ describe('the Duplicate request carries a Trial Reel (2 Dec 2026)', () => {
     expect(parsePostActRequest({ action: 'duplicate', expect_rev: 0, copies: [], trial: 'SOMETIMES' }).ok).toBe(false)
   })
 })
+
+describe('problemWords: the problem line carries the network\'s own reason (12 Dec 2026)', () => {
+  const out = (error: string | null) => ({ status: 'failed' as const, url: null, at: null, error })
+  it('one failed network: its reason follows the line', async () => {
+    const { problemWords } = await import('@/app/lib/post-stage-core')
+    expect(problemWords({ problem: 'Did not go out on Instagram.', outcomes: { instagram: out('Instagram only allows Trial Reels on accounts with 1,000 or more followers. Change the type to Reel and send it again.') } }))
+      .toBe('Did not go out on Instagram. Instagram only allows Trial Reels on accounts with 1,000 or more followers. Change the type to Reel and send it again.')
+  })
+  it('two failed networks: each reason is named', async () => {
+    const { problemWords } = await import('@/app/lib/post-stage-core')
+    expect(problemWords({ problem: 'Did not go out on Instagram and LinkedIn.', outcomes: { instagram: out('Too big.'), linkedin: out('Timed out.') } }))
+      .toBe('Did not go out on Instagram and LinkedIn. Instagram: Too big. LinkedIn: Timed out.')
+  })
+  it('no reason kept, another kind of problem, or none: unchanged', async () => {
+    const { problemWords } = await import('@/app/lib/post-stage-core')
+    expect(problemWords({ problem: 'Did not go out on Instagram.', outcomes: { instagram: out(null) } })).toBe('Did not go out on Instagram.')
+    expect(problemWords({ problem: 'The booking was refused.', outcomes: { instagram: out('x') } })).toBe('The booking was refused.')
+    expect(problemWords({ problem: null, outcomes: {} })).toBeNull()
+  })
+})

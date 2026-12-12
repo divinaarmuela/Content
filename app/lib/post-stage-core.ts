@@ -754,6 +754,19 @@ export function liveNetworks(post: Pick<PostState, 'outcomes'>): string[] {
 export function failedNetworks(post: Pick<PostState, 'outcomes'>): string[] {
   return Object.entries(post.outcomes).filter(([, o]) => o.status === 'failed').map(([p]) => p)
 }
+/**
+ * THE PROBLEM LINE WITH ITS REASON (12 Dec 2026, the owner: "put an error saying it did not go out because follower
+ * count is less than 1000"). The stored line only names the network ("Did not go out on Instagram."); the network's
+ * own reason sits on the outcome. Read at display time, so posts that already failed show it too.
+ */
+export function problemWords(post: Pick<PostState, 'problem' | 'outcomes'>): string | null {
+  if (!post.problem) return null
+  if (!post.problem.startsWith('Did not go out on ')) return post.problem
+  const failed = Object.entries(post.outcomes ?? {}).filter(([, o]) => o.status === 'failed' && o.error?.trim())
+  if (failed.length === 0) return post.problem
+  const reasons = failed.length === 1 ? [failed[0][1].error!.trim()] : failed.map(([p, o]) => `${networkName(p)}: ${o.error!.trim()}`)
+  return `${post.problem} ${reasons.join(' ')}`
+}
 export function anyNetworkLive(post: Pick<PostState, 'outcomes'>): boolean {
   return liveNetworks(post).length > 0
 }

@@ -26,7 +26,7 @@
 import {
   ACTION_LABEL, AGREED_VIA, AGREED_VIA_WORDS, APPROVAL_STEPS, ROW_OF, STAGE_WORDS,
   approvalLine, approveByOf, bookableTimeProblem, changesAskedLine, clientSendLine, instagramOverflow,
-  isReminderSend, readPostState, waitingOn, INSTAGRAM_MAX, MISSED_LABEL,
+  isReminderSend, problemWords, readPostState, waitingOn, INSTAGRAM_MAX, MISSED_LABEL,
   type AccountRef, type AgreedVia, type ApprovalSteps, type CommentVisibility, type InputNeed,
   type NowLike, type OfferedAction, type PostAction, type PostActionList, type PostStage,
   type PostState, type StageTone,
@@ -280,7 +280,7 @@ export function windowHeader(
     answerByLine: showSend && !wait.missed && when(approveByOf(post)) ? `Answer needed by ${when(approveByOf(post))}` : null,
     changeLine: ca ? changesAskedLine(ca, nameOf) : null,
     changeNote: ca?.note?.trim() ? ca.note.trim() : null,
-    problem: post.problem && post.stage !== 'cancelled' ? post.problem : null,
+    problem: post.problem && post.stage !== 'cancelled' ? problemWords(post) : null,
     checkLine: post.batch && (post.stage === 'quality_check' || post.stage === 'draft') ? BATCH_CHECK_LINE : null,
   }
 }
