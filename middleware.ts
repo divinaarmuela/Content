@@ -53,6 +53,13 @@ const isProtectedRoute = createRouteMatcher([
   // MD App (Unified Login, 6 Nov 2026): connect, status/pick/switch, test buttons. Its callback reuses
   // /api/meta/facebook/callback (public) and its webhook is /api/meta/webhook (public).
   '/api/meta/md-app(.*)',
+  // TikTok, direct (15 Dec 2026): /api/tiktok/callback (its signed state is the authority) and /api/tiktok/webhook
+  // (its signature is) stay public; everything a person presses is gated
+  '/api/tiktok',
+  '/api/tiktok/connect(.*)',
+  '/api/tiktok/publish(.*)',
+  '/api/tiktok/insights(.*)',
+  '/api/tiktok/comments(.*)',
 ])
 
 /**
@@ -198,6 +205,11 @@ export const config = {
     '/api/meta/facebook/inbox',
     '/api/meta/md-app',
     '/api/meta/md-app/:path*',
+    '/api/tiktok',
+    '/api/tiktok/connect',
+    '/api/tiktok/publish',
+    '/api/tiktok/insights',
+    '/api/tiktok/comments',
     '/api/portal/:path*',
     '/api/overview/:path*',
     '/api/posts/:path*',

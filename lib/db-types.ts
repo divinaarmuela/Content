@@ -120,6 +120,8 @@ export type TableName =
   | 'team_invites'
   | 'team_user_clients'
   | 'team_users'
+  | 'tiktok_connections'
+  | 'tiktok_events'
   | 'todo_comments'
   | 'todo_fields'
   | 'todo_project_sections'
@@ -2065,6 +2067,32 @@ export interface TeamUser {
   client_scheduler: boolean | null
 }
 
+export interface TiktokConnection {
+  id: string
+  client_id: string
+  open_id: string
+  username: string | null
+  display_name: string | null
+  avatar_url: string | null
+  tokens_encrypted: string
+  access_expires_at: string
+  refresh_expires_at: string | null
+  scope: string | null
+  connected_by: string | null
+  connected_at: string
+  last_error: string | null
+}
+
+export interface TiktokEvent {
+  id: string
+  event: string
+  open_id: string | null
+  client_id: string | null
+  content: unknown
+  occurred_at: string | null
+  received_at: string
+}
+
 export interface TodoComment {
   id: string
   todo_id: string
@@ -2372,6 +2400,8 @@ export const TABLE_COLUMNS = {
   team_invites: ['id', 'created_at', 'email', 'role', 'employment_type', 'timezone', 'client_id', 'assigned_client_ids', 'invited_by', 'clerk_invitation_id', 'status', 'quality_reviewer'],
   team_user_clients: ['team_user_id', 'client_id', 'assigned_at', 'assigned_by', 'id'],
   team_users: ['editors_lead', 'getting_started_dismissed_at', 'getting_started_dismissed_role', 'getting_started_dismissed_pages', 'id', 'created_at', 'updated_at', 'clerk_user_id', 'email', 'name', 'role', 'employment_type', 'timezone', 'workday_start', 'workday_end', 'client_id', 'asana_user_gid', 'notification_prefs', 'active_status', 'quality_reviewer', 'ops_contact', 'activity_hidden', 'colourist', 'client_scheduler'],
+  tiktok_connections: ['id', 'client_id', 'open_id', 'username', 'display_name', 'avatar_url', 'tokens_encrypted', 'access_expires_at', 'refresh_expires_at', 'scope', 'connected_by', 'connected_at', 'last_error'],
+  tiktok_events: ['id', 'event', 'open_id', 'client_id', 'content', 'occurred_at', 'received_at'],
   todo_comments: ['id', 'todo_id', 'author_id', 'body', 'mentions', 'likes', 'edited_at', 'asana_gid', 'created_at', 'updated_at'],
   todo_fields: ['id', 'name', 'type', 'options', 'position', 'asana_gid', 'created_at', 'updated_at'],
   todo_project_sections: ['id', 'client_id', 'name', 'position', 'asana_gid', 'created_at', 'updated_at'],
@@ -2507,6 +2537,8 @@ export const NULLABLE_COLUMNS = {
   team_invites: ['client_id', 'invited_by', 'clerk_invitation_id', 'quality_reviewer'],
   team_user_clients: ['assigned_by'],
   team_users: ['editors_lead', 'getting_started_dismissed_at', 'getting_started_dismissed_role', 'getting_started_dismissed_pages', 'clerk_user_id', 'client_id', 'asana_user_gid', 'ops_contact', 'activity_hidden', 'colourist', 'client_scheduler'],
+  tiktok_connections: ['username', 'display_name', 'avatar_url', 'refresh_expires_at', 'scope', 'connected_by', 'last_error'],
+  tiktok_events: ['open_id', 'client_id', 'occurred_at'],
   todo_comments: ['author_id', 'mentions', 'likes', 'edited_at', 'asana_gid'],
   todo_fields: ['options', 'position', 'asana_gid'],
   todo_project_sections: ['position', 'asana_gid'],
@@ -2649,6 +2681,8 @@ export const JSON_COLUMNS = {
   team_invites: [],
   team_user_clients: [],
   team_users: ['getting_started_dismissed_pages', 'notification_prefs'],
+  tiktok_connections: [],
+  tiktok_events: ['content'],
   todo_comments: ['mentions', 'likes'],
   todo_fields: ['options'],
   todo_project_sections: [],
@@ -2790,6 +2824,8 @@ export const JSON_ARRAY_COLUMNS = {
   team_invites: [],
   team_user_clients: [],
   team_users: ['getting_started_dismissed_pages'],
+  tiktok_connections: [],
+  tiktok_events: [],
   todo_comments: [],
   todo_fields: [],
   todo_project_sections: [],

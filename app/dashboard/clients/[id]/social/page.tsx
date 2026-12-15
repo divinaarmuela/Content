@@ -4,6 +4,7 @@ import SocialChannels from '../../SocialChannels'
 import InstagramLocations from '../../InstagramLocations'
 import ClientApproval from '../../ClientApproval'
 import MdAppDirect from '../../MdAppDirect'
+import TikTokDirect from '../../TikTokDirect'
 import { useRole } from '../../../useRole'
 import { useUser } from '@clerk/nextjs'
 import { isReviewer } from '@/app/lib/reviewer-lock-core'
@@ -19,6 +20,8 @@ export default function ClientSocialPage() {
     <div className="flex flex-col gap-5">
       {/* MD App, Meta's app with one login (6 Nov 2026) — first on the page (9 Nov 2026): it is what Meta's reviewer opens. */}
       <MdAppDirect clientId={id} />
+      {/* TikTok, direct (15 Dec 2026) — beside Zernio, like the Meta card; not shown to Meta's reviewer above */}
+      <TikTokDirect clientId={id} />
       <SocialChannels clientId={id} />
       {/* Whether this client sees every post before it goes out. It lives
           here, above the places and the channels, because it is the rule the

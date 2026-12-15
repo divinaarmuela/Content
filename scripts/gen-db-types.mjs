@@ -94,6 +94,34 @@ for (const f of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))) {
 //                    provider.
 const col = (type, nullable, json = false, jsonArray = false) => ({ type, nullable, json, jsonArray })
 const GHOST_TABLES = {
+  // TIKTOK, DIRECT (TikTok API for Business, Accounts API — 15 Dec 2026, app/lib/tiktok*.ts). ONE connection per
+  // client: id = client_id. tokens_encrypted is the access + refresh token pair as JSON, encrypted with CREDENTIALS_KEY
+  // (secret-box); it never leaves the server. The access token lasts a day and is renewed with the refresh token.
+  tiktok_connections: [
+    ['id', col('string', false)],
+    ['client_id', col('string', false)],
+    ['open_id', col('string', false)],
+    ['username', col('string', true)],
+    ['display_name', col('string', true)],
+    ['avatar_url', col('string', true)],
+    ['tokens_encrypted', col('string', false)],
+    ['access_expires_at', col('string', false)],
+    ['refresh_expires_at', col('string', true)],
+    ['scope', col('string', true)],
+    ['connected_by', col('string', true)],
+    ['connected_at', col('string', false)],
+    ['last_error', col('string', true)],
+  ],
+  // TikTok webhook deliveries (comment.update, post.publish.*). Stored once by their own key, never acted on.
+  tiktok_events: [
+    ['id', col('string', false)],
+    ['event', col('string', false)],
+    ['open_id', col('string', true)],
+    ['client_id', col('string', true)],
+    ['content', col('unknown', false, true, false)],
+    ['occurred_at', col('string', true)],
+    ['received_at', col('string', false)],
+  ],
   // MD APP (Meta "MD App", Instagram API with Unified Login, 6 Nov 2026 — app/lib/md-app*.ts, docs/MD_APP_SETUP.md).
   // ONE connection per client: id = client_id. The Business Integration System User token is encrypted with
   // CREDENTIALS_KEY (secret-box) and never leaves the server. use_md_app is THE switch (default false = Zernio).
