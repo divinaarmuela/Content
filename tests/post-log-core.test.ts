@@ -13,17 +13,17 @@ describe('where a client answer came from', () => {
   it('the portal link: says so, with the name that was typed', () => {
     const post = { client_reviews: [{ at: AT, by: 'Justin Engelke', verdict: 'approved', version: 1 }] }
     expect(answerWhere({ action: 'client_ok', actor_id: null, hat: 'client', at: AT }, post, nameOf))
-      .toBe('On the client portal (name typed, no login).')
+      .toBe('On the client portal.')
     expect(clientAnswerBy({ action: 'client_ok', actor_id: null, at: AT }, post)).toBe('Justin Engelke (the client)')
   })
   it('the portal link with no name on record says only where', () => {
     expect(answerWhere({ action: 'client_not_approved', actor_id: null, hat: 'client', at: AT }, {}, nameOf))
-      .toBe('On the client portal (no name typed, no login).')
+      .toBe('On the client portal. No name was typed.')
     expect(clientAnswerBy({ action: 'client_not_approved', actor_id: null, at: AT }, {})).toBeNull()
   })
   it('one platform at a time: the name is read off that platform’s answer', () => {
     const post = { client_review_by: { 'acc-ig': { at: AT, by: 'Paula', verdict: 'approved', version: 2 } } }
-    expect(answerWhere({ action: 'client_ok_some', actor_id: null, hat: 'client', at: AT }, post, nameOf)).toBe('On the client portal (name typed, no login).')
+    expect(answerWhere({ action: 'client_ok_some', actor_id: null, hat: 'client', at: AT }, post, nameOf)).toBe('On the client portal.')
     expect(clientAnswerBy({ action: 'client_ok_some', actor_id: null, at: AT }, post)).toBe('Paula (the client)')
     expect(clientAnswerBy({ action: 'client_ok', actor_id: 'u-manal', at: AT }, post)).toBeNull()
   })

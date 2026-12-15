@@ -38,11 +38,11 @@ function nameTyped(at: string | null | undefined, post: { client_reviews?: unkno
 /**
  * SHORT, AND STILL TRUE (15 Dec 2026, of "From the client’s portal link. Name typed: Anthony. The link has no login,
  * so anyone holding it can answer.": "why can't it just say Anthony approved from the portal"). The name now stands
- * where "The client" stood, and the line under it keeps the one fact that matters in four words: the name was typed,
- * nobody logged in.
+ * where "The client" stood, and the line under it says only where it was answered — the team already knows the portal has no login
+ * (the same day: "why no login mentioned for what they already know").
  */
-export const PORTAL_NAMED = 'On the client portal (name typed, no login).'
-export const PORTAL_UNNAMED = 'On the client portal (no name typed, no login).'
+export const PORTAL_NAMED = 'On the client portal.'
+export const PORTAL_UNNAMED = 'On the client portal. No name was typed.'
 
 /** who the Log names for a move: a typed name reads "Anthony (the client)"; null when this is not a portal answer with a name */
 export function clientAnswerBy(
