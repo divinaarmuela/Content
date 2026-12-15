@@ -435,7 +435,7 @@ export function WherePanel({ batch, role, viewerId, today, itemCount, busy, name
   // bar here when the Footage is in button is not there?"): it appears only
   // when "Footage is in" is the step in front of you, or once it is in
   const folderShown = next?.to === 'footage_handed' || stage === 'footage_handed'
-  const shareReady = clientShareReady(batch, { itemCount })
+  const shareReady = clientShareReady(batch, { itemCount }, role)
   const clientLine = clientPlanWords(batch)
   const lines = stampLines(batch, nameOf, { planReview: gate })
   // a shoot typed by name on the Editor page: already shot, no plan — no

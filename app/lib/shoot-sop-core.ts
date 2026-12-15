@@ -866,8 +866,12 @@ export type ClientDecision = 'approved' | 'changes'
 /** The plan can go to the client once the nine parts are in, at any stage
  *  from Draft on — the creator often reviews it themselves and sends it
  *  (the owner, 13 Sep 2026); a closed shoot sends nothing. */
-export function clientShareReady(b: SopShoot, input: ChecklistInput = {}): { ok: true } | { ok: false; reason: string } {
+export function clientShareReady(b: SopShoot, input: ChecklistInput = {}, role?: string | null): { ok: true } | { ok: false; reason: string } {
   if (b.status === 'wrapped') return { ok: false, reason: 'This shoot is closed' }
+  // WE DECIDE, FOR THE CLIENT TOO (Manal, 14 Dec 2026: "can we have the option put on client portal without having to
+  // get it approved or add staff members … some clients Div said I can just approve"): an account manager or super
+  // admin puts the plan on the portal whenever they choose — no review, no team named, no part required
+  if (mayDecideShoot(role)) return { ok: true }
   const list = briefChecklist(b, input)
   if (!list.complete) return { ok: false, reason: 'Fill in the plan first.' }
   return { ok: true }

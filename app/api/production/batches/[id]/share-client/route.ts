@@ -26,7 +26,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     if (!batch) return NextResponse.json({ error: 'Shoot not found' }, { status: 404 })
     if (!canManageShoot(await shootManager(user), batch)) return NextResponse.json(NOT_YOUR_PAGE, { status: 403 })
     const itemCount = await table<ContentItem>('content_items').count({ by: { batch_id: id } })
-    const ready = clientShareReady(batch, { itemCount })
+    const ready = clientShareReady(batch, { itemCount }, user.role)
     if (!ready.ok) return NextResponse.json({ error: ready.reason }, { status: 422 })
     const client = await table<Client>('clients').get(batch.client_id)
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })

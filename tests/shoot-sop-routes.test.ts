@@ -555,12 +555,9 @@ describe('sharing the plan with the client', () => {
     const t = fake.tree().mdm!.tables! as Record<string, Record<string, Record<string, unknown>>>
     t.clients['c-1'] = { ...t.clients['c-1'], email: 'client@zz.invalid', share_token: '11111111-2222-4333-8444-555555555555' }
   }
-  it('needs the nine parts, then puts the plan on the portal and stamps who and when — the client is never emailed', async () => {
+  it('an account manager puts the plan on the portal even with a part blank, and stamps who and when — the client is never emailed', async () => {
+    // Manal, 14 Dec 2026: "without having to get it approved or add staff members"
     withClientEmail({ talent: null })
-    const no = await share()
-    expect(no.status).toBe(422)
-    expect(no.body.error).toMatch(/Fill in the plan first./)
-    await edit({ talent: 'Sam' })
     emails.length = 0
     const yes = await share()
     expect(yes.status).toBe(200)
