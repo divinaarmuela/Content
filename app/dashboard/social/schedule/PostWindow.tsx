@@ -12,7 +12,7 @@ import { useRow, useTable } from '@/lib/db-client'
 import OnePortalPostLine from './OnePortalPostLine'
 import { accountSections, ownerLabel } from '../../../lib/account-owner-core'
 import { copiesReadyAt, earliestSafeTime } from '@/app/lib/encode-eta-core'
-import { TRIAL_CHOICES, TRIAL_SENTENCE, postTrial } from '@/app/lib/trial-reel-core'
+import { TRIAL_CHOICES, TRIAL_SENTENCE, newestFollowerCount, postTrial, trialFollowerMonths, trialFollowersLine } from '@/app/lib/trial-reel-core'
 import { coverPatchFor, currentCover } from '@/app/lib/cover-core'
 import CoverPicker from './CoverPicker'
 import Tour, { useTourOnce } from './Tour'
@@ -1276,6 +1276,9 @@ export default function PostWindow({
                     </span>
                   </MenuItem>
                 ))}
+                {trialPossible && (
+                  <TrialFollowers accountId={instagramChannels[0].id} handle={instagramChannels[0].username ?? null} className="px-3 pb-2 pt-1" />
+                )}
               </Dropdown>
             </div>
           )}
@@ -1472,6 +1475,9 @@ export default function PostWindow({
                 <p className="rounded-inner border border-accent-blue/40 bg-accent-blue/10 px-3 py-2 text-[12px] leading-snug">
                   <strong>Trial Reel.</strong>{' '}
                   {`${TRIAL_SENTENCE} ${trial === 'MANUAL' ? 'You share it to followers from the Instagram app when ready.' : 'Instagram shares it to followers if it does well.'}`}
+                  {instagramChannels[0] && (
+                    <TrialFollowers accountId={instagramChannels[0].id} handle={instagramChannels[0].username ?? null} className="mt-1" />
+                  )}
                 </p>
               )}
               {editable && (copiesLine
@@ -2126,6 +2132,24 @@ function QuestionPanel({ asking, busy, tz, recipients, team, makerId, now, onNow
 }
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
+
+/**
+ * The 1,000-follower floor with this account's own count, where a Trial Reel is picked (15 Dec 2026). The count is
+ * the newest day in the account's `follower_months` rows, read live. It warns and never closes the choice.
+ */
+function TrialFollowers({ accountId, handle, className }: { accountId: string; handle: string | null; className?: string }) {
+  const [thisMonth, lastMonth] = useMemo(() => trialFollowerMonths(new Date()), [])
+  const { row: a, loading: la } = useRow<{ id: string; days?: Record<string, unknown> | null }>('follower_months', `${accountId}__${thisMonth}`)
+  const { row: b, loading: lb } = useRow<{ id: string; days?: Record<string, unknown> | null }>('follower_months', `${accountId}__${lastMonth}`)
+  if (la || lb) return null
+  const line = trialFollowersLine(newestFollowerCount([a, b]), handle)
+  return (
+    <span data-trial-followers role={line.short ? 'alert' : undefined}
+      className={cn('block text-[12px] font-normal leading-snug', line.short ? 'font-semibold text-red-700 dark:text-red-400' : 'text-muted-foreground', className)}>
+      {line.text}
+    </span>
+  )
+}
 
 function composerFieldsOf(w: WorkingCopy) {
   return {

@@ -89,3 +89,44 @@ export function postTrial(
   }
   return null
 }
+
+/**
+ * THE 1,000 FLOOR IS SAID WHERE THE TRIAL IS PICKED, WITH THE ACCOUNT'S OWN NUMBER (the owner, 15 Dec 2026, after
+ * Bare Society Laser's Trial Reel of 12 Dec was refused at 196 followers: "put there instagram acc should be more
+ * than 1000 in the text there and show current instagram account number"). The count is the newest day in the
+ * account's `follower_months` rows — the same daily read the Social page shows.
+ */
+
+/** the two `follower_months` months worth asking for, newest first: this one and the one before ('YYYY-MM', Melbourne) */
+export function trialFollowerMonths(now: Date): [string, string] {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit' }).formatToParts(now)
+  const y = Number(parts.find(p => p.type === 'year')?.value)
+  const m = Number(parts.find(p => p.type === 'month')?.value)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return [`${y}-${pad(m)}`, m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`]
+}
+
+/** the newest follower count in those rows (given newest month first), or null when none holds a number */
+export function newestFollowerCount(rows: readonly ({ days?: Record<string, unknown> | null } | null | undefined)[]): number | null {
+  for (const row of rows) {
+    const days = Object.keys(row?.days ?? {}).filter(d => typeof row!.days![d] === 'number').sort()
+    const day = days[days.length - 1]
+    if (day) return row!.days![day] as number
+  }
+  return null
+}
+
+/**
+ * The sentence under the Trial Reel choices; `short` = our count is under the floor. It only WARNS — the choice stays
+ * open, because our count is a daily read and may be behind (the owner, 15 Dec 2026: "still allow them to post …
+ * our follower count might not be updated").
+ */
+export function trialFollowersLine(count: number | null, handle?: string | null): { text: string; short: boolean } {
+  const who = handle ? `@${String(handle).replace(/^@/, '')}` : 'This account'
+  const rule = `Instagram only allows a Trial Reel on an account with ${TRIAL_MIN_FOLLOWERS.toLocaleString('en-AU')} or more followers.`
+  if (count == null) return { text: `${rule} We do not have a follower count for ${who} yet.`, short: false }
+  const has = `${who} had ${count.toLocaleString('en-AU')} at our last count`
+  return count < TRIAL_MIN_FOLLOWERS
+    ? { text: `${rule} ${has}, so Instagram may refuse it. You can still send it.`, short: true }
+    : { text: `${rule} ${has}.`, short: false }
+}
