@@ -32,7 +32,8 @@ export default function DataDeletionPage() {
         <UL>
           <LI>Email <A href={MAIL}>{LEGAL_EMAIL}</A> with the subject line <strong>&ldquo;Data deletion&rdquo;</strong>. Tell us your name, the email address you used with us, and any social media usernames (for example your Instagram handle) so we can find everything; or</LI>
           <LI>fill in the form below, which writes that email for you; or</LI>
-          <LI>if you used our app (MD App) through Facebook or Instagram, remove it in your Facebook settings (Settings &amp; privacy &rarr; Settings &rarr; Apps and websites) and send a deletion request from there. You will be given a confirmation code to check below.</LI>
+          <LI>if you used our app (MD App) through Facebook or Instagram, remove it in your Facebook settings (Settings &amp; privacy &rarr; Settings &rarr; Apps and websites) and send a deletion request from there. You will be given a confirmation code to check below; or</LI>
+          <LI>if you connected a TikTok account to our app (MD App), remove it in the TikTok app (Settings and privacy &rarr; Security &rarr; Manage app permissions), or ask us to disconnect it. Either way we delete the login TikTok gave us, and you can email us to have the rest of your information deleted.</LI>
         </UL>
         <DeletionRequestForm to={LEGAL_EMAIL} />
       </Section>
@@ -46,7 +47,7 @@ export default function DataDeletionPage() {
           <LI>your sign-in to our client portal, if you have one.</LI>
         </UL>
         <P>
-          Some things are not ours to delete: a comment you posted on Instagram stays on Instagram until you remove it there, and messages you sent a business stay in that business&rsquo;s inbox on the social network. We may also need to keep a record that your request was made and completed, and any information the law requires us to keep (for example tax records).
+          Some things are not ours to delete: a comment you posted on Instagram or TikTok stays there until you remove it on that network, and messages you sent a business stay in that business&rsquo;s inbox on the social network. We may also need to keep a record that your request was made and completed, and any information the law requires us to keep (for example tax records).
         </P>
       </Section>
 

@@ -75,6 +75,7 @@ export default function PrivacyPage() {
 
         <H3>Our clients&rsquo; connected social media accounts</H3>
         <P>When a client connects a social media account (for example Instagram, Facebook, LinkedIn or TikTok) so we can post and manage it for them, the connection is made either through <strong>Zernio</strong>, a social media management service that acts as our processor, or, for Facebook, Instagram and Meta ads, directly with Meta through our own app, <strong>MD App</strong>. Through Zernio, Zernio holds the access permissions. Through MD App, the client chooses in Meta&rsquo;s own window exactly which Page, Instagram account and ad account to share, and we store the access key Meta gives us, encrypted. Either way we store the account&rsquo;s name, username, profile picture, platform, connection status and account ID.</P>
+        <P>A client&rsquo;s <strong>TikTok</strong> account connects through Zernio or, where the client connects it that way, directly with TikTok through MD App. With the direct connection the client approves the access on TikTok&rsquo;s own screen, and we store the login TikTok gives us, encrypted. Through it we read the account&rsquo;s profile (name, username, picture, follower and like counts), its posts and their results, and the comments on those posts, and we publish the posts and comment replies the client has asked us to. A client can end the connection at any time: by asking us to disconnect it, or in the TikTok app under Settings and privacy &rarr; Security &rarr; Manage app permissions.</P>
         <UL>
           <LI><strong>Posts:</strong> captions, images, videos, scheduled times, approval history and the published post&rsquo;s link. We use this to schedule and publish the client&rsquo;s content.</LI>
           <LI><strong>Post performance:</strong> figures such as views, reach, likes, comments, shares and saves, to report results to the client.</LI>
@@ -143,7 +144,7 @@ export default function PrivacyPage() {
       <Section id="security" title="6. How we keep it safe">
         <UL>
           <LI>The app is only available to signed-in team members and clients, or through private links we send to a client, and each person sees only what their role needs.</LI>
-          <LI>Passwords and connection keys we hold, including the access keys Meta gives MD App, are stored encrypted; for accounts connected through Zernio, the access permissions are held by Zernio, not by us.</LI>
+          <LI>Passwords and connection keys we hold, including the access keys Meta and TikTok give MD App, are stored encrypted; for accounts connected through Zernio, the access permissions are held by Zernio, not by us.</LI>
           <LI>All data travels over encrypted (HTTPS) connections.</LI>
           <LI>No system is perfectly secure. If a data breach is likely to cause serious harm, we will notify you and the Office of the Australian Information Commissioner as the Notifiable Data Breaches scheme requires.</LI>
         </UL>

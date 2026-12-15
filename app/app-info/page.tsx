@@ -52,7 +52,7 @@ export default function AppInfoPage() {
       </Section>
 
       <Section title="How accounts are connected">
-        <P>A client&rsquo;s Instagram professional account connects directly to this app with Instagram Login: the client (or their account manager, with the client present) signs in on Instagram&rsquo;s own screen and chooses what to allow. Other networks the agency posts to &mdash; LinkedIn, TikTok and YouTube &mdash; connect through Zernio, a social media management service.</P>
+        <P>A client&rsquo;s Instagram professional account connects directly to this app with Instagram Login: the client (or their account manager, with the client present) signs in on Instagram&rsquo;s own screen and chooses what to allow. A client&rsquo;s TikTok account can connect directly to this app in the same way, on TikTok&rsquo;s own permission screen, or through Zernio. Other networks the agency posts to &mdash; LinkedIn and YouTube &mdash; connect through Zernio, a social media management service.</P>
       </Section>
 
       <Section title="Contact and policies">
