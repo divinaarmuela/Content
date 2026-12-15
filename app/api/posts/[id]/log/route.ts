@@ -3,7 +3,7 @@ import { table, withRequestCache } from '@/lib/db'
 import { authzErrorResponse, requireSignedIn } from '@/app/lib/authz'
 import { loadPostState, mayActOn } from '@/app/lib/post-stage'
 import { ACTION_LABEL, type PostEventRow } from '@/app/lib/post-stage-core'
-import { answerWhere, logSummary } from '@/app/lib/post-log-core'
+import { answerWhere, clientAnswerBy, logSummary } from '@/app/lib/post-log-core'
 import { isAgencyClient, onePortal } from '@/app/lib/one-portal-core'
 
 /**
@@ -42,7 +42,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         rev: e.rev,
         at: e.at,
         what: ACTION_LABEL[e.action] ?? e.action,
-        by: e.actor_id ? nameOf(e.actor_id) ?? 'Someone on the team' : e.hat === 'client' ? 'The client' : 'The app',
+        by: e.actor_id ? nameOf(e.actor_id) ?? 'Someone on the team' : e.hat === 'client' ? clientAnswerBy(e, post) ?? 'The client' : 'The app',
         from: e.from, to: e.to,
         note: e.note ?? null,
         // where a client answer came from: their portal link (with the name typed), or a team member in MD App

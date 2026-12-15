@@ -35,7 +35,24 @@ function nameTyped(at: string | null | undefined, post: { client_reviews?: unkno
   return name && name !== 'the client' ? name : null
 }
 
-export const PORTAL_NO_LOGIN = 'The link has no login, so anyone holding it can answer.'
+/**
+ * SHORT, AND STILL TRUE (15 Dec 2026, of "From the client’s portal link. Name typed: Anthony. The link has no login,
+ * so anyone holding it can answer.": "why can't it just say Anthony approved from the portal"). The name now stands
+ * where "The client" stood, and the line under it keeps the one fact that matters in four words: the name was typed,
+ * nobody logged in.
+ */
+export const PORTAL_NAMED = 'On the client portal (name typed, no login).'
+export const PORTAL_UNNAMED = 'On the client portal (no name typed, no login).'
+
+/** who the Log names for a move: a typed name reads "Anthony (the client)"; null when this is not a portal answer with a name */
+export function clientAnswerBy(
+  event: { action?: string | null; actor_id?: string | null; at?: string | null },
+  post: { client_reviews?: unknown; client_review?: unknown; client_review_by?: unknown },
+): string | null {
+  if (event.actor_id || !CLIENT_ANSWERS.includes(String(event.action ?? ''))) return null
+  const typed = nameTyped(event.at, post)
+  return typed ? `${typed} (the client)` : null
+}
 
 /**
  * WHERE A CLIENT ANSWER CAME FROM, in one line under the move — or null for a move that is not a client answer.
@@ -51,8 +68,7 @@ export function answerWhere(
   if (event.actor_id) {
     return `Recorded in MD App by ${nameOf(event.actor_id) || 'someone on the team'}, for the client. Not from the client’s portal.`
   }
-  const typed = nameTyped(event.at, post)
-  return `From the client’s portal link. ${typed ? `Name typed: ${typed}. ` : ''}${PORTAL_NO_LOGIN}`
+  return nameTyped(event.at, post) ? PORTAL_NAMED : PORTAL_UNNAMED
 }
 
 /**
