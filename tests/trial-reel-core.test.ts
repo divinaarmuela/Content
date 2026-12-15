@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { TRIAL_CHOICES, TRIAL_MIN_FOLLOWERS, isTrialTarget, newestFollowerCount, postTrial, trialFollowerMonths, trialFollowersLine, trialWords } from '../app/lib/trial-reel-core'
+import { TRIAL_CHOICES, TRIAL_MIN_FOLLOWERS, isTrialTarget, newestFollowerCount, postTrial, trialFollowerMonths, trialFollowersLine, trialToggleWords, trialWords, withoutTrials } from '../app/lib/trial-reel-core'
 import { cardBookingLine, jobIsTrial, outcomesForJob, type OutcomeJob } from '../app/lib/post-outcome-core'
 import { buildPostPreview, forClient } from '../app/lib/post-preview-core'
 
@@ -94,5 +94,28 @@ describe('the 1,000 floor is said with the account’s own number (15 Dec 2026)'
     expect(over.text).toBe('Instagram only allows a Trial Reel on an account with 1,000 or more followers. @big had 4,210 at our last count.')
     expect(trialFollowersLine(1000, 'edge').short).toBe(false)
     expect(trialFollowersLine(null, null).text).toMatch(/We do not have a follower count for This account yet\.$/)
+  })
+})
+
+describe('a feed preview leaves Trial Reels out unless asked (15 Dec 2026)', () => {
+  const tiles = [{ id: 'a', trial: true, kind: 'booked' }, { id: 'b', kind: 'booked' }, { id: 'c', trial: true, kind: 'this' }, { id: 'd', kind: 'live' }]
+  const isTrial = (t: { trial?: boolean }) => t.trial === true
+  it('drops them by default, keeps the post being looked at, and shows all when asked', () => {
+    expect(withoutTrials(tiles, false, isTrial).map(t => t.id)).toEqual(['b', 'd'])
+    expect(withoutTrials(tiles, false, isTrial, t => t.kind === 'this').map(t => t.id)).toEqual(['b', 'c', 'd'])
+    expect(withoutTrials(tiles, true, isTrial).map(t => t.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('says how many it is leaving out', () => {
+    expect(trialToggleWords(0)).toBe('Show Trial Reels (none here)')
+    expect(trialToggleWords(2)).toBe('Show Trial Reels (2)')
+  })
+  it('both previews use the dashboard tick box, off to start, never the browser’s own box', () => {
+    for (const f of ['app/dashboard/social/schedule/PostFeedPreview.tsx', 'app/dashboard/social/schedule/views.tsx']) {
+      const src = readFileSync(f, 'utf8')
+      expect(src, f).toContain('<TrialToggle')
+      expect(src, f).toMatch(/useState\(false\)\s*\/\/ Trial Reels: left out to start/)
+      expect(src, f).not.toMatch(/data-trial-toggle[^>]*>\s*<input/)
+    }
+    expect(readFileSync('app/dashboard/social/schedule/PostFeedPreview.tsx', 'utf8')).toMatch(/function TrialToggle[\s\S]*?<TickBox/)
   })
 })

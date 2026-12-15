@@ -9,7 +9,8 @@ import { dropIntent, dropLabelAt, moveToDay, previewOrder } from '@/app/lib/sche
 import { previewPosts, type NetworkLine } from '@/app/lib/schedule-stage-core'
 import type { LiveTile } from '@/app/lib/feed-preview-core'
 import { feedPreviewNote } from '@/app/lib/portal-core'
-import { PostedByMark, TrialMark } from './PostFeedPreview'
+import { PostedByMark, TrialMark, TrialToggle } from './PostFeedPreview'
+import { withoutTrials } from '@/app/lib/trial-reel-core'
 import { ByMdMediaMark, OutsideTile } from './OutsidePosts'
 import { outsideByDay, type OutsidePost } from '@/app/lib/feed-preview-core'
 import { networkName } from '@/app/lib/publish-core'
@@ -506,6 +507,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
 
   const [live, setLive] = useState<LiveTile[] | null>(null)
   const [reason, setReason] = useState<string | null>(null)
+  const [showTrials, setShowTrials] = useState(false) // Trial Reels: left out to start
   useEffect(() => {
     if (!accountId) { setLive(null); setReason(null); return }
     let alive = true
@@ -528,7 +530,10 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
   // be read falls back to them.
   const feedShown = live === null || !reason
   // what has not gone out yet first, the latest at the top — the order it will actually appear in — then what is up
-  const ordered = previewOrder(previewPosts(posts, new Set([account.id]), feedShown))
+  const everyOrdered = previewOrder(previewPosts(posts, new Set([account.id]), feedShown))
+  // Trial Reels are off the profile until they graduate: left out unless the box is ticked (15 Dec 2026)
+  const trialCount = everyOrdered.filter(p => previewTrial(p, account)).length
+  const ordered = withoutTrials(everyOrdered, showTrials, p => previewTrial(p, account))
   const feed = live ?? []
   const shape = previewShape(network)
   const note = feedPreviewNote(network, feed.length, live === null ? 'reading' : reason ? 'unreadable' : 'read')
@@ -557,6 +562,7 @@ export function PreviewGrid({ posts, tz, onOpen, accounts, barAccountId }: {
           : `${ordered.length} ${ordered.length === 1 ? 'post' : 'posts'} going out on ${name}, latest first, above what is live there now.`}
         {reason === 'not_connected' ? ' Connect the account to see its own posts.' : ''}
       </p>
+      {network === 'instagram' && <TrialToggle checked={showTrials} onChange={setShowTrials} trials={trialCount} />}
 
       {ordered.length === 0 && feed.length === 0 ? (
         <Empty>{live === null ? `Reading ${name}…` : `Nothing is going out on ${name} yet, and nothing is live there to show.`}</Empty>

@@ -8,6 +8,8 @@ import type { PostState } from '@/app/lib/post-stage-core'
 import { formatInZone } from '@/app/lib/timezone-core'
 import { networkName } from '@/app/lib/publish-core'
 import PlatformIcon from '../PlatformIcon'
+import TickBox from '../../ui/TickBox'
+import { trialToggleWords, withoutTrials } from '@/app/lib/trial-reel-core'
 
 /**
  * THE FEED PREVIEW TAB (the owner, 2 Nov 2026: "make sure it shows how it sits on instagram facebook tiktok or
@@ -66,7 +68,11 @@ export default function PostFeedPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked?.id, knownTiles])
 
-  const tiles = useMemo(() => picked ? networkFeedPreview(post, others, picked.id, feed?.tiles ?? [], picked.platform) : [], [post, others, picked, feed])
+  const [showTrials, setShowTrials] = useState(false) // Trial Reels: left out to start
+  const allTiles = useMemo(() => picked ? networkFeedPreview(post, others, picked.id, feed?.tiles ?? [], picked.platform) : [], [post, others, picked, feed])
+  // the other booked Trial Reels on this account; this post stays in its own preview either way
+  const trialCount = allTiles.filter(t => t.trial && t.kind !== 'this').length
+  const tiles = useMemo(() => withoutTrials(allTiles, showTrials, t => t.trial === true, t => t.kind === 'this'), [allTiles, showTrials])
   // this post goes to the picked account as a story: it is not drawn in the feed, and the card says why
   const thisIsStory = !!picked && (post.per_channel[picked.id] as { kind?: string } | undefined)?.kind === 'story'
 
@@ -96,6 +102,7 @@ export default function PostFeedPreview({
           ? `This post goes to ${networkName(network)} as a story, so it does not take a place in the feed. Below is the feed as it will look${booked ? `, with ${booked} booked ${booked === 1 ? 'post' : 'posts'}` : ''}.`
           : `This post is outlined${booked ? `, among ${booked} other booked ${booked === 1 ? 'post' : 'posts'}` : ''}, latest first, above what is live on ${networkName(network)} now.`}
       </p>
+      {network === 'instagram' && <TrialToggle checked={showTrials} onChange={setShowTrials} trials={trialCount} />}
       {network === 'instagram' || network === 'tiktok'
         ? <FeedGrid tiles={tiles} tall={network === 'tiktok'} media={media} />
         : <FeedCards tiles={tiles} media={media} />}
@@ -127,6 +134,19 @@ function ClientMark({ t, className }: { t: FeedPreviewTile; className?: string }
 /** a Trial Reel, tagged like the client's word (the owner, 10 Dec 2026) — one look on every preview */
 export function TrialMark({ className }: { className?: string }) {
   return <span data-trial-mark className={cn('rounded-full bg-accent-blue-deep px-2 py-0.5 text-[10px] font-semibold leading-tight text-white', className)}>Trial Reel</span>
+}
+
+/**
+ * Trial Reels in or out of a feed preview (the owner, 15 Dec 2026): the dashboard's own tick box, off to start —
+ * a Trial Reel is not on the profile until it graduates, so the feed without them is the one a visitor sees.
+ */
+export function TrialToggle({ checked, onChange, trials, className }: { checked: boolean; onChange: (v: boolean) => void; trials: number; className?: string }) {
+  return (
+    <label data-trial-toggle className={cn('flex min-h-11 w-fit cursor-pointer items-center gap-2 text-[13px] font-semibold', className)}>
+      <TickBox checked={checked} onChange={onChange} />
+      <span>{trialToggleWords(trials)}</span>
+    </label>
+  )
 }
 
 /** who posted a live tile (the owner, 8 Dec 2026): ours in ink, somebody else's in amber; nothing when it cannot be told */

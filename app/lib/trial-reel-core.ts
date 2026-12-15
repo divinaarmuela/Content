@@ -130,3 +130,18 @@ export function trialFollowersLine(count: number | null, handle?: string | null)
     ? { text: `${rule} ${has}, so Instagram may refuse it. You can still send it.`, short: true }
     : { text: `${rule} ${has}.`, short: false }
 }
+
+/**
+ * A FEED PREVIEW LEAVES TRIAL REELS OUT UNLESS ASKED (the owner, 15 Dec 2026: "by default without trial reel to
+ * show … a toggle with or without, without by default"). A Trial Reel stays off the profile until it graduates, so
+ * the grid without them is the grid a visitor sees. The post being looked at (`keep`) is never taken out of its own
+ * preview.
+ */
+export function withoutTrials<T>(items: readonly T[], show: boolean, isTrial: (item: T) => boolean, keep: (item: T) => boolean = () => false): T[] {
+  return show ? [...items] : items.filter(i => keep(i) || !isTrial(i))
+}
+
+/** the words beside the tick box: how many are being left out, or that there are none */
+export function trialToggleWords(trials: number): string {
+  return trials === 0 ? 'Show Trial Reels (none here)' : `Show Trial Reels (${trials})`
+}
