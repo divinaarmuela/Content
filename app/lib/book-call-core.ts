@@ -44,7 +44,9 @@ const clip = (v: string) => v.slice(0, 255) // Calendly: "UTM values must be 255
  *   a5 → monthly marketing budget (ticks: the option's exact words) · a6 → How did you find MD Marketing?
  * If questions are added, removed or reordered in Calendly, these positions move: re-read the form.
  */
-export const CALENDLY_SERVICES = ['Ongoing Marketing Services', 'Podcast Studio', 'Studio Hire', 'Content Creation Packages', 'Content Subscriptions', 'Not Sure'] as const
+// Calendly's question 1, word for word, in Calendly's order (read from the live "Inquiry call - MD Media" form,
+// 17 Dec 2026, after the owner added the website's current services)
+export const CALENDLY_SERVICES = ['Ongoing Marketing Services', 'Podcast Studio', 'Studio Hire', 'Content Creation Packages', 'Content Subscriptions', 'Strategy & Consulting', 'Branding Suite', 'Custom Websites', 'Content & Visibility', 'Campaign Shoots', 'Hospitality Marketing', 'Attribution Tracking', 'AI Agents', 'Not Sure'] as const
 export const CALENDLY_BUDGETS = ['$2,000 – $3,500/month', '$4,000 – $7,500/month', '$8,000+/month', 'Not sure yet / Still figuring it out'] as const
 export type CallAnswers = { phone?: string; service?: string; share?: string; goal?: string; struggles?: string; budget?: string; found?: string }
 
