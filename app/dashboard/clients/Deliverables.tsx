@@ -164,7 +164,13 @@ const Row = memo(function Row({ row, options, onSave }: { row: DeliverableRow; o
       <td className="px-1 py-1 text-right"><CountCell value={row.stories} edit={edit} label={`${row.name} stories`} onSave={stories => set({ stories })} /></td>
       <td className="px-1 py-1 text-right"><CountCell value={row.blog} edit={edit} label={`${row.name} blog posts`} onSave={blog => set({ blog })} /></td>
       <td className="px-1 py-1"><TextCell value={row.linkedin} edit={edit} label={`${row.name} LinkedIn`} max={TEXT_MAX.linkedin} width="w-[110px]" onSave={linkedin => set({ linkedin })} /></td>
-      <td className="px-1 py-1"><TextCell value={row.assigned_to} edit={edit} label={`${row.name} assigned to`} max={TEXT_MAX.assigned_to} width="w-[170px]" onSave={assigned_to => set({ assigned_to })} /></td>
+      <td className="px-2 py-1">
+        {/* the client's account managers, from the client's own page — changed there, not here */}
+        {(row.managers?.length ?? 0) > 0
+          ? <Link href={`/dashboard/clients/${row.client_id}`} className="block w-[170px] py-2 leading-snug hover:underline" title="Change on the client's page">{row.managers!.join(', ')}</Link>
+          : <Link href={`/dashboard/clients/${row.client_id}`} className="block w-[170px] py-2 text-[12px] text-accent-amber hover:underline">No account manager — set one</Link>}
+        {row.assigned_to && <span className="block w-[170px] pb-1 text-[11px] leading-snug text-muted-foreground">{row.assigned_to}</span>}
+      </td>
       <td className="px-1 py-1"><TextCell value={row.scheduler} edit={edit} label={`${row.name} scheduler`} max={TEXT_MAX.scheduler} width="w-[130px]" onSave={scheduler => set({ scheduler })} /></td>
       <td className="px-1 py-1"><TextCell value={row.notes} edit={edit} label={`${row.name} notes`} max={TEXT_MAX.notes} width="w-[340px]" onSave={notes => set({ notes })} /></td>
       <td className="py-1 pl-2 pr-4"><PackageCell value={row.packages} options={options} edit={edit} name={row.name} onSave={packages => set({ packages })} /></td>

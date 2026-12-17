@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
-import type { Client, ClientDeliverable } from '@/lib/db-types'
+import type { Client, ClientDeliverable, TeamUser, TeamUserClient } from '@/lib/db-types'
 import { authzErrorResponse, requireRole } from '@/app/lib/authz'
 import { accessibleClientIds } from '@/app/lib/production-access'
 import { cleanDeliverablesPatch, deliverableRows, mayEditDeliverables, readDeliverables } from '@/app/lib/deliverables-core'
@@ -20,11 +20,27 @@ export async function GET() {
     try {
       const me = await requireRole('scheduler')
       const mine = me.role === 'account_manager' ? await accessibleClientIds(me) : null
-      const [clients, stored] = await Promise.all([
+      const [clients, stored, links, team] = await Promise.all([
         table<Client>('clients').list(),
         table<ClientDeliverable>('client_deliverables').list(),
+        table<TeamUserClient>('team_user_clients').list(),
+        table<TeamUser>('team_users').list(),
       ])
-      return NextResponse.json({ rows: deliverableRows(clients, stored, id => mayEditDeliverables(me.role, mine, id)) })
+      // ASSIGNED TO IS THE CLIENT'S OWN ACCOUNT MANAGERS (the owner, 17 Dec 2026: "can't we list from the AM in the
+      // client page"), the same people the Clients tab shows: active account managers and super admins on the client
+      const people = new Map(team.map(u => [u.id, u]))
+      const managers = new Map<string, string[]>()
+      for (const l of links) {
+        const u = people.get(l.team_user_id)
+        if (!u || u.active_status === false || !['account_manager', 'super_admin'].includes(String(u.role))) continue
+        const list = managers.get(l.client_id) ?? []
+        const name = String(u.name || u.email || '').trim()
+        if (name && !list.includes(name)) list.push(name)
+        managers.set(l.client_id, list)
+      }
+      const rows = deliverableRows(clients, stored, id => mayEditDeliverables(me.role, mine, id))
+        .map(r => ({ ...r, managers: managers.get(r.client_id) ?? [] }))
+      return NextResponse.json({ rows })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

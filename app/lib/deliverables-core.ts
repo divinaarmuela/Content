@@ -156,7 +156,7 @@ export function mayEditDeliverables(role: string | null | undefined, mine: reado
 
 const STATUS_ORDER: Record<string, number> = { active: 0, paused: 1, prospect: 2 }
 
-export type DeliverableRow = Deliverables & { client_id: string; name: string; status: string; can_edit: boolean }
+export type DeliverableRow = Deliverables & { client_id: string; name: string; status: string; can_edit: boolean; managers?: string[] }
 
 /** The sheet: every client that is not archived, active first, each group A to Z. */
 export function deliverableRows(
@@ -175,5 +175,5 @@ export function deliverableRows(
 export function matchesDeliverable(row: DeliverableRow, typed: string): boolean {
   const q = typed.trim().toLowerCase()
   if (!q) return true
-  return [row.name, row.assigned_to, row.scheduler, row.notes, ...row.packages].some(v => String(v ?? '').toLowerCase().includes(q))
+  return [row.name, row.assigned_to, ...(row.managers ?? []), row.scheduler, row.notes, ...row.packages].some(v => String(v ?? '').toLowerCase().includes(q))
 }
