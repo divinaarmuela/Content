@@ -219,7 +219,7 @@
 .at .hf-live { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #4d6bff; box-shadow: 0 0 0 4px rgba(77, 107, 255, 0.25), 0 0 12px #4d6bff; animation: hf-beat 1.6s ease-in-out infinite; }
 @keyframes hf-beat { 50% { box-shadow: 0 0 0 7px rgba(77, 107, 255, 0.08), 0 0 16px #4d6bff; } }
 .at .hf-rev { margin-left: auto; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: #fff; font-variant-numeric: tabular-nums; }
-.at .hf-feed { list-style: none; margin: 0; padding: 14px 14px 6px; display: grid; gap: 8px; height: 264px; align-content: start; }
+.at .hf-feed { list-style: none; margin: 0; padding: 14px 14px 6px; display: grid; gap: 8px; height: 222px; overflow: hidden; align-content: start; }
 .at .hf-feed li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07); animation: hf-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .at .hf-feed li:first-child { border-color: rgba(120, 140, 255, 0.45); background: rgba(24, 56, 224, 0.16); }
 @keyframes hf-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } }

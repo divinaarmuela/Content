@@ -54,7 +54,7 @@ export default function HeroFeed() {
           <span className="hf-rev">${revenue.toLocaleString('en-AU')}</span>
         </div>
         <ol className="hf-feed">
-          {[...shown].reverse().slice(0, 4).map(o => (
+          {[...shown].reverse().slice(0, 3).map(o => (
             <li key={o.id}>
               <span className={`hf-logo hf-${o.ch}`}><img src={icon(o.ch)} alt="" width={18} height={18} /></span>
               <div><b>Order #{o.id}</b><small>{o.via}</small></div>
