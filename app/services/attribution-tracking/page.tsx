@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 const numbers: [string, string][] = [
   ['95%', 'of businesses don’t know what’s keeping their business running.'],
   ['8 in 10', 'businesses struggle to put their marketing spend on the right channels.'],
-  ['50+', 'businesses MD Media has looked after the marketing for.'],
+  ['50+', 'businesses whose marketing we’ve looked after.'],
 ]
 const struggles: [string, string][] = [
   ['Knowing where to spend', 'This often leads to incorrect decisions, including turning off marketing channels that might seem costly at face value but are ultimately bringing you quality results.'],
