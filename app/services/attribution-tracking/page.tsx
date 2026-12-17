@@ -142,7 +142,7 @@ export default function AttributionTrackingPage() {
         </section>
 
         <section className="cv-wrap cv-sec">
-          <h2 className="cv-eyebrow">How attribution works</h2>
+          <h2 className="sr-only">How attribution works</h2>
           <AttributionArt />
         </section>
 
