@@ -19,7 +19,8 @@ describe('a video from our bucket, on our own origin', () => {
     expect(route).toContain("headers: range ? { Range: range } : {}")
     expect(route).not.toMatch(/method: '(POST|PUT|DELETE)'/)
     const picker = readFileSync('app/dashboard/social/schedule/CoverPicker.tsx', 'utf8')
-    expect(picker).toContain('const src = sameOriginVideoUrl(playable(videoUrl))')
-    expect(picker).toContain("if (!isSameOriginMedia(src)) el.crossOrigin = 'anonymous'")
+    // 17 Dec 2026: the bucket itself is tried first (about seven times quicker, timed live), this route second
+    expect(picker).toContain('const sources = frameSources(opened, sameOriginVideoUrl(opened))')
+    expect(picker).toContain("if (isSameOriginMedia(src)) el.removeAttribute('crossorigin'); else el.crossOrigin = 'anonymous'")
   })
 })

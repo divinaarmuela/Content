@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { COVER_RULES, coverFrameTimes, coverPlatforms, coverProblems } from '@/app/lib/cover-core'
 import { uploadFiles } from '../../uploadQueue'
 import { SAVE_WAIT_MS, withTimeout } from '@/app/lib/wait-core'
+import { FRAME_WAIT_MS, frameSources } from '@/app/lib/cover-frames-core'
 import PlatformIcon from '../PlatformIcon'
 
 /**
@@ -68,6 +69,13 @@ export default function CoverPicker({
   const scrubRun = useRef(false)
   const video = useRef<HTMLVideoElement | null>(null)
   const file = useRef<HTMLInputElement | null>(null)
+  // THE FILE THE PICKER OPENED WITH, kept until it closes: `playable` is a new function every time ANY encode job in
+  // the agency changes, and the strip used to start again from nothing each time (Karly, 17 Dec 2026)
+  const playableNow = useRef(playable)
+  playableNow.current = playable
+  const [openSrc, setOpenSrc] = useState('')
+  // set while 'Use this frame' has the hidden player, so the strip stops moving it underneath
+  const taking = useRef(false)
   const saving = busy === 'Saving the cover' || busy === 'Uploading the cover'
   useEffect(() => { onSaving?.(saving) }, [saving, onSaving])
   useEffect(() => () => onSaving?.(false), [onSaving])
@@ -77,40 +85,59 @@ export default function CoverPicker({
     if (mode !== 'frames') return
     let cancelled = false
     const el = document.createElement('video')
-    // OUR OWN ORIGIN (22 Sep 2026): a file in our bucket is read through /api/assets/stream, so a frame can be drawn
-    // from it — the bucket itself does not expose Content-Range to a cross-origin reader (same-origin-media-core.ts)
-    const src = sameOriginVideoUrl(playable(videoUrl))
-    if (!isSameOriginMedia(src)) el.crossOrigin = 'anonymous'
+    // STRAIGHT FROM STORAGE FIRST, OUR OWN SERVER SECOND (Karly, 17 Dec 2026: "it freezes so much I need to refresh").
+    // Timed live that day on a 78 MB copy: eight stills took 2.4 s read from the bucket and about 17 s through
+    // /api/assets/stream, and the 323 MB original stalled on the second still. The server route stays as the way in
+    // for a browser the bucket turns away (22 Sep 2026, same-origin-media-core.ts) — tried only after the first fails.
+    const opened = playableNow.current(videoUrl)
+    const sources = frameSources(opened, sameOriginVideoUrl(opened))
+    let tryNo = 0
+    let ready = false
+    const open = () => {
+      const src = sources[tryNo]
+      if (isSameOriginMedia(src)) el.removeAttribute('crossorigin'); else el.crossOrigin = 'anonymous'
+      el.src = src
+      el.load()
+    }
     el.muted = true
     el.playsInline = true
     el.preload = 'auto'
-    el.src = src
     video.current = el
+    taking.current = false
+    setOpenSrc(opened)
     setFrames([])
     setScrub(null)
     setDuration(0)
     setProblem(null)
     setBusy('Reading the video')
     const fail = (why: string) => { if (!cancelled) { setProblem(why); setBusy(null) } }
-    el.onerror = () => fail('This video will not open here — the place it is stored will not let the page read it.')
+    el.onerror = () => {
+      if (cancelled) return
+      if (!ready && tryNo + 1 < sources.length) { tryNo += 1; open(); return }
+      fail('This video will not open here — the place it is stored will not let the page read it.')
+    }
     el.onloadedmetadata = async () => {
+      if (ready) return
+      ready = true
       try {
         const times = coverFrameTimes(el.duration)
         setDuration(el.duration)
         const out: { at: number; still: string }[] = []
         for (const at of times) {
-          if (cancelled) return
+          if (cancelled || taking.current) return
           await seek(el, at)
+          if (cancelled || taking.current) return
           out.push({ at, still: draw(el, 180) })
           setFrames([...out])
         }
-        if (!cancelled) setBusy(null)
+        if (!cancelled && !taking.current) setBusy(null)
       } catch (e) {
-        fail(words(e))
+        if (!taking.current) fail(words(e))
       }
     }
-    return () => { cancelled = true; el.src = ''; video.current = null }
-  }, [mode, videoUrl, playable])
+    open()
+    return () => { cancelled = true; el.onerror = null; el.onloadedmetadata = null; el.removeAttribute('src'); el.load(); video.current = null }
+  }, [mode, videoUrl])
 
   /** SCRUBBING WITHOUT LAG (the owner, 2 Nov 2026: 'choosing frames is laggy'): the slider moves a VISIBLE player that
    *  loads straight from storage, so the frame shows at once — it used to seek a hidden copy read through our own
@@ -141,6 +168,7 @@ export default function CoverPicker({
   const useFrame = async (at: number) => {
     const el = video.current
     if (!el) return
+    taking.current = true
     setBusy('Saving the cover')
     setProblem(null)
     try {
@@ -159,6 +187,7 @@ export default function CoverPicker({
     } catch (e) {
       setProblem(words(e))
     } finally {
+      taking.current = false
       setBusy(null)
     }
   }
@@ -308,7 +337,7 @@ export default function CoverPicker({
       {mode === 'frames' && duration > 0 && (
         // BIG, WITH THE CONTROLS BESIDE IT (the owner, 2 Nov 2026: 'can the frame picker be bigger and next to it left … its so small')
         <div className="flex flex-col gap-3 rounded-inner border border-border p-3 sm:flex-row sm:items-start" data-cover-scrub>
-          <video ref={live} src={playable(videoUrl)} muted playsInline preload="auto" aria-label="The frame at the slider"
+          <video ref={live} src={openSrc || playable(videoUrl)} muted playsInline preload="auto" aria-label="The frame at the slider"
             className="mx-auto h-[420px] max-h-[60vh] w-auto shrink-0 rounded-inner border border-border bg-black sm:mx-0" />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <label className="flex flex-col gap-1.5">
@@ -343,10 +372,15 @@ export default function CoverPicker({
 
 /* ── helpers ── */
 
+/** Move the hidden player to a moment. It NEVER waits for ever: a read that stalls used to leave 'Saving the cover'
+ *  on screen with every button off until the page was refreshed (Karly, 17 Dec 2026). */
 function seek(el: HTMLVideoElement, at: number): Promise<void> {
   return new Promise((resolve, reject) => {
-    const done = () => { el.removeEventListener('seeked', done); el.removeEventListener('error', bad); resolve() }
-    const bad = () => { el.removeEventListener('seeked', done); el.removeEventListener('error', bad); reject(new Error('The video could not be read')) }
+    const off = () => { el.removeEventListener('seeked', done); el.removeEventListener('error', bad); clearTimeout(timer) }
+    // a 'seeked' left over from a move that was replaced is not this one: the player is still moving, so keep waiting
+    const done = () => { if (el.seeking) return; off(); resolve() }
+    const bad = () => { off(); reject(new Error('The video could not be read')) }
+    const timer = setTimeout(() => { off(); reject(new Error('The video took too long to answer. Try again, or upload a picture instead.')) }, FRAME_WAIT_MS)
     el.addEventListener('seeked', done)
     el.addEventListener('error', bad)
     el.currentTime = at
