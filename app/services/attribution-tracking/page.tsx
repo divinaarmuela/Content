@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { archivo, sometype } from '../../components/lama/fonts'
 import MdNav from '../../components/md-nav/MdNav'
 import MdFooter from '../../components/md-footer/MdFooter'
+import { LayoutDashboard } from 'lucide-react'
 import LogoWall from '../../components/logo-wall/LogoWall'
 import Silk from '../../ai-agents/Silk'
 import { bookCallHref } from '../../lib/book-call-core'
@@ -65,7 +66,7 @@ const tools: [string, string | null][] = [
   ['Google Search Console', '/brand-icons/google.svg'],
   ['Google Analytics 4 (GA4)', '/brand-icons/googleanalytics.svg'],
   ['Google Tag Manager (GTM)', '/brand-icons/googletagmanager.svg'],
-  ['Microsoft Clarity', null],
+  ['Microsoft Clarity', '/brand-icons/microsoftclarity.png'],
   ['Custom-built reporting dashboard', null],
   ['Meta Pixel', '/brand-icons/meta.svg'],
   ['Meta Conversions API (CAPI)', '/brand-icons/meta.svg'],
@@ -152,7 +153,7 @@ export default function AttributionTrackingPage() {
               <span className="hm-mono">( B )</span><h2>Installation and implementation</h2>
               <p>We set up and implement your tracking stack based on what your business needs. This can include:</p>
               <ul className="at-tools">
-                {tools.map(([t, src]) => <li key={t}>{src ? <img src={src} alt="" width={16} height={16} /> : <span className="at-mark" aria-hidden="true">{t[0]}</span>}{t}</li>)}
+                {tools.map(([t, src]) => <li key={t}>{src ? <img src={src} alt="" width={16} height={16} /> : <LayoutDashboard size={16} aria-hidden="true" />}{t}</li>)}
               </ul>
             </li>
             <li><span className="hm-mono">( C )</span><h2>Testing and walkthrough</h2><p>Once everything is set up, we test your tracking workflow and walk you through how it works, so you know what you’re looking at and how to use it.</p></li>

@@ -258,3 +258,6 @@
 
 /* phones: no divider lines here, so the full section padding on both sides read as an empty gap (Abby, 17 Dec 2026) */
 @media (max-width: 760px) { .at .hm-sec { padding-top: 26px; padding-bottom: 26px; } }
+
+/* A to D: each column keeps its text together at the top, however tall its neighbour is */
+.at .aia-how li { align-content: start; }

@@ -60,8 +60,8 @@ export default function SiteAgent() {
   }, [])
   const dismissNudge = () => { setNudge(false); try { sessionStorage.setItem('sa-nudged', '1') } catch { /* nothing to remember it in */ } }
 
-  // ON A PHONE IT SLIDES AWAY WHILE READING DOWN AND BACK WHEN SCROLLING UP (the owner, 17 Dec 2026), so it never sits
-  // on the text. The stylesheet applies it at phone width only. A few pixels either way are ignored (a resting thumb).
+  // IT SLIDES AWAY WHILE READING DOWN AND BACK WHEN SCROLLING UP (the owner, 17 Dec 2026), so it never sits
+  // on the text. A few pixels either way are ignored (a resting thumb).
   const [away, setAway] = useState(false)
   useEffect(() => {
     let last = window.scrollY
