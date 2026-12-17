@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/table'
 import { Plus, Pencil, Trash2, Link2, Search, ArrowRight } from 'lucide-react'
 import SocialChannels from './SocialChannels'
+import Deliverables from './Deliverables'
 import { friendlyError } from '@/app/lib/support-core'
 import PageTitle from '../ui/PageTitle'
 import { useRole } from '../useRole'
@@ -83,6 +84,16 @@ export default function ClientsPage() {
   // owner: "for am in clients make sure to show theirs … if 2 am show both"). null = not decided yet: it waits for
   // who is signed in, so an account manager never sees all 66 flash past before their own.
   const { me, loading: findingMe } = useRole()
+  // THE DELIVERABLES SHEET IS THIS PAGE'S SECOND TAB (the owner, 17 Dec 2026). It is in the address (?tab=deliverables)
+  // so the sheet can be linked to and a refresh stays on it.
+  const [tab, setTab] = useState<'clients' | 'deliverables'>('clients')
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'deliverables') setTab('deliverables') }, [])
+  const openTab = (next: 'clients' | 'deliverables') => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'deliverables') url.searchParams.set('tab', 'deliverables'); else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', url)
+  }
   const [mine, setMine] = useState<boolean | null>(null)
   useEffect(() => {
     if (mine !== null || findingMe) return
@@ -229,9 +240,20 @@ export default function ClientsPage() {
         </>}
       />
 
+      <div role="tablist" aria-label="Clients page" className="flex w-fit rounded-full border border-border bg-surface p-1">
+        {([['clients', 'Clients'], ['deliverables', 'Deliverables']] as const).map(([value, label]) => (
+          <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => openTab(value)}
+            className={`min-h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${tab === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'deliverables' && <Deliverables />}
+
       {/* Search across the things someone actually remembers about a client —
           the name, the slug, the industry, or whoever they deal with. */}
-      {clients !== null && clients.length > 0 && (
+      {tab === 'clients' && clients !== null && clients.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           {/* whose clients are listed — only offered to someone who has clients of their own */}
           {mine !== null && myClients.length > 0 && (
@@ -264,7 +286,7 @@ export default function ClientsPage() {
         </div>
       )}
 
-      {clients === null || mine === null ? (
+      {tab !== 'clients' ? null : clients === null || mine === null ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-6">
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}

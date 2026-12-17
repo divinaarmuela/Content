@@ -94,6 +94,25 @@ for (const f of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))) {
 //                    provider.
 const col = (type, nullable, json = false, jsonArray = false) => ({ type, nullable, json, jsonArray })
 const GHOST_TABLES = {
+  // CLIENT DELIVERABLES (the owner, 17 Dec 2026, app/lib/deliverables-core.ts): what each client gets a month, one row
+  // per client, id = client_id. The Clients page's Deliverables tab; everyone on the team reads, a super admin or the
+  // client's account manager writes.
+  client_deliverables: [
+    ['id', col('string', false)],
+    ['client_id', col('string', false)],
+    ['ads', col('boolean', true)],
+    ['reels', col('number', true)],
+    ['graphics', col('number', true)],
+    ['stories', col('number', true)],
+    ['blog', col('number', true)],
+    ['linkedin', col('string', true)],
+    ['assigned_to', col('string', true)],
+    ['scheduler', col('string', true)],
+    ['notes', col('string', true)],
+    ['packages', col('unknown', true, true, true)],
+    ['updated_by', col('string', true)],
+    ['updated_at', col('string', true)],
+  ],
   // TIKTOK, DIRECT (TikTok API for Business, Accounts API — 15 Dec 2026, app/lib/tiktok*.ts). ONE connection per
   // client: id = client_id. tokens_encrypted is the access + refresh token pair as JSON, encrypted with CREDENTIALS_KEY
   // (secret-box); it never leaves the server. The access token lasts a day and is renewed with the refresh token.

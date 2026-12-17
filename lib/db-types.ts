@@ -36,6 +36,7 @@ export type TableName =
   | 'client_brand'
   | 'client_contacts'
   | 'client_credentials'
+  | 'client_deliverables'
   | 'client_notes'
   | 'client_onboarding'
   | 'client_reports'
@@ -633,6 +634,23 @@ export interface ClientCredential {
   notes: string
   updated_by: string | null
   updated_by_name: string
+}
+
+export interface ClientDeliverable {
+  id: string
+  client_id: string
+  ads: boolean | null
+  reels: number | null
+  graphics: number | null
+  stories: number | null
+  blog: number | null
+  linkedin: string | null
+  assigned_to: string | null
+  scheduler: string | null
+  notes: string | null
+  packages: unknown | null
+  updated_by: string | null
+  updated_at: string | null
 }
 
 export interface ClientNote {
@@ -2316,6 +2334,7 @@ export const TABLE_COLUMNS = {
   client_brand: ['client_id', 'updated_at', 'updated_by', 'profile', 'docs', 'scan_status', 'scan_done', 'scan_total', 'scan_message', 'scan_started_at', 'id'],
   client_contacts: ['id', 'created_at', 'updated_at', 'client_id', 'name', 'role', 'email', 'phone', 'is_primary', 'notes', 'share_token'],
   client_credentials: ['id', 'created_at', 'updated_at', 'client_id', 'platform', 'label', 'username', 'secret_cipher', 'url', 'notes', 'updated_by', 'updated_by_name'],
+  client_deliverables: ['id', 'client_id', 'ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['id', 'created_at', 'updated_at', 'client_id', 'body', 'author_id', 'author_name', 'visibility'],
   client_onboarding: ['id', 'client_id', 'draft', 'updated_by', 'updated_by_name', 'updated_at'],
   client_reports: ['id', 'client_id', 'month', 'data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by', 'created_at', 'updated_at'],
@@ -2453,6 +2472,7 @@ export const NULLABLE_COLUMNS = {
   client_brand: ['scan_status', 'scan_done', 'scan_total', 'scan_message', 'scan_started_at'],
   client_contacts: ['share_token'],
   client_credentials: ['secret_cipher', 'updated_by'],
+  client_deliverables: ['ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['author_id', 'visibility'],
   client_onboarding: ['updated_by', 'updated_by_name'],
   client_reports: ['data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by'],
@@ -2597,6 +2617,7 @@ export const JSON_COLUMNS = {
   client_brand: ['profile', 'docs'],
   client_contacts: [],
   client_credentials: [],
+  client_deliverables: ['packages'],
   client_notes: [],
   client_onboarding: ['draft'],
   client_reports: ['data', 'checks', 'included_post_ids', 'included_platforms', 'posts_explained', 'history'],
@@ -2740,6 +2761,7 @@ export const JSON_ARRAY_COLUMNS = {
   client_brand: ['docs'],
   client_contacts: [],
   client_credentials: [],
+  client_deliverables: ['packages'],
   client_notes: [],
   client_onboarding: [],
   client_reports: [],
