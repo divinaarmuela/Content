@@ -39,8 +39,21 @@ function refusalOf(json: Record<string, unknown>, what: string): { reason: strin
   return { reason, problems }
 }
 
+/** ONE MORE TRY WHEN THE REQUEST NEVER ARRIVED (Karly, 17 Dec 2026: Save often said it "did not reach the server").
+ *  Only a request the browser could not send is sent again — an answer of any kind, even a refusal, is the answer.
+ *  A save carries `expect_rev`, so if the first one did land the second is refused as stale, never applied twice. */
+export async function sendOnceMore(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (first) {
+    console.warn('[post window] request did not go, trying once more', url, first)
+    await new Promise(r => setTimeout(r, 1500))
+    return fetch(url, init)
+  }
+}
+
 async function saveCall(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<SaveResponse> {
-  const res = await fetch(url, { method, headers: JSON_HEADERS, body: JSON.stringify(body) })
+  const res = await sendOnceMore(url, { method, headers: JSON_HEADERS, body: JSON.stringify(body) })
   const json = await readJson(res)
   const row = json.post && typeof json.post === 'object' ? json.post as Record<string, unknown> : null
   if (res.ok && row) return { ok: true, row }

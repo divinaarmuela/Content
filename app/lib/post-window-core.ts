@@ -826,7 +826,9 @@ export async function pressAction(api: PostWindowApi, input: {
       }
     }
     return { ok: false, reason: res.reason, problems: res.problems ?? [], post: res.post, postId }
-  } catch {
+  } catch (e) {
+    // the real cause goes to the browser's console, so the next report can be read rather than guessed at
+    console.error(`[post window] "${ACTION_LABEL[action]}" failed`, e)
     return {
       ok: false,
       reason: `"${ACTION_LABEL[action]}" did not reach the server — nothing has changed. Check the connection and try again.`,
