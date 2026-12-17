@@ -40,11 +40,14 @@ export const TRIAL_CHOICES: readonly { value: '' | TrialStrategy; label: string;
 export const TRIAL_SENTENCE =
   'A Trial Reel is shown to people who do not follow this account, and stays off the profile and the followers’ feed until it graduates. Instagram reports how it did after about a day.'
 
-/** Instagram's own floor for trial reels: a public professional account with
- *  this many followers. Below it Meta refuses the post — the 12:45 pm post of
- *  10 Sep 2026: "Trial Reels require an Instagram account with 1,000+
- *  followers. Publish as a regular Reel instead." */
-export const TRIAL_MIN_FOLLOWERS = 1000
+/** Instagram's floor for trial reels on a business or creator account, which
+ *  is the only kind we post to. The refusal itself says "1,000+" ("Trial Reels
+ *  require an Instagram account with 1,000+ followers", 10 Sep 2026), and that
+ *  number was believed until the posts were read on 17 Dec 2026: Intersign went
+ *  out as a trial twice at 545 followers (15 and 16 Dec), Bare Society Laser
+ *  was refused at 165 and at 197. 200 is the figure Instagram's help is quoted
+ *  as giving for professional accounts (1,000 is for personal ones). */
+export const TRIAL_MIN_FOLLOWERS = 200
 
 export function isTrialStrategy(v: unknown): v is TrialStrategy {
   return v === 'MANUAL' || v === 'SS_PERFORMANCE'
@@ -123,7 +126,7 @@ export function newestFollowerCount(rows: readonly ({ days?: Record<string, unkn
  */
 export function trialFollowersLine(count: number | null, handle?: string | null): { text: string; short: boolean } {
   const who = handle ? `@${String(handle).replace(/^@/, '')}` : 'This account'
-  const rule = `Instagram only allows a Trial Reel on an account with ${TRIAL_MIN_FOLLOWERS.toLocaleString('en-AU')} or more followers.`
+  const rule = `Instagram only allows a Trial Reel on a business or creator account with ${TRIAL_MIN_FOLLOWERS.toLocaleString('en-AU')} or more followers.`
   if (count == null) return { text: `${rule} We do not have a follower count for ${who} yet.`, short: false }
   const has = `${who} had ${count.toLocaleString('en-AU')} at our last count`
   return count < TRIAL_MIN_FOLLOWERS

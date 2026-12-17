@@ -66,16 +66,16 @@ describe('the preview frame', () => {
   })
 })
 
-describe('Instagram’s floor: 1,000 followers', () => {
+describe('Instagram’s floor: 200 followers on a business or creator account', () => {
   // the app no longer counts followers itself (the third-party follower read was removed, 1 Oct 2026): Meta refuses
   // a Trial Reel under the floor, and publish-core puts that refusal into words
   it('the floor, and Meta’s refusal in plain words', () => {
-    expect(TRIAL_MIN_FOLLOWERS).toBe(1000)
-    expect(readFileSync('app/lib/publish-core.ts', 'utf8')).toContain('Instagram only allows Trial Reels on accounts with 1,000 or more followers.')
+    expect(TRIAL_MIN_FOLLOWERS).toBe(200)
+    expect(readFileSync('app/lib/publish-core.ts', 'utf8')).toContain('A business or creator account needs 200 or more.')
   })
 })
 
-describe('the 1,000 floor is said with the account’s own number (15 Dec 2026)', () => {
+describe('the floor is said with the account’s own number (15 Dec 2026)', () => {
   it('asks for this month and the one before, in Melbourne', () => {
     expect(trialFollowerMonths(new Date('2026-12-15T04:00:00Z'))).toEqual(['2026-12', '2026-11'])
     expect(trialFollowerMonths(new Date('2026-12-31T14:00:00Z'))).toEqual(['2027-01', '2026-12'])
@@ -88,11 +88,13 @@ describe('the 1,000 floor is said with the account’s own number (15 Dec 2026)'
   it('says the rule and the count, and warns without closing the choice', () => {
     const under = trialFollowersLine(196, 'baresociety_laser')
     expect(under.short).toBe(true)
-    expect(under.text).toBe('Instagram only allows a Trial Reel on an account with 1,000 or more followers. @baresociety_laser had 196 at our last count, so Instagram may refuse it. You can still send it.')
+    expect(under.text).toBe('Instagram only allows a Trial Reel on a business or creator account with 200 or more followers. @baresociety_laser had 196 at our last count, so Instagram may refuse it. You can still send it.')
     const over = trialFollowersLine(4210, '@big')
     expect(over.short).toBe(false)
-    expect(over.text).toBe('Instagram only allows a Trial Reel on an account with 1,000 or more followers. @big had 4,210 at our last count.')
-    expect(trialFollowersLine(1000, 'edge').short).toBe(false)
+    expect(over.text).toBe('Instagram only allows a Trial Reel on a business or creator account with 200 or more followers. @big had 4,210 at our last count.')
+    expect(trialFollowersLine(200, 'edge').short).toBe(false)
+    expect(trialFollowersLine(545, 'intersign').short).toBe(false) // went out as a trial at 545, 15 and 16 Dec 2026
+    expect(trialFollowersLine(197, 'edge').short).toBe(true)       // refused at 197, 16 Dec 2026
     expect(trialFollowersLine(null, null).text).toMatch(/We do not have a follower count for This account yet\.$/)
   })
 })

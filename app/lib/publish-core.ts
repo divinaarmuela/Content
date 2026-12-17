@@ -1719,7 +1719,7 @@ const PLATFORM_ERROR_WORDS: readonly [RegExp, string][] = [
   [/max retries reached|preflight checks/i, 'The network refused it three times running, which is usually temporary. Send it again in a little while.'],
   [/cannot mix media types/i, 'LinkedIn takes pictures, one video or one document in a post — never together. Split them into separate posts.'],
   [/video processing failed/i, 'LinkedIn could not process the video: it needs H.264, within the length limit, and a shape between 1:2.4 and 2.4:1.'],
-  [/trial reels require/i, 'Instagram only allows Trial Reels on accounts with 1,000 or more followers. Change the type to Reel and send it again.'],
+  [/trial reels require/i, 'Instagram refused this Trial Reel because the account has too few followers. A business or creator account needs 200 or more. Change the type to Reel and send it again.'],
 ]
 
 /** Two-letter country codes, upper case, de-duplicated, at most 25. */
