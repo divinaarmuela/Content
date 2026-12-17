@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Film, ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { usePlayable } from '../usePlayable'
+import { usePlayableAndPoster } from '../usePlayable'
 import PlatformIcon from '../PlatformIcon'
 import type { StageTone } from '@/app/lib/post-stage-core'
 import type { Slide } from '@/app/lib/version-files-core'
@@ -111,8 +111,22 @@ export function Thumb({ slide, className, label }: {
 }) {
   // the encoder's .mp4 copy when there is one — a camera .mov the browser
   // cannot decode drew a black tile (10 Sep 2026)
-  const playable = usePlayable()
+  const { playable, poster } = usePlayableAndPoster()
   const [broken, setBroken] = useState<string | null>(null)
+  const [noPoster, setNoPoster] = useState<string | null>(null)
+  // A PLAYER ONLY FOR A TILE SOMEBODY CAN SEE (Karly, 17 Dec 2026): every video tile opened its file the moment it
+  // was drawn, so a long list was dozens of players at once — read live, "Used before" on Basfoods: 63 players,
+  // memory from 76 MB to 293 MB, the page stopped for 0.4 s and 0.8 s
+  const box = useRef<HTMLDivElement | null>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    if (seen) return
+    const el = box.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setSeen(true); return }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setSeen(true) }, { rootMargin: '200px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen, slide?.url, slide?.type])
   if (!slide) {
     return (
       <div className={cn('flex items-center justify-center bg-foreground/[0.06] text-muted-foreground', className)}>
@@ -127,10 +141,17 @@ export function Thumb({ slide, className, label }: {
     // black square; `preload="metadata"` reads only the header and that one
     // frame. The icon stays underneath for the moment before it paints and
     // for a file the browser cannot decode.
+    // THE ENCODER'S OWN POSTER WHEN IT HAS ONE: a 100 KB picture instead of a player on the clip
+    const still = noPoster === slide.url ? null : poster(slide.url)
     return (
-      <div className={cn('relative flex items-center justify-center overflow-hidden bg-ink text-cream', className)}>
+      <div ref={box} className={cn('relative flex items-center justify-center overflow-hidden bg-ink text-cream', className)}>
         <Film className="h-4 w-4" strokeWidth={1.8} aria-hidden />
-        {broken !== slide.url && (
+        {still && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={still} alt="" aria-hidden loading="lazy" onError={() => setNoPoster(slide.url)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover" data-thumb-poster />
+        )}
+        {!still && seen && broken !== slide.url && (
           <video
             src={`${playable(slide.url)}#t=0.5`}
             muted

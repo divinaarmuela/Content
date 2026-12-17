@@ -21,3 +21,15 @@ describe('the cover picker reads a video straight from storage first (Karly, 17 
     expect(src).not.toContain('}, [mode, videoUrl, playable])')
   })
 })
+
+describe('a video tile is a picture, or a player only once it is on screen (Karly, 17 Dec 2026)', () => {
+  const tiles = readFileSync('app/dashboard/social/schedule/tiles.tsx', 'utf8')
+  it('shows the encoder’s poster when there is one, with no player', () => {
+    expect(tiles).toContain('const still = noPoster === slide.url ? null : poster(slide.url)')
+    expect(tiles).toContain('data-thumb-poster')
+  })
+  it('opens the file only for a tile that has been seen', () => {
+    expect(tiles).toContain('new IntersectionObserver(')
+    expect(tiles).toContain('{!still && seen && broken !== slide.url && (')
+  })
+})

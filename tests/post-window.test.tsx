@@ -35,7 +35,7 @@ vi.mock('@/app/dashboard/social/schedule/CoverPicker', () => ({ default: () => n
 vi.mock('@/app/dashboard/social/schedule/MediaPicker', () => ({ default: () => null }))
 vi.mock('@/app/dashboard/social/AssetCheck', () => ({ default: () => null }))
 vi.mock('@/app/components/social/PostPreview', () => ({ default: () => null }))
-vi.mock('@/app/dashboard/social/usePlayable', () => ({ usePlayable: () => (u: string) => u }))
+vi.mock('@/app/dashboard/social/usePlayable', () => ({ usePlayable: () => (u: string) => u, usePlayableAndPoster: () => ({ playable: (u: string) => u, poster: () => null }) }))
 vi.mock('@/app/lib/measure-media-client', () => ({ isMeasured: () => true, measureUrl: async () => ({}) }))
 
 const { default: PostWindow } = await import('@/app/dashboard/social/schedule/PostWindow')
