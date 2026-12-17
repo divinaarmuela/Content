@@ -33,3 +33,12 @@ describe('a video tile is a picture, or a player only once it is on screen (Karl
     expect(tiles).toContain('{!still && seen && broken !== slide.url && (')
   })
 })
+
+describe('the file check measures a file with no size on any post, not only a draft (Alia, 17 Dec 2026)', () => {
+  const win = readFileSync('app/dashboard/social/schedule/PostWindow.tsx', 'utf8')
+  it('measures for the check whatever the stage, and writes the size only on a draft', () => {
+    expect(win).toContain('const todo = shown.slides.filter(sl => !isMeasured(sl) && !sizes[sl.url])')
+    expect(win).toContain("if (editable) dispatch({ type: 'measured'")
+    expect(win).toContain('}), [shown.slides, sizes])')
+  })
+})

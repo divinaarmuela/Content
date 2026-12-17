@@ -361,29 +361,37 @@ export default function PostWindow({
   }, [section, id, saved])
   const [chosenSlide, setChosenSlide] = useState(0)
 
-  // measure a slide nobody measured, so the checks below can judge its shape
+  // measure a slide nobody measured, so the checks below can judge its shape. ALSO WHEN THE POST CANNOT BE EDITED
+  // (the owner, 17 Dec 2026: Alia's carousel went out with side bars on its middle picture — the shape check exists,
+  // but two of its three files had no size recorded and, the post being past Draft, nobody measured them, so the
+  // check had nothing to judge). Past Draft the sizes are only remembered for the check, never written to the post.
+  const [sizes, setSizes] = useState<Record<string, { width?: number; height?: number; seconds?: number }>>({})
   useEffect(() => {
-    if (!editable) return
-    const todo = state.slides.filter(sl => !isMeasured(sl))
+    const todo = shown.slides.filter(sl => !isMeasured(sl) && !sizes[sl.url])
     if (todo.length === 0) return
     let cancelled = false
     void Promise.all(todo.map(async sl => [sl.url, await measureUrl(sl.url, sl.type)] as const)).then(found => {
       if (cancelled) return
       const by = new Map(found.filter(([, m]) => m.width && m.height))
       if (by.size === 0) return
-      dispatch({ type: 'measured', slides: state.slides.map(sl => (by.has(sl.url) ? { ...sl, ...by.get(sl.url) } : sl)) })
+      setSizes(cur => ({ ...cur, ...Object.fromEntries(by) }))
+      if (editable) dispatch({ type: 'measured', slides: state.slides.map(sl => (by.has(sl.url) ? { ...sl, ...by.get(sl.url) } : sl)) })
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editable, state.slides.map(sl => sl.url).join('|')])
+  }, [editable, shown.slides.map(sl => sl.url).join('|')])
 
   const playable = usePlayable()
-  const probes = useMemo<AssetProbe[]>(() => shown.slides.map(sl => ({
-    url: sl.url, type: sl.type,
-    ...(sl.bytes ? { bytes: sl.bytes } : {}),
-    ...(sl.width && sl.height ? { width: sl.width, height: sl.height } : {}),
-    ...(sl.seconds ? { seconds: sl.seconds } : {}),
-  })), [shown.slides])
+  const probes = useMemo<AssetProbe[]>(() => shown.slides.map(sl => {
+    const m = sl.width && sl.height ? sl : { ...sizes[sl.url], ...sl, width: sizes[sl.url]?.width, height: sizes[sl.url]?.height }
+    const seconds = sl.seconds ?? sizes[sl.url]?.seconds
+    return {
+      url: sl.url, type: sl.type,
+      ...(sl.bytes ? { bytes: sl.bytes } : {}),
+      ...(m.width && m.height ? { width: m.width, height: m.height } : {}),
+      ...(seconds ? { seconds } : {}),
+    }
+  }), [shown.slides, sizes])
   const checkPlatforms = useMemo(() => platforms.filter(isPlatform), [platforms])
   const checkKinds = useMemo(() => {
     const out: Partial<Record<Platform, PostKind>> = {}
