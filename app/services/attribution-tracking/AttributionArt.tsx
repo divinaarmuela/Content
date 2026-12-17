@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Split, MousePointerClick, Layers, Copy, Users, Filter, ChevronRight, ChevronLeft, Check } from 'lucide-react'
+import { Split, MousePointerClick, Layers, Copy, Users, Filter, Check } from 'lucide-react'
 
 /**
  * The six attribution graphics as Raycast-style cards (the owner, 17 Dec 2026, raycast.com as the reference), each
@@ -79,7 +79,7 @@ const MODELS = [
   { name: 'Last touch', to: [0, 0, 300], why: 'The last click before buying gets all of it.' },
   { name: 'Equal share', to: [100, 100, 100], why: 'Every click gets a third.' },
 ]
-const STOPS = [['Day 1', 'Meta ad'], ['Day 3', 'Google search'], ['Day 5', 'Email'], ['Day 5', 'Purchase']] as const
+const STOPS = [['Day 1', 'Meta ad', 'meta'], ['Day 3', 'Google search', 'google'], ['Day 5', 'Email', 'gmail'], ['Day 5', 'Purchase', 'shopify']] as const
 function CreditFilm({ on }: { on: On }) {
   // 0 start · 1 Meta · 2 Google · 3 Email · 4 purchase, coin appears · 5 coin flies to the credited rows · 6 hold
   const { p, loop } = useFilm(on, [500, 700, 700, 700, 900, 900, 2600], 2)
@@ -91,12 +91,12 @@ function CreditFilm({ on }: { on: On }) {
       <div className="f-journey">
         <span className="f-rail" />
         <span className="f-rail-fill" style={{ height: px(Math.min(p - 1 < 0 ? 0 : p - 1, 3) * ROW) }} />
-        {STOPS.map(([day, n], i) => {
+        {STOPS.map(([day, n, logo], i) => {
           const credited = i < 3 && p >= 5 && m.to[i] > 0
           return (
             <div key={n} className={`f-stop${p >= i + 1 ? ' hit' : ''}${i === 3 ? ' buy' : ''}${credited ? ' credited' : ''}`} style={{ top: px(i * ROW) }}>
               <span className="f-node" />
-              <span className="f-stop-t"><small>{day}</small>{n}</span>
+              <span className="f-stop-t"><small>{day}</small><img className="f-logo" src={`/brand-icons/${logo}.svg`} alt="" width={14} height={14} />{n}</span>
               {i < 3 && <b className="f-amt">{p >= 5 ? `$${m.to[i]}` : '$0'}</b>}
               {i === 3 && <b className={`f-amt f-buyamt${p >= 4 ? ' show' : ''}`}>$300</b>}
             </div>
@@ -149,23 +149,23 @@ function StackFilm({ on }: { on: On }) {
   }, [on])
   const bars = [0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 1]
   const routes = ['M40,40 V78 H150 V100', 'M113,40 V78 H150 V100', 'M187,40 V78 H150 V100', 'M260,40 V78 H150 V100']
-  const split = ['M150,128 V146 H85 V164', 'M150,128 V146 H215 V164']
-  const join = ['M85,192 V210 H150 V226', 'M215,192 V210 H150 V226']
+  const split = ['M150,128 V146 H85 V160', 'M150,128 V146 H215 V160']
+  const join = ['M85,204 V215 H150 V226', 'M215,204 V215 H150 V226']
   return (
     <div className="f-stack">
       <svg viewBox="0 0 300 330" role="img" aria-label="Paid, organic, email and referral traffic runs through the website, into browser and server tracking, and into one dashboard.">
         {[...routes, ...split, ...join].map(dd => <path key={dd} d={dd} className="f-wire" />)}
         {on === 'in' && routes.map((dd, i) => (
           <circle key={`p${i}`} r="3.5" className="f-pulse">
-            <animateMotion dur="2.8s" begin={`${i * 0.7}s`} repeatCount="indefinite" path={`${dd} V146 H${i < 2 ? 85 : 215} V210 H150 V226`} />
+            <animateMotion dur="2.8s" begin={`${i * 0.7}s`} repeatCount="indefinite" path={`${dd} V146 H${i < 2 ? 85 : 215} V215 H150 V226`} />
           </circle>
         ))}
         {[['Paid', 40], ['Organic', 113], ['Email', 187], ['Referral', 260]].map(([t, x]) => (
           <g key={t as string}><rect x={(x as number) - 34} y="14" width="68" height="26" rx="8" className="f-chip" /><text x={x as number} y="31">{t}</text></g>
         ))}
         <rect x="40" y="100" width="220" height="28" rx="9" className="f-chip strong" /><text x="150" y="118">Website</text>
-        <rect x="30" y="164" width="110" height="28" rx="9" className="f-chip" /><text x="85" y="182">Browser · GA4, Pixel</text>
-        <rect x="160" y="164" width="110" height="28" rx="9" className="f-chip" /><text x="215" y="182">Server · CRM, CAPI</text>
+        <rect x="26" y="160" width="118" height="44" rx="10" className="f-chip" /><text x="85" y="179">Browser</text><text x="85" y="195" className="f-sub">GA4 · Meta Pixel</text>
+        <rect x="156" y="160" width="118" height="44" rx="10" className="f-chip" /><text x="215" y="179">Server</text><text x="215" y="195" className="f-sub">CRM · Meta CAPI</text>
         <rect x="40" y="226" width="220" height="96" rx="12" className="f-dash" />
         <text x="56" y="248" className="f-dash-t" textAnchor="start">Your dashboard</text>
         <text x="244" y="248" className="f-dash-n" textAnchor="end">{n} conversions</text>
@@ -182,8 +182,8 @@ function ReportsFilm({ on }: { on: On }) {
   return (
     <div className={`f-rec p${p}`}>
       <div className="f-claims">
-        <div className="f-claim meta"><small>Meta Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
-        <div className="f-claim google"><small>Google Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
+        <div className="f-claim meta"><small><img src="/brand-icons/meta.svg" alt="" width={13} height={13} />Meta Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
+        <div className="f-claim google"><small><img src="/brand-icons/googleads.svg" alt="" width={13} height={13} />Google Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
       </div>
       <div className="f-match"><span>Same order ID</span></div>
       <div className="f-total">
@@ -197,23 +197,30 @@ function ReportsFilm({ on }: { on: On }) {
 
 /* ───────── 05 · lead quality ───────── */
 function LeadsFilm({ on }: { on: On }) {
-  // 0 empty · 1 leads drop in · 2 scan marks the qualified · 3 cost per qualified · 4 hold
-  const { p } = useFilm(on, [400, 1700, 1500, 900, 2800])
-  const bucket = (name: string, n: number, q: number, cost: string, win: boolean) => (
-    <div className={`f-bucket${win && p >= 3 ? ' win' : ''}`}>
-      <p className="f-bucket-h"><b>{name}</b><span>$600 spend</span></p>
-      <div className="f-drops">
-        {Array.from({ length: n }, (_, i) => <i key={i} className={`${p >= 1 ? 'in' : ''}${p >= 2 && i < q ? ' q' : ''}`} style={{ transitionDelay: p === 1 ? `${i * 0.04}s` : p === 2 ? `${0.2 + (i % 10) * 0.08}s` : '0s' }} />)}
-        <span className={`f-scan${p === 2 ? ' go' : ''}`} />
+  // 0 empty · 1 leads pour in, Meta looks cheaper · 2 the ones that don't qualify fall away · 3 the sum: $600 ÷ qualified · 4 the verdict
+  const { p } = useFilm(on, [400, 1800, 1700, 1500, 3000])
+  const side = (name: string, logo: string, n: number, q: number, per: string, cost: string, win: boolean) => (
+    <div className={`f-side${p >= 4 ? (win ? ' win' : ' lose') : ''}`}>
+      <p className="f-side-h"><img src={`/brand-icons/${logo}.svg`} alt="" width={15} height={15} /><b>{name}</b></p>
+      <div className="f-pile">
+        {Array.from({ length: n }, (_, i) => {
+          const qual = i < q
+          return <i key={i} className={`${p >= 1 ? 'in' : ''}${p >= 2 && !qual ? ' out' : ''}${p >= 2 && qual ? ' q' : ''}`} style={{ transitionDelay: p === 1 ? `${i * 0.035}s` : p === 2 ? `${(i % 10) * 0.05}s` : '0s' }} />
+        })}
       </div>
-      <p className="f-counts"><span>{p >= 1 ? n : 0} leads</span><span className={p >= 2 ? 'hot' : ''}>{p >= 2 ? q : 0} qualified</span></p>
-      <p className={`f-cost${p >= 3 ? ' show' : ''}`}><b>{cost}</b><span>per qualified lead</span></p>
+      <p className="f-big">{p >= 2 ? <><b>{q}</b> qualified</> : <><b>{p >= 1 ? n : 0}</b> leads</>}</p>
+      <p className={`f-tag${p >= 1 ? ' show' : ''}${!win && p >= 4 ? ' struck' : ''}`}>{per} a lead{!win ? ' · cheaper' : ''}</p>
+      <p className={`f-sum${p >= 3 ? ' show' : ''}`}>$600 ÷ {q} = <b>{cost}</b></p>
+      <p className="f-sum-l">{p >= 3 ? 'per qualified lead' : '\u00a0'}</p>
     </div>
   )
   return (
-    <div className="f-leads">
-      {bucket('Meta Ads', 30, 6, '$100.00', false)}
-      {bucket('Google Ads', 15, 9, '$66.67', true)}
+    <div className="f-leads2">
+      <div className="f-sides">
+        {side('Meta Ads', 'meta', 30, 6, '$20', '$100', false)}
+        {side('Google Ads', 'googleads', 15, 9, '$40', '$66.67', true)}
+      </div>
+      <p className={`f-verdict${p >= 4 ? ' show' : ''}`}><Check size={14} strokeWidth={3} /> Google is the better buy: each good lead costs a third less.</p>
     </div>
   )
 }
@@ -249,23 +256,12 @@ const CARDS = [
 ]
 
 export default function AttributionArt() {
-  const track = useRef<HTMLDivElement>(null)
-  const go = (dir: 1 | -1) => {
-    const el = track.current
-    if (!el) return
-    const card = el.querySelector<HTMLElement>('.rc')
-    el.scrollBy({ left: dir * ((card?.offsetWidth ?? 360) + 16), behavior: 'smooth' })
-  }
   return (
     <div className="rc-wrap">
       <div className="rc-head">
         <p><b>Attribution, made visible.</b><span>Six questions your tracking should answer.</span></p>
-        <div className="rc-nav">
-          <button type="button" onClick={() => go(-1)} aria-label="Previous"><ChevronLeft size={18} /></button>
-          <button type="button" onClick={() => go(1)} aria-label="Next"><ChevronRight size={18} /></button>
-        </div>
       </div>
-      <div className="rc-track" ref={track}>
+      <div className="rc-track">
         {CARDS.map(c => <Card key={c.name} {...c} />)}
       </div>
       <p className="rc-note">Illustrative figures. First touch and equal share are teaching examples, not current GA4 options. Tracking works where consent and platform access permit.</p>
