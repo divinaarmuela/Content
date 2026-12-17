@@ -54,10 +54,26 @@ export default function SiteAgent() {
     let seen = false
     try { seen = sessionStorage.getItem('sa-nudged') === '1' } catch { /* no storage: show it once per page */ }
     if (seen) return
-    const t = setTimeout(() => setNudge(true), 7000)
+    // a phone has no empty corner for it, so it waits longer there (Abby, 17 Dec 2026: "delay the pop up … it overlays on text")
+    const t = setTimeout(() => setNudge(true), window.matchMedia('(max-width: 760px)').matches ? 20000 : 7000)
     return () => clearTimeout(t)
   }, [])
   const dismissNudge = () => { setNudge(false); try { sessionStorage.setItem('sa-nudged', '1') } catch { /* nothing to remember it in */ } }
+
+  // ON A PHONE IT SLIDES AWAY WHILE READING DOWN AND BACK WHEN SCROLLING UP (the owner, 17 Dec 2026), so it never sits
+  // on the text. The stylesheet applies it at phone width only. A few pixels either way are ignored (a resting thumb).
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight))
+      if (y < 80) { setAway(false); last = y; return }
+      if (Math.abs(y - last) < 8) return
+      setAway(y > last); last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const transport = useMemo(() => new DefaultChatTransport({
     api: '/api/site-agent',
@@ -149,7 +165,7 @@ export default function SiteAgent() {
   const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
-    <div ref={rootRef} className={`sa${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}`}>
+    <div ref={rootRef} className={`sa${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}${away && !open ? ' sa-away' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
         <div className="sa-panel" role="dialog" aria-label="Chat with MD Media" data-lenis-prevent>

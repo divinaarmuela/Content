@@ -174,3 +174,10 @@
   .sa.sa-open .sa-head { padding-top: max(12px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
+
+/* phones: the launcher and its nudge slide off the bottom while reading down, and back on scrolling up */
+@media (max-width: 760px) {
+  .sa .sa-launch, .sa .sa-nudge { transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
+  .sa.sa-away .sa-launch, .sa.sa-away .sa-nudge { translate: 0 320px; visibility: hidden; transition: translate 0.35s ease-in, visibility 0s 0.35s; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .sa .sa-launch, .sa .sa-nudge, .sa.sa-away .sa-launch, .sa.sa-away .sa-nudge { transition: none; } }

@@ -99,8 +99,8 @@
 .at .f-chip.strong { fill: rgba(255, 255, 255, 0.1); }
 .at .f-pulse { fill: #fff; filter: drop-shadow(0 0 5px #6d86ff); }
 .at .f-dash { fill: url(#none); fill: rgba(24, 56, 224, 0.55); stroke: rgba(170, 185, 255, 0.5); filter: drop-shadow(0 0 18px rgba(24, 56, 224, 0.6)); }
-.at .f-dash-t { font-size: 12.5px !important; }
-.at .f-dash-n { font-size: 12px !important; fill: #c9d1ff !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
+.at .f-stack text.f-dash-t { text-anchor: start; font-size: 12.5px !important; }
+.at .f-stack text.f-dash-n { text-anchor: end; font-size: 12px !important; fill: #c9d1ff !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
 .at .f-col { fill: #c9d1ff; transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* 04 reconciliation */
@@ -255,3 +255,6 @@
 .at .at-herostats p { font-size: 14.5px; line-height: 1.45; color: rgba(249, 244, 235, 0.72); max-width: 30ch; }
 @media (max-width: 760px) { .at .at-herostats { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 32px; } .at .at-herostats li { grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; } }
 .at .at-hero > .hm-wrap { width: 100%; box-sizing: border-box; }
+
+/* phones: no divider lines here, so the full section padding on both sides read as an empty gap (Abby, 17 Dec 2026) */
+@media (max-width: 760px) { .at .hm-sec { padding-top: 26px; padding-bottom: 26px; } }
