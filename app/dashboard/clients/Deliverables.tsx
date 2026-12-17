@@ -153,7 +153,7 @@ const Row = memo(function Row({ row, options, onSave }: { row: DeliverableRow; o
   const edit = row.can_edit
   const set = (patch: Partial<Sheet>) => onSave(row.client_id, patch)
   return (
-    <tr className="border-t border-border hover:bg-foreground/[0.02]" data-deliverable-row={row.client_id}>
+    <tr className="border-t border-border align-top hover:bg-foreground/[0.02]" data-deliverable-row={row.client_id}>
       <td className="sticky left-0 z-10 bg-surface py-1 pl-4 pr-2">
         <Link href={`/dashboard/clients/${row.client_id}`} className="font-semibold hover:underline">{row.name}</Link>
         {row.status !== 'active' && <span className="ml-1.5 text-[11px] capitalize text-muted-foreground">{row.status}</span>}
@@ -164,9 +164,9 @@ const Row = memo(function Row({ row, options, onSave }: { row: DeliverableRow; o
       <td className="px-1 py-1 text-right"><CountCell value={row.stories} edit={edit} label={`${row.name} stories`} onSave={stories => set({ stories })} /></td>
       <td className="px-1 py-1 text-right"><CountCell value={row.blog} edit={edit} label={`${row.name} blog posts`} onSave={blog => set({ blog })} /></td>
       <td className="px-1 py-1"><TextCell value={row.linkedin} edit={edit} label={`${row.name} LinkedIn`} max={TEXT_MAX.linkedin} width="w-[110px]" onSave={linkedin => set({ linkedin })} /></td>
-      <td className="px-1 py-1"><TextCell value={row.assigned_to} edit={edit} label={`${row.name} assigned to`} max={TEXT_MAX.assigned_to} width="w-[150px]" onSave={assigned_to => set({ assigned_to })} /></td>
+      <td className="px-1 py-1"><TextCell value={row.assigned_to} edit={edit} label={`${row.name} assigned to`} max={TEXT_MAX.assigned_to} width="w-[170px]" onSave={assigned_to => set({ assigned_to })} /></td>
       <td className="px-1 py-1"><TextCell value={row.scheduler} edit={edit} label={`${row.name} scheduler`} max={TEXT_MAX.scheduler} width="w-[130px]" onSave={scheduler => set({ scheduler })} /></td>
-      <td className="px-1 py-1"><TextCell value={row.notes} edit={edit} label={`${row.name} notes`} max={TEXT_MAX.notes} width="w-[300px]" onSave={notes => set({ notes })} /></td>
+      <td className="px-1 py-1"><TextCell value={row.notes} edit={edit} label={`${row.name} notes`} max={TEXT_MAX.notes} width="w-[340px]" onSave={notes => set({ notes })} /></td>
       <td className="py-1 pl-2 pr-4"><PackageCell value={row.packages} options={options} edit={edit} name={row.name} onSave={packages => set({ packages })} /></td>
     </tr>
   )
@@ -196,11 +196,18 @@ function TextCell({ value, edit, label, max, width, onSave }: {
   value: string | null; edit: boolean; label: string; max: number; width: string; onSave: (v: string | null) => void
 }) {
   const was = value ?? ''
-  if (!edit) return <span className={cn('block truncate px-2', width)} title={was || undefined}>{was}</span>
+  // THE WHOLE TEXT, WRAPPED (the owner, 17 Dec 2026: "words cut off"): the box grows to fit what is in it
+  if (!edit) return <span className={cn('block whitespace-pre-wrap break-words px-2 py-2 leading-snug', width)}>{was}</span>
+  const fit = (el: HTMLTextAreaElement | null) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }
   return (
-    <input key={was} defaultValue={was} maxLength={max} aria-label={label} title={was || undefined} onKeyDown={e => keys(e, was)}
+    <textarea key={was} ref={fit} defaultValue={was} maxLength={max} aria-label={label} rows={1}
+      onInput={e => fit(e.currentTarget)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() }
+        if (e.key === 'Escape') { e.currentTarget.value = was; e.currentTarget.blur() }
+      }}
       onBlur={e => { const next = e.target.value.trim(); if (next !== was) onSave(next || null) }}
-      className={cn(BOX, width)} />
+      className={cn(BOX, 'block h-auto min-h-10 resize-none overflow-hidden py-2 leading-snug', width)} />
   )
 }
 
