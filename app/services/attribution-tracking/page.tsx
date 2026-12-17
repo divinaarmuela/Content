@@ -5,6 +5,8 @@ import LogoWall from '../../components/logo-wall/LogoWall'
 import { archivo, sometype } from '../../components/lama/fonts'
 import { CALENDLY } from '../../components/service-page/ServicePage'
 import '../../components/service-page/service-page.css'
+import './attribution.css'
+import AttributionArt from './AttributionArt'
 
 /**
  * Attribution Tracking (the owner, 17 Dec 2026: "this is a new page on the site as a service"). The copy is the
@@ -137,6 +139,11 @@ export default function AttributionTrackingPage() {
           <p className="cv-body" style={{ marginTop: 24, color: 'var(--cv-ink)' }}>
             If you don’t have an answer to any one of these questions, or to all of them, this is exactly why you need attribution tracking.
           </p>
+        </section>
+
+        <section className="cv-wrap cv-sec">
+          <h2 className="cv-eyebrow">How attribution works</h2>
+          <AttributionArt />
         </section>
 
         <section className="cv-wrap cv-sec">
