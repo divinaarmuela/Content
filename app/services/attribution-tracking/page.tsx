@@ -58,8 +58,8 @@ const questions: [string, string][] = [
 const visits: [string, string, string][] = [
   ['google', 'Google', '1,000 visits'],
   ['meta', 'Meta', '2,000 visits'],
-  ['linkedin', 'LinkedIn', 'more visits'],
-  ['reddit', 'Reddit', 'more visits'],
+  ['linkedin', 'LinkedIn', '600 visits'],
+  ['reddit', 'Reddit', '400 visits'],
 ]
 const tools: [string, string | null][] = [
   ['Google Search Console', '/brand-icons/google.svg'],
@@ -130,7 +130,7 @@ export default function AttributionTrackingPage() {
               <ul className="at-visits">
                 {visits.map(([k, n, v]) => (
                   <li key={k}>
-                    {k === 'google' || k === 'meta' ? <img src={`/brand-icons/${k}.svg`} alt="" width={18} height={18} /> : <span className="at-mark" aria-hidden="true">{n[0]}</span>}
+                    <img src={`/brand-icons/${k}.svg`} alt="" width={18} height={18} />
                     <b>{n}</b><span>brought you {v}.</span>
                   </li>
                 ))}
