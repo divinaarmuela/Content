@@ -34,10 +34,20 @@ export function postActPath(postId: string): string {
  */
 export async function postAct(postId: string, request: PostActRequest): Promise<PostActResponse> {
   let res: Response
+  const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) }
   try {
-    res = await fetch(postActPath(postId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
-  } catch {
-    return { ok: false, code: 'bad_request', reason: 'Could not reach the server. Nothing has changed — try again.', post: null }
+    res = await fetch(postActPath(postId), init)
+  } catch (first) {
+    // ONE MORE TRY WHEN THE REQUEST NEVER LEFT (Karly, 17 Dec 2026: dragging a post on the month and Save both said
+    // the server could not be reached). The move carries expect_rev, so a first try that did land refuses the second.
+    console.warn('[post act] request did not go, trying once more', first)
+    await new Promise(r => setTimeout(r, 1500))
+    try {
+      res = await fetch(postActPath(postId), init)
+    } catch (second) {
+      console.error('[post act] request did not go twice', second)
+      return { ok: false, code: 'bad_request', reason: 'Could not reach the server. Nothing has changed — try again.', post: null }
+    }
   }
   const json: unknown = await res.json().catch(() => null)
   if (isObj(json) && json.ok === true) return json as unknown as PostActOk
