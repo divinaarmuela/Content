@@ -245,3 +245,13 @@
 .at .at-stats, .at .at-stats li { border: 0 !important; }
 .at .hm-sec::before { display: none; }
 .at .f-stack text.f-sub { font-size: 10px; font-weight: 500; fill: rgba(255, 255, 255, 0.6); }
+
+/* full-screen hero with the three numbers along its foot (the owner, 17 Dec 2026: "make it part of hero and full screen") */
+.at .at-hero { min-height: 100svh; display: flex; flex-direction: column; }
+.at .at-hero .aia-hero { flex: 1; min-height: 0; padding-bottom: 32px; }
+.at .at-herostats { list-style: none; margin: 0; padding: 0 0 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.at .at-herostats li { display: grid; gap: 8px; align-content: start; }
+.at .at-herostats b { font-size: clamp(34px, 4vw, 56px); font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: #fff; }
+.at .at-herostats p { font-size: 14.5px; line-height: 1.45; color: rgba(249, 244, 235, 0.72); max-width: 30ch; }
+@media (max-width: 760px) { .at .at-herostats { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 32px; } .at .at-herostats li { grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; } }
+.at .at-hero > .hm-wrap { width: 100%; box-sizing: border-box; }

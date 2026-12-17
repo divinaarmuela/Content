@@ -81,7 +81,7 @@ export default function AttributionTrackingPage() {
     <div className={`hm aia at ${archivo.variable} ${sometype.variable}`}>
       <MdNav />
       <main>
-        <section className="aia-herowrap">
+        <section className="aia-herowrap at-hero">
           <div className="aia-herobg" aria-hidden="true">
             <Silk color="#1838e0" sheenColor="#8ea2ff" speed={3} scale={1.1} sheen={0.45} depth={0.3} glow={0} noiseIntensity={1.2}
               rotation={-0.2} mouseInteraction={false} clickRipple={false} />
@@ -97,13 +97,12 @@ export default function AttributionTrackingPage() {
             </div>
             <HeroFeed />
           </div>
+          <div className="hm-wrap">
+            <ul className="at-herostats">
+              {numbers.map(([n, t]) => <li key={n}><b>{n}</b><p>{t}</p></li>)}
+            </ul>
+          </div>
         </section>
-
-        <div className="hm-wrap hm-sec">
-          <ul className="aia-stats at-stats">
-            {numbers.map(([n, t]) => <li key={n}><b>{n}</b><p>{t}</p></li>)}
-          </ul>
-        </div>
 
         <div className="hm-wrap hm-sec">
           <div className="aia-two">
