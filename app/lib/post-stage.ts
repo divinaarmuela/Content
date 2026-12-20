@@ -438,7 +438,7 @@ function contextOf(loaded: Loaded, now: Date, via: 'email' | 'link'): Transition
 }
 
 /** Moves that may bump a post to the next free 15-minute slot (one portal R8). */
-const MAY_BUMP: readonly PostAction[] = ['client_ok', 'client_ok_book', 'auto_book']
+const MAY_BUMP: readonly PostAction[] = ['client_ok', 'auto_book']
 
 /**
  * THE NEXT FREE 15-MINUTE SLOT for this post (one portal R8): the first quarter hour 15 minutes out that no other
@@ -447,7 +447,8 @@ const MAY_BUMP: readonly PostAction[] = ['client_ok', 'client_ok_book', 'auto_bo
  */
 async function bumpSlotFor(post: PostState, action: PostAction | string, loaded: Loaded, now: Date): Promise<string | null | undefined> {
   if (!onePortal(loaded.client) || !MAY_BUMP.includes(action as PostAction)) return undefined
-  if (action !== 'client_ok_book' && !insideLastSlot(post.scheduled_for, now.getTime())) return undefined
+  // only a post whose own time has passed or is under 15 minutes away moves; one days out keeps its day
+  if (!insideLastSlot(post.scheduled_for, now.getTime())) return undefined
   try {
     const mine = new Set(post.channels)
     const others = await posts().list({ where: r => r.client_id === post.client_id && r.id !== post.id && r.stage === 'booked' })

@@ -1024,7 +1024,7 @@ describe('the one portal', () => {
     expect(rowOf(id)?.stage).toBe('booked')
   })
 
-  it('a "wait" post the client has not approved comes off 15 minutes before; approved late it is booked again', async () => {
+  it('a "wait" post the client has not approved comes off 15 minutes before; approved late it stays off for the team to time', async () => {
     onPortal()
     const id = await newDraft()
     const p = await toBooked(id)
@@ -1038,7 +1038,7 @@ describe('the one portal', () => {
     expect(deps.cancelJob).toHaveBeenCalledTimes(1)
     const late = await engine.clientActOnPost(CLIENT, id, { action: 'client_ok_book', version: (await stateOf(id)).sent_version!, answered_by: 'Jordan' })
     expect(late.ok, late.ok ? '' : late.reason).toBe(true)
-    expect(rowOf(id)?.stage).toBe('booked')
-    expect(Date.parse(String(rowOf(id)?.scheduled_for)) % (15 * 60_000)).toBe(0)
+    expect(rowOf(id)?.stage).toBe('ready')
+    expect(rowOf(id)?.booking ?? null).toBeNull()
   })
 })

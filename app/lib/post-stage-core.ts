@@ -583,6 +583,8 @@ export const APPROVE_BY_LEAD_MS = 2 * 60 * 60_000
 export const APPROVAL_REMINDERS_MS = { '24h': 24 * 60 * 60_000, '1h': 60 * 60_000 } as const
 
 export const TIME_MISSING = 'Pick a time — this post has none'
+/** a client's yes that came after the post's time: approved, the team picks a new time */
+export const LATE_APPROVAL = 'Approved by the client after its time had passed. Pick a new time.'
 export const TIME_GONE = 'That time has already gone — pick a later one'
 export const TIME_UNREADABLE = 'That is not a time we can read — pick one from the calendar'
 
@@ -1202,8 +1204,8 @@ export function checkPostTransition(
     return refuse('portal', BOOKED_FIRST)
   }
   // the 15-minute bump (R8): an answer, a late approval or a pass inside the last 15 minutes books the next free slot
-  const bumping = onPortal && (action === 'client_ok_book'
-    || ((action === 'client_ok' || action === 'auto_book') && insideLastSlot(post.scheduled_for, ms(now))))
+  const bumping = onPortal && (action === 'client_ok' || action === 'auto_book')
+    && insideLastSlot(post.scheduled_for, ms(now))
 
   switch (action) {
     case 'client_ok':
@@ -1221,10 +1223,11 @@ export function checkPostTransition(
       if (action === 'client_ok_book' && input.channels != null && answerChannels(post, input.channels).length === 0) {
         return refuse('invalid', ANSWER_PLATFORMS)
       }
-      if (bumping) {
-        if (!ctx.bumpTo) return refuse('time', 'There is no free time in the next while to move it to — the team has been told.')
-        if (action === 'client_ok_book') {
-          if (!approvedNow) return refuse('unapproved', 'This version has not passed the quality check.')
+      if (bumping && !ctx.bumpTo) return refuse('time', 'There is no free time in the next while to move it to — the team has been told.')
+      if (action === 'client_ok_book') {
+        if (!approvedNow) return refuse('unapproved', 'This version has not passed the quality check.')
+        // booking it at its own time needs the accounts; a late one is only approved, the team books it
+        if (!insideLastSlot(post.scheduled_for, ms(now))) {
           const c = channelsProblem(true)
           if (c) return c
         }
@@ -1574,7 +1577,7 @@ export function planPostTransition(
     return refuse('delivery', 'Nothing reached the client, so nothing has changed. Check the address and try again.')
   }
 
-  const to: PostStage | 'deleted' = row.to === 'same' ? post.stage : row.to
+  let to: PostStage | 'deleted' = row.to === 'same' ? post.stage : row.to
   const patch: StagePatch = { rev: post.rev + 1 }
   const effects: PostEffect[] = []
   let version: number | null = post.sent_version
@@ -1598,8 +1601,8 @@ export function planPostTransition(
   }
   const jobs = post.booking?.job_ids ?? []
   // ONE PORTAL: the client's word, appended to the history (two people may answer — the latest wins, L1)
-  const bumpPlanned = onePortal(ctx.client) && !!ctx.bumpTo && (act === 'client_ok_book'
-    || ((act === 'client_ok' || act === 'auto_book') && insideLastSlot(post.scheduled_for, ms(ctx.now))))
+  const bumpPlanned = onePortal(ctx.client) && !!ctx.bumpTo && (act === 'client_ok' || act === 'auto_book')
+    && insideLastSlot(post.scheduled_for, ms(ctx.now))
   const answer = (verdict: ClientVerdict): ClientReview => {
     const r: ClientReview = {
       version: post.sent_version!, verdict, note,
@@ -1611,7 +1614,10 @@ export function planPostTransition(
   }
   /** move the post to the bump slot: a new time is not new content (as Change time) */
   const bumpTime = (drop?: readonly string[]) => {
-    const when = ctx.bumpTo!
+    // its own time still ahead (more than 15 minutes): it keeps it, and books for it
+    const keep = !bumpPlanned && !!post.scheduled_for
+    if (keep && !drop) return post.scheduled_for!
+    const when = keep ? post.scheduled_for! : ctx.bumpTo!
     patch.scheduled_for = when
     const n = freeze('retime', when, drop)
     if (post.approval) patch.approval = { ...post.approval, version: n }
@@ -1710,6 +1716,7 @@ export function planPostTransition(
       break
     }
     case 'client_ok_book': {
+      const lateApproval = insideLastSlot(post.scheduled_for, ms(ctx.now))
       // approved on SOME platforms of a held post: those are booked now; the rest go on waiting as their own post
       const some = input.channels != null ? answerChannels(post, input.channels) : []
       const rest = some.length > 0 && some.length < post.channels.length ? post.channels.filter(id => !some.includes(id)) : []
@@ -1721,16 +1728,30 @@ export function planPostTransition(
         patch.channels = post.channels.filter(id => !gone.has(id))
         patch.per_channel = Object.fromEntries(Object.entries(post.per_channel).filter(([id]) => !gone.has(id)))
         patch.client_review_by = null
-        patch.booking = { job_ids: [], pending: true, at, for_time: when }
-        patch.problem = null
         effects.push({ when: 'after', kind: 'split_off', channels: rest, as: 'held', from_version: from, note: null, by: answeredBy() })
-        effects.push({ when: 'after', kind: 'queue_publish', for_time: when, now: false })
+        if (lateApproval) {
+          to = 'ready'
+          patch.problem = LATE_APPROVAL
+        } else {
+          patch.booking = { job_ids: [], pending: true, at, for_time: when }
+          patch.problem = null
+          effects.push({ when: 'after', kind: 'queue_publish', for_time: when, now: false })
+        }
         notify('schedulers')
         notify('account_managers')
         if (note) tellMakerAndHolder()
         break
       }
       answer('approved')
+      // its time has gone (or is under 15 minutes away): approved, but the team picks the new time (owner 20 Dec)
+      if (lateApproval) {
+        to = 'ready'
+        patch.problem = LATE_APPROVAL
+        notify('schedulers')
+        notify('account_managers')
+        if (note) tellMakerAndHolder()
+        break
+      }
       const when = bumpTime()
       patch.booking = { job_ids: [], pending: true, at, for_time: when }
       patch.problem = null

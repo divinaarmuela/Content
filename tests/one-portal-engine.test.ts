@@ -119,13 +119,23 @@ describe('Wait for the client (R5, R7, R8)', () => {
     expect(checkPostTransition(post({ if_no_answer: 'wait', scheduled_for: at(40) }), 'hold_for_client', { id: null, hats: ['system'] }, {}, ON))
       .toMatchObject({ ok: false, code: 'time' })
   })
-  it('approved late, it is booked for the next free slot', () => {
+  it('approved late, it is approved but the team picks the new time (owner 20 Dec 2026)', () => {
     const held = post({ stage: 'ready', if_no_answer: 'wait', booking: null, scheduled_for: at(-5) })
     const plan = planPostTransition(held, 'client_ok_book', CLIENT, { version: 1 }, ON)
     if (!plan.ok) throw new Error(plan.reason)
+    expect(plan.to).toBe('ready')
+    expect(plan.patch.scheduled_for).toBeUndefined()
+    expect(plan.patch.client_review?.verdict).toBe('approved')
+    expect(plan.effects.some(e => e.kind === 'queue_publish')).toBe(false)
+  })
+
+  it('approved days before its time, it keeps its own day and time (Anthony, 20 Dec 2026)', () => {
+    const ready = post({ stage: 'ready', if_no_answer: 'wait', booking: null, scheduled_for: at(3 * 24 * 60) })
+    const plan = planPostTransition(ready, 'client_ok_book', CLIENT, { version: 1 }, ON)
+    if (!plan.ok) throw new Error(plan.reason)
     expect(plan.to).toBe('booked')
-    expect(plan.patch.scheduled_for).toBe(at(30))
-    expect(plan.effects).toContainEqual({ when: 'after', kind: 'queue_publish', for_time: at(30), now: false })
+    expect(plan.patch.scheduled_for).toBeUndefined()
+    expect(plan.effects).toContainEqual({ when: 'after', kind: 'queue_publish', for_time: at(3 * 24 * 60), now: false })
   })
 })
 
