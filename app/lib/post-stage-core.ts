@@ -584,7 +584,7 @@ export const APPROVAL_REMINDERS_MS = { '24h': 24 * 60 * 60_000, '1h': 60 * 60_00
 
 export const TIME_MISSING = 'Pick a time — this post has none'
 /** a client's yes that came after the post's time: approved, the team picks a new time */
-export const LATE_APPROVAL = 'Approved by the client after its time had passed. Pick a new time.'
+export const LATE_APPROVAL = 'Approved, needs a new time'
 export const TIME_GONE = 'That time has already gone — pick a later one'
 export const TIME_UNREADABLE = 'That is not a time we can read — pick one from the calendar'
 
@@ -1802,6 +1802,7 @@ export function planPostTransition(
       break
     case 'resend_new_time': {
       patch.scheduled_for = input.scheduled_for!
+      if (post.problem === LATE_APPROVAL) patch.problem = null
       const n = freeze('retime')
       // a new time is not new content: the pass of the version it re-times carries to it, as Change time does
       if (post.qc_pass && post.qc_pass.version === post.sent_version) patch.qc_pass = { ...post.qc_pass, version: n }
@@ -1886,6 +1887,7 @@ export function planPostTransition(
       // a time is not content: the approval (and the pass) carry forward to the
       // re-timed version (the owner's decision 8; SPEC T13/T15)
       patch.scheduled_for = input.scheduled_for!
+      if (post.problem === LATE_APPROVAL) patch.problem = null
       const n = freeze('retime')
       if (post.approval) patch.approval = { ...post.approval, version: n }
       if (post.qc_pass && post.qc_pass.version === post.sent_version) patch.qc_pass = { ...post.qc_pass, version: n }
