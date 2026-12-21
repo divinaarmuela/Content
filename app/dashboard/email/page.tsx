@@ -17,6 +17,8 @@ import {
   BUILT_IN_TEMPLATES, docProblem, renderDesignHtml, sanitizeDoc, type Design, type EmailDoc,
 } from '../../lib/email-design-core'
 import DesignEditor from './DesignEditor'
+import StepLog from './StepLog'
+import { applyStep, ndjsonReader, type Step } from '../../lib/email-ai-core'
 
 /**
  * CLIENT EMAILS (the owner, 21 Dec 2026). One page, three steps: design it (AI, a template, or by hand), check who it
@@ -51,6 +53,9 @@ export default function ClientEmailsPage() {
   const [saveName, setSaveName] = useState<string | null>(null)
   /** what the last AI design looked at online, and anything it could not do */
   const [aiInfo, setAiInfo] = useState<{ sources: string[]; notes: string[] } | null>(null)
+  /** the live step log of the last AI job */
+  const [log, setLog] = useState<{ title: string; steps: Step[]; startedAt: number; running: boolean } | null>(null)
+  const logStep = (st: Step) => setLog(l => (l ? { ...l, steps: applyStep(l.steps, st) } : l))
   const [width, setWidth] = useState<'desktop' | 'phone'>('desktop')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<null | 'design' | 'words' | 'test' | 'send' | 'save'>(null)
@@ -84,21 +89,45 @@ export default function ClientEmailsPage() {
 
   async function design(different: boolean) {
     setBusy('design')
+    setLog({ title: different ? 'Changing the design' : 'Designing with AI', steps: [], startedAt: Date.now(), running: true })
     try {
-      const j = await api({ action: 'design', brief, different: different ? clean.design : null })
-      setDoc(j.doc); setAiDesigned(true); setFrom(''); setAiInfo({ sources: j.sources ?? [], notes: j.notes ?? [] })
-      toast.success(different ? 'Here is a different design.' : 'Designed. Change anything you like.')
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not design it') }
-    finally { setBusy(null) }
+      const res = await fetch('/api/client-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'design', stream: true, brief, different: different ? clean.design : null }) })
+      if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? `Something went wrong (${res.status})`) }
+      const read = ndjsonReader()
+      const reader = res.body.getReader()
+      const dec = new TextDecoder()
+      let result: { doc: EmailDoc; sources?: string[]; notes?: string[] } | null = null
+      for (;;) {
+        const { value, done } = await reader.read()
+        for (const ev of read(done ? '\n' : dec.decode(value, { stream: true })) as { type: string; step?: Step; error?: string; doc?: EmailDoc; sources?: string[]; notes?: string[] }[]) {
+          if (ev.type === 'step' && ev.step) logStep(ev.step)
+          else if (ev.type === 'result' && ev.doc) result = { doc: ev.doc, sources: ev.sources, notes: ev.notes }
+          else if (ev.type === 'error') throw new Error(ev.error ?? 'The design stopped')
+        }
+        if (done) break
+      }
+      if (!result) throw new Error('The design stopped before it finished — try again')
+      setDoc(result.doc); setAiDesigned(true); setFrom(''); setAiInfo({ sources: result.sources ?? [], notes: result.notes ?? [] })
+      logStep({ id: 'done', label: 'Done — change anything you like', state: 'done' })
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'The AI could not design it'
+      logStep({ id: 'done', label: 'Stopped', state: 'failed', detail: m })
+      toast.error(m)
+    } finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
   }
   async function words() {
     setBusy('words')
+    setLog({ title: 'Writing the words with AI', steps: [{ id: 'read', label: `Reading your layout — ${clean.design.blocks.length} blocks`, state: 'done' }, { id: 'write', label: 'Writing new words for the brief', state: 'running' }], startedAt: Date.now(), running: true })
     try {
       const j = await api({ action: 'words', brief, design: clean.design })
       setDoc({ subject: j.subject, preheader: j.preheader, design: j.design })
-      toast.success('New words, same layout.')
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not write it') }
-    finally { setBusy(null) }
+      logStep({ id: 'write', label: 'Writing new words for the brief', state: 'done' })
+      logStep({ id: 'done', label: 'Done — same layout, new words', state: 'done' })
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'The AI could not write it'
+      logStep({ id: 'write', label: 'Writing new words for the brief', state: 'failed', detail: m })
+      toast.error(m)
+    } finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
   }
   function pickTemplate(id: string) {
     const t = templates.find(x => x.id === id)
@@ -149,86 +178,89 @@ export default function ClientEmailsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      <PageTitle title="Client emails" summary="Write one email, check exactly who it goes to, and send it to your clients — one email each, from hello@mdmmarketing.com.au." />
+    <div className="pb-16">
+      <PageTitle title="Client emails" summary="Design one email, check exactly who it goes to, and send it to your clients — one email each, from hello@mdmmarketing.com.au." />
 
-      {/* 1. DESIGN */}
-      <section className="rounded-xl border bg-card p-4 sm:p-6">
-        <h2 className="text-lg font-semibold">1. Design the email</h2>
+      {/* 1. DESIGN — two panes on a wide screen: the work on the left, the email itself on the right */}
+      <div className="flex flex-col gap-5 min-[761px]:grid min-[761px]:grid-cols-[minmax(360px,5fr)_minmax(0,6fr)] min-[761px]:items-start">
+        <section className="min-w-0 space-y-5 rounded-card border border-border bg-surface p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">1. Design the email</h2>
 
-        <div className="mt-3">
-          <p className="mb-2 text-sm font-medium">Start from a template</p>
-          <div className="flex flex-wrap gap-2">
-            {templates.map(t => (
-              <span key={t.id} className={`inline-flex items-center rounded-lg border ${from === t.id ? 'border-[#1838E0] bg-[#1838E0]/10' : ''}`}>
-                <button type="button" onClick={() => pickTemplate(t.id)} className={`px-3 py-2 text-sm ${from === t.id ? 'font-medium text-[#1838E0]' : 'hover:bg-muted'}`}>{t.name}</button>
-                {!t.builtIn && (
-                  <>
-                    <button type="button" aria-label={`Rename ${t.name}`} className="px-1 text-muted-foreground hover:text-foreground"
-                      onClick={() => { const n = window.prompt('New name for this template', t.name); if (n && n.trim()) templateAction({ action: 'template-rename', id: t.id, name: n }, 'Renamed') }}><Pencil className="h-3.5 w-3.5" /></button>
-                    <ConfirmAction title={`Delete the template “${t.name}”?`} body="It is gone for everyone. Emails already sent with it are not affected." confirmLabel="Delete template"
-                      onConfirm={() => templateAction({ action: 'template-delete', id: t.id }, 'Template deleted')}>
-                      <button type="button" aria-label={`Delete ${t.name}`} className="px-2 text-muted-foreground hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
-                    </ConfirmAction>
-                  </>
-                )}
-              </span>
-            ))}
+          <div>
+            <p className="mb-2 text-sm font-medium">Start from a template</p>
+            <div className="flex flex-wrap gap-2">
+              {templates.map(t => (
+                <span key={t.id} className={`inline-flex items-center rounded-inner border ${from === t.id ? 'border-[#1838E0] bg-[#1838E0]/10' : 'border-border'}`}>
+                  <button type="button" onClick={() => pickTemplate(t.id)} className={`px-3 py-2 text-sm ${from === t.id ? 'font-medium text-[#1838E0]' : 'hover:bg-muted'}`}>{t.name}</button>
+                  {!t.builtIn && (
+                    <>
+                      <button type="button" aria-label={`Rename ${t.name}`} className="px-1 text-muted-foreground hover:text-foreground"
+                        onClick={() => { const n = window.prompt('New name for this template', t.name); if (n && n.trim()) templateAction({ action: 'template-rename', id: t.id, name: n }, 'Renamed') }}><Pencil className="h-3.5 w-3.5" /></button>
+                      <ConfirmAction title={`Delete the template “${t.name}”?`} body="It is gone for everyone. Emails already sent with it are not affected." confirmLabel="Delete template"
+                        onConfirm={() => templateAction({ action: 'template-delete', id: t.id }, 'Template deleted')}>
+                        <button type="button" aria-label={`Delete ${t.name}`} className="px-2 text-muted-foreground hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+                      </ConfirmAction>
+                    </>
+                  )}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="mt-5">
-          <p className="mb-2 text-sm font-medium">What is it about?</p>
-          <Textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3} placeholder="e.g. Christmas closure dates 24 Dec – 5 Jan, thank clients for the year. Paste any picture or page links you want used." />
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button onClick={() => design(false)} disabled={!brief.trim() || busy !== null}><Sparkles className="mr-2 h-4 w-4" />{busy === 'design' ? 'Designing… this can take up to a minute' : 'Design with AI'}</Button>
-            {aiDesigned && <Button variant="outline" onClick={() => design(true)} disabled={!brief.trim() || busy !== null}><Shuffle className="mr-2 h-4 w-4" />Change the design</Button>}
-            <Button variant="outline" onClick={words} disabled={!brief.trim() || busy !== null} title="Keeps this layout and colours; writes new words for the brief"><PenLine className="mr-2 h-4 w-4" />{busy === 'words' ? 'Writing…' : 'Write the words with AI'}</Button>
+          <div>
+            <p className="mb-2 text-sm font-medium">What is it about?</p>
+            <Textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3} placeholder="e.g. Christmas closure dates 24 Dec – 5 Jan, thank clients for the year. Paste any picture or page links you want used." />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button onClick={() => design(false)} disabled={!brief.trim() || busy !== null}><Sparkles className="mr-2 h-4 w-4" />{busy === 'design' ? 'Designing…' : 'Design with AI'}</Button>
+              {aiDesigned && <Button variant="outline" onClick={() => design(true)} disabled={!brief.trim() || busy !== null}><Shuffle className="mr-2 h-4 w-4" />Change the design</Button>}
+              <Button variant="outline" onClick={words} disabled={!brief.trim() || busy !== null} title="Keeps this layout and colours; writes new words for the brief"><PenLine className="mr-2 h-4 w-4" />{busy === 'words' ? 'Writing…' : 'Write the words with AI'}</Button>
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">“Design with AI” makes a whole new layout and can take up to a minute. “Write the words with AI” keeps your layout and only changes the text.</p>
           </div>
-          {aiInfo && (aiInfo.sources.length > 0 || aiInfo.notes.length > 0) && (
-            <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+
+          {log && <StepLog title={log.title} steps={log.steps} startedAt={log.startedAt} running={log.running} />}
+          {aiInfo && !log?.running && (aiInfo.sources.length > 0 || aiInfo.notes.length > 0) && (
+            <div className="space-y-1 text-xs text-muted-foreground">
               {aiInfo.sources.length > 0 && <p>Looked at: {aiInfo.sources.join(', ')}</p>}
               {aiInfo.notes.map(n => <p key={n} className="text-amber-700 dark:text-amber-300">{n}</p>)}
             </div>
           )}
-          <p className="mt-1 text-xs text-muted-foreground">“Design with AI” makes a whole new layout. “Write the words with AI” keeps the layout you have and only changes the text.</p>
-        </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="space-y-3">
+          <div className="space-y-3 border-t border-border pt-5">
             <Field label="Subject"><Input value={doc.subject} onChange={e => setDoc(d => ({ ...d, subject: e.target.value }))} /></Field>
             <Field label="Preview line (shown after the subject in the inbox)"><Input value={doc.preheader} onChange={e => setDoc(d => ({ ...d, preheader: e.target.value }))} /></Field>
             <p className="text-xs text-muted-foreground">Type {'{first_name}'} for the person’s first name and {'{business}'} for their business. The footer with our details and the unsubscribe link is always added.</p>
-            <DesignEditor design={doc.design} onChange={setDesign} />
-            {saveName === null ? (
-              <Button variant="outline" size="sm" onClick={() => setSaveName('')}><Save className="mr-2 h-4 w-4" />Save as template</Button>
-            ) : (
-              <div className="flex gap-2">
-                <Input autoFocus placeholder="Template name, e.g. Monthly newsletter" value={saveName} onChange={e => setSaveName(e.target.value)} />
-                <Button size="sm" disabled={!saveName.trim() || busy !== null}
-                  onClick={async () => { if (await templateAction({ action: 'template-save', name: saveName, design: clean.design }, 'Saved as a template')) setSaveName(null) }}>Save</Button>
-                <Button size="sm" variant="ghost" onClick={() => setSaveName(null)}>Cancel</Button>
-              </div>
-            )}
           </div>
+          <DesignEditor design={doc.design} onChange={setDesign} />
+          {saveName === null ? (
+            <Button variant="outline" size="sm" onClick={() => setSaveName('')}><Save className="mr-2 h-4 w-4" />Save as template</Button>
+          ) : (
+            <div className="flex gap-2">
+              <Input autoFocus placeholder="Template name, e.g. Monthly newsletter" value={saveName} onChange={e => setSaveName(e.target.value)} />
+              <Button size="sm" disabled={!saveName.trim() || busy !== null}
+                onClick={async () => { if (await templateAction({ action: 'template-save', name: saveName, design: clean.design }, 'Saved as a template')) setSaveName(null) }}>Save</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSaveName(null)}>Cancel</Button>
+            </div>
+          )}
+        </section>
 
-          <div className="lg:sticky lg:top-4 lg:self-start">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium">Preview{sends[0] ? ` — as ${sends[0].firstName || 'there'} at ${sends[0].clientName} sees it` : ''}</span>
-              <div className="flex gap-1">
-                <Button size="sm" variant={width === 'desktop' ? 'default' : 'outline'} onClick={() => setWidth('desktop')} aria-label="Desktop width"><Monitor className="h-4 w-4" /></Button>
-                <Button size="sm" variant={width === 'phone' ? 'default' : 'outline'} onClick={() => setWidth('phone')} aria-label="Phone width"><Smartphone className="h-4 w-4" /></Button>
-              </div>
-            </div>
-            <div className="flex justify-center rounded-lg border bg-muted/40 p-2">
-              <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[720px] rounded bg-white" style={{ width: width === 'phone' ? 375 : '100%' }} />
+        <section className="min-w-0 rounded-card border border-border bg-surface p-3 min-[761px]:sticky min-[761px]:top-4">
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <span className="truncate text-sm font-medium">Preview{sends[0] ? ` — as ${sends[0].firstName || 'there'} at ${sends[0].clientName} sees it` : ''}</span>
+            <div className="flex shrink-0 gap-1">
+              <Button size="sm" variant={width === 'desktop' ? 'default' : 'outline'} onClick={() => setWidth('desktop')} aria-label="Desktop width"><Monitor className="h-4 w-4" /></Button>
+              <Button size="sm" variant={width === 'phone' ? 'default' : 'outline'} onClick={() => setWidth('phone')} aria-label="Phone width"><Smartphone className="h-4 w-4" /></Button>
             </div>
           </div>
-        </div>
-      </section>
+          <div className="relative flex justify-center overflow-hidden rounded-inner bg-paper">
+            <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[70vh] min-h-[520px] bg-white min-[761px]:h-[calc(100vh-8.5rem)]" style={{ width: width === 'phone' ? 390 : '100%', maxWidth: '100%' }} />
+            {busy === 'design' && <div className="absolute inset-0 grid place-items-center bg-background/60 text-sm font-medium backdrop-blur-[1px]">Designing…</div>}
+          </div>
+        </section>
+      </div>
 
       {/* 2. WHO */}
-      <section className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
+      <section className="mt-5 rounded-card border border-border bg-surface p-4 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold">2. Check who it goes to</h2>
@@ -254,7 +286,7 @@ export default function ClientEmailsPage() {
       </section>
 
       {/* 3. SEND */}
-      <section className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
+      <section className="mt-5 rounded-card border border-border bg-surface p-4 sm:p-5">
         <h2 className="text-lg font-semibold">3. Send</h2>
         {problem && <p className="mt-1 text-sm text-amber-700">{problem}</p>}
         {notice && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{notice}</p>}
@@ -272,7 +304,7 @@ export default function ClientEmailsPage() {
       </section>
 
       {/* SENT */}
-      <section className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
+      <section className="mt-5 rounded-card border border-border bg-surface p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Sent</h2>
         <p className="mt-1 text-xs text-muted-foreground">Opens are approximate: Apple Mail opens every email for privacy (counts too many), and people who block images are never counted (too few). Clicks and bounces are exact.</p>
         {data && data.campaigns.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nothing sent yet.</p>}

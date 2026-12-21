@@ -45,8 +45,26 @@ export async function POST(req: Request) {
   try {
     switch (body.action) {
       case 'design': {
-        const r = await designWithAi(String(body.brief ?? ''), { different: body.different ? sanitizeDesign(body.different) : null })
-        return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
+        const brief = String(body.brief ?? '')
+        const different = body.different ? sanitizeDesign(body.different) : null
+        if (!body.stream) {
+          const r = await designWithAi(brief, { different })
+          return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
+        }
+        // LIVE PROGRESS: one JSON object per line — {type:'step'} as the work happens, then {type:'result'|'error'}
+        const enc = new TextEncoder()
+        const stream = new ReadableStream({
+          async start(ctrl) {
+            const send = (o: unknown) => { try { ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n')) } catch { /* the page went away */ } }
+            try {
+              const r = await designWithAi(brief, { different }, step => send({ type: 'step', step }))
+              send(r.ok ? { type: 'result', ...r } : { type: 'error', error: r.error })
+            } catch (e) {
+              send({ type: 'error', error: e instanceof Error ? e.message : 'The design stopped' })
+            } finally { ctrl.close() }
+          },
+        })
+        return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
       }
       case 'words': {
         const r = await wordsWithAi(String(body.brief ?? ''), sanitizeDesign(body.design))

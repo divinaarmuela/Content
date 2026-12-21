@@ -1,5 +1,7 @@
 import type { Design, Img } from './email-design-core'
 
+type StepFn = (s: { id: string; label: string; state: 'running' | 'done' | 'failed'; detail?: string }) => void
+
 /**
  * STOCK PHOTOS FOR CLIENT EMAILS (the owner, 21 Dec 2026: "let it find images online"). Licensed only: Pixabay
  * (free for commercial use, no attribution needed) — never pictures lifted from Google or any page. Pixabay's terms
@@ -61,21 +63,37 @@ export interface StockDeps {
  * Every EMPTY slot that has a query gets the top result for it, copied into our storage. A slot that already has a
  * picture is left alone; a search or copy that fails leaves the slot empty — "Picture needed", sending stays blocked.
  */
-export async function fillPhotos(design: Design, deps: StockDeps): Promise<{ design: Design; filled: number }> {
+export async function fillPhotos(design: Design, deps: StockDeps, onStep: StepFn = () => {}): Promise<{ design: Design; filled: number }> {
   const searches = new Map<string, Promise<Photo[]>>()
   const used = new Set<number>()
   let filled = 0
+  let saving = 0
+  const wants = (im: Img | null | undefined) => !!(im && !im.url && im.query)
+  const slots = design.blocks.reduce((n, b) => n + (b.type === 'image' ? +wants(b.image) : b.type === 'hero' ? +wants(b.image) : b.type === 'columns' ? +wants(b.left.image) + +wants(b.right.image) : 0), 0)
   const fill = async (im: Img | null | undefined): Promise<Img | null | undefined> => {
     if (!im || im.url || !im.query) return im
-    if (!searches.has(im.query)) searches.set(im.query, deps.search(im.query).catch(() => []))
-    const p = (await searches.get(im.query)!).find(r => !used.has(r.id)) // two slots, same search: different photos
+    const q = im.query
+    const sid = `find-${q}`
+    if (!searches.has(q)) {
+      onStep({ id: sid, label: `Finding photos: ${q}`, state: 'running' })
+      searches.set(q, deps.search(q).then(r => { onStep({ id: sid, label: `Finding photos: ${q}`, state: r.length ? 'done' : 'failed', detail: r.length ? undefined : 'no photos found' }); return r })
+        .catch(() => { onStep({ id: sid, label: `Finding photos: ${q}`, state: 'failed', detail: 'photo search did not answer' }); return [] }))
+    }
+    const p = (await searches.get(q)!).find(r => !used.has(r.id)) // two slots, same search: different photos
     if (!p) return im
     used.add(p.id)
+    const n = ++saving
+    const kid = `keep-${n}`
+    onStep({ id: kid, label: `Saving photo ${n} of ${slots}`, state: 'running' })
     try {
       const url = await deps.keep(p)
       filled++
+      onStep({ id: kid, label: `Saving photo ${n} of ${slots}`, state: 'done' })
       return photoInto(im, p, url)
-    } catch { return im }
+    } catch {
+      onStep({ id: kid, label: `Saving photo ${n} of ${slots}`, state: 'failed', detail: 'could not copy it — the slot is left for you' })
+      return im
+    }
   }
   const blocks = []
   for (const b of design.blocks) {

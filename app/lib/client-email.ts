@@ -4,7 +4,7 @@ import { DbError, NULL_ETAG, table } from '@/lib/db'
 import type { Client, ClientContact, EmailCampaign, EmailOptout, EmailSend, EmailTemplate } from '@/lib/db-types'
 import Anthropic from '@anthropic-ai/sdk'
 import { aiClient, aiError, writerModel } from './ai-gateway'
-import { designEmail, type AnyBlock, type DesignAnswer } from './email-ai-core'
+import { designEmail, type AnyBlock, type DesignAnswer, type OnStep } from './email-ai-core'
 import { keepStockPhoto, searchStock, stockConfigured } from './email-photos'
 import { sendCampaignEmail } from './mailer'
 import { isTestClient } from './test-clients-core'
@@ -76,15 +76,18 @@ function directClaude(): Anthropic | null {
   return k ? new Anthropic({ apiKey: k }) : null
 }
 
-async function claudeWithSearch(client: Anthropic, system: string, user: string): Promise<AnyBlock[]> {
+async function claudeWithSearch(client: Anthropic, system: string, user: string, on?: (b: AnyBlock) => void): Promise<AnyBlock[]> {
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: user }]
   const all: AnyBlock[] = []
   // a server tool may pause a long turn; hand it back to carry on (a few times at most)
   for (let i = 0; i < 4; i++) {
-    const msg = await client.messages.create({
+    // streamed, so each search shows on the page the moment Claude makes it
+    const stream = client.messages.stream({
       model: EMAIL_DESIGN_MODEL, max_tokens: 8000, system, messages,
       tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5, allowed_callers: ['direct'] }],
     })
+    if (on) stream.on('contentBlock', b => on(b as unknown as AnyBlock))
+    const msg = await stream.finalMessage()
     all.push(...(msg.content as unknown as AnyBlock[]))
     if (msg.stop_reason !== 'pause_turn') break
     messages.push({ role: 'assistant', content: msg.content })
@@ -93,14 +96,14 @@ async function claudeWithSearch(client: Anthropic, system: string, user: string)
 }
 
 /** "Design with AI" and "Change the design": a whole design (JSON, never HTML), then licensed photos for its slots. */
-export async function designWithAi(brief: string, opts: { different?: Design | null } = {}): Promise<DesignAnswer> {
+export async function designWithAi(brief: string, opts: { different?: Design | null } = {}, onStep?: OnStep): Promise<DesignAnswer> {
   const claude = directClaude()
   try {
     return await designEmail(brief, opts.different ?? null, {
-      search: claude ? (system, user) => claudeWithSearch(claude, system, user) : null,
+      search: claude ? (system, user, on) => claudeWithSearch(claude, system, user, on) : null,
       plain: askAi,
       photos: stockConfigured() ? { search: searchStock, keep: keepStockPhoto } : null,
-    })
+    }, onStep)
   } catch (e) { return { ok: false, error: aiError(e, 'design the email') } }
 }
 

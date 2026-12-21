@@ -10,6 +10,8 @@ import {
   BLOCK_TYPES, CORNERS, FONTS, blankBlock,
   type Block, type BlockType, type Design, type Img, type Theme,
 } from '../../lib/email-design-core'
+import { applyStep, type Step } from '../../lib/email-ai-core'
+import StepLog from './StepLog'
 
 /**
  * The email's design as a plain list: the colours and font at the top, then every block with its own fields, moved up
@@ -195,24 +197,35 @@ function PhotoFinder({ initial, onPick }: { initial: string; onPick: (url: strin
   const [found, setFound] = useState<Found[] | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState<number | 'search' | null>(null)
+  const [log, setLog] = useState<{ steps: Step[]; startedAt: number; running: boolean } | null>(null)
+  const step = (st: Step) => setLog(l => (l ? { ...l, steps: applyStep(l.steps, st) } : l))
   async function search() {
     setBusy('search'); setMsg(null)
+    const label = `Searching photos: ${q.trim()}`
+    setLog({ steps: [{ id: 's', label, state: 'running' }], startedAt: Date.now(), running: true })
     try {
       const res = await fetch(`/api/client-email/photos?q=${encodeURIComponent(q)}`)
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) { setFound(null); setMsg(j.error ?? 'Photo search failed'); return }
-      setFound(j.photos); if (!j.photos.length) setMsg('No photos found — try other words.')
-    } finally { setBusy(null) }
+      if (!res.ok) { setFound(null); setMsg(j.error ?? 'Photo search failed'); step({ id: 's', label, state: 'failed', detail: j.error ?? 'photo search failed' }); return }
+      setFound(j.photos)
+      step({ id: 's', label, state: j.photos.length ? 'done' : 'failed', detail: j.photos.length ? `${j.photos.length} photos` : 'nothing found — try other words' })
+    } catch { step({ id: 's', label, state: 'failed', detail: 'no answer — check the connection' }) }
+    finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
   }
   async function pick(p: Found) {
     setBusy(p.id)
+    setLog(l => ({ steps: [...(l?.steps ?? []), { id: 'keep', label: 'Saving the photo to our storage', state: 'running' }], startedAt: Date.now(), running: true }))
     try {
       const res = await fetch('/api/client-email/photos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: p.source }) })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(j.error ?? 'The photo could not be kept')
+      step({ id: 'keep', label: 'Saving the photo to our storage', state: 'done' })
       onPick(j.url, p, q); setOpen(false)
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'The photo could not be kept') }
-    finally { setBusy(null) }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'The photo could not be kept'
+      step({ id: 'keep', label: 'Saving the photo to our storage', state: 'failed', detail: m })
+      toast.error(m)
+    } finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
   }
   if (!open) return <Button variant="outline" size="sm" onClick={() => { setOpen(true); if (q.trim()) void search() }}><Search className="mr-1 h-4 w-4" />Find a photo</Button>
   return (
@@ -222,6 +235,7 @@ function PhotoFinder({ initial, onPick }: { initial: string; onPick: (url: strin
         <Button size="sm" disabled={!q.trim() || busy !== null} onClick={search}>{busy === 'search' ? 'Searching…' : 'Search'}</Button>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Close</Button>
       </div>
+      {log && <StepLog title="Find a photo" steps={log.steps} startedAt={log.startedAt} running={log.running} />}
       {msg && <p className="text-xs text-amber-700 dark:text-amber-300">{msg}</p>}
       {found && found.length > 0 && (
         <div className="grid max-h-72 grid-cols-3 gap-1 overflow-y-auto">
