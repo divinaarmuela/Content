@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/s
 import {
   LayoutGrid, Inbox, Users, Globe, Kanban, Activity, Camera, CalendarCheck,
   BarChart3, Sparkles, Bell, Settings, Menu, Sun, Moon, Share2, Megaphone, TrendingUp, UsersRound,
-  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact } from 'lucide-react'
+  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact, Mail } from 'lucide-react'
 import NotificationBell from '../NotificationBell'
 import { ActAsButton, ActingBar, useActAs } from './ActAs'
 import { canSeePage, CRM_PAGE, visiblePages } from '@/app/lib/page-access-core'
@@ -116,6 +116,8 @@ export const NAV_TOOLS: NavItem[] = [
   { href: '/dashboard/reports',       label: 'Reports',       icon: BarChart3 },
   // pitched versus won, and the commission on it (25 Nov 2026) — a super admin's, and opened by name
   { href: '/dashboard/upsells',       label: 'Upsells',       icon: TrendingUp },
+  // a bulk email to MD Media's own clients, written with AI (21 Dec 2026) — super admins only
+  { href: '/dashboard/email',         label: 'Client emails', icon: Mail },
   { href: '/dashboard/team',          label: 'Team',          icon: Users },
   // the directory says who exists; this says what each of them is holding
   { href: '/dashboard/team/activity', label: 'Team activity', icon: Activity },
@@ -136,7 +138,7 @@ export const GROUPS: { label: string; hrefs: string[] }[] = [
   { label: 'General', hrefs: ['/dashboard', '/dashboard/leads', '/dashboard/crm', '/dashboard/clients', '/dashboard/creators', '/dashboard/audience'] },
   { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
   { label: 'Social',  hrefs: ['/dashboard/social'] },
-  { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/upsells', '/dashboard/ai', '/dashboard/notifications'] },
+  { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/upsells', '/dashboard/email', '/dashboard/ai', '/dashboard/notifications'] },
 ]
 export const PINNED_BOTTOM = '/dashboard/settings'
 
@@ -171,6 +173,7 @@ export const PAGE_TITLES: Record<string, string> = {
   '/dashboard/activity':      'Asana activity',
   '/dashboard/reports':       'Reports',
   '/dashboard/upsells':       'Upsells',
+  '/dashboard/email':         'Client emails',
   '/dashboard/team':          'Team',
   '/dashboard/team/activity': 'Team activity',
   '/dashboard/ai':            'AI Assistant',

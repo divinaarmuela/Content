@@ -17,6 +17,8 @@ const isProtectedRoute = createRouteMatcher([
   '/api/todos(.*)',
   // the upsell tracker (25 Nov 2026): signed-in only; the route then asks page access (super admins and the people it is opened to)
   '/api/upsells(.*)',
+  // client emails (21 Dec 2026): super admins only (the route checks). /api/email-unsubscribe stays PUBLIC: its signed link is the authority
+  '/api/client-email(.*)',
   // creator campaigns (25 Nov 2026): signed-in only; each route then asks the per-campaign rule. The client side is /api/portal/creators (token)
   '/api/creators(.*)',
   '/api/todo-comments(.*)',
@@ -220,6 +222,8 @@ export const config = {
     '/api/team/:path*',
     '/api/todos/:path*',
     '/api/upsells/:path*',
+    '/api/client-email',
+    '/api/client-email/:path*',
     '/api/creators/:path*',
     '/api/todo-comments/:path*',
     '/api/todo-sections/:path*',

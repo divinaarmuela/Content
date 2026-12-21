@@ -83,6 +83,8 @@ async function smtp2goSend(input: {
   attachments?: Smtp2goAttachment[]
   /** Resend-safe key so a retried request cannot double-send at the provider */
   idempotencyKey?: string
+  /** extra headers (List-Unsubscribe and the like); Reply-To is added from replyTo */
+  headers?: { header: string; value: string }[]
 }): Promise<void> {
   // `.invalid` is the test accounts' domain: it can never receive mail, so
   // handing it to SMTP2GO only earns a bounce (the owner, 4 Nov 2026: 205
@@ -107,7 +109,9 @@ async function smtp2goSend(input: {
       // (the owner, 14 Sep 2026: "emails sometimes go through as spam"). The
       // domain's SPF/DKIM in DNS is the real fix; this is the code half.
       text_body: htmlToText(input.html),
-      ...(input.replyTo ? { custom_headers: [{ header: 'Reply-To', value: input.replyTo }] } : {}),
+      ...((input.replyTo || input.headers?.length)
+        ? { custom_headers: [...(input.replyTo ? [{ header: 'Reply-To', value: input.replyTo }] : []), ...(input.headers ?? [])] }
+        : {}),
       ...(input.attachments?.length
         ? {
             attachments: input.attachments.map(a => ({
@@ -123,6 +127,25 @@ async function smtp2goSend(input: {
   if (!res.ok || !json?.data?.succeeded) {
     throw new Error(`SMTP2GO: ${JSON.stringify(json?.data?.failures ?? json?.data?.error ?? `HTTP ${res.status}`)}`)
   }
+}
+
+/** CLIENT EMAILS (client-email-core.ts): one email to one person, from hello@ with Reply-To hello@, carrying the
+ *  one-click unsubscribe headers (RFC 8058) that Gmail and Yahoo ask of bulk senders. Same transport, same
+ *  EMAIL_TEST_ONLY kill-switch as every other send. The caller owns its dedupe (email_sends). */
+export async function sendCampaignEmail(input: { to: string; subject: string; html: string; unsubscribeUrl: string }): Promise<void> {
+  assertTestSafeRecipients(input.to)
+  const from = process.env.GMAIL_USER?.trim() || `hello@${FROM_DOMAIN()}`
+  await smtp2goSend({
+    from: `MD Media <${from}>`,
+    to: [input.to],
+    subject: input.subject,
+    html: input.html,
+    replyTo: from,
+    headers: [
+      { header: 'List-Unsubscribe', value: `<${input.unsubscribeUrl}>, <mailto:${from}?subject=unsubscribe>` },
+      { header: 'List-Unsubscribe-Post', value: 'List-Unsubscribe=One-Click' },
+    ],
+  })
 }
 
 /** Company display name for an actor: "Manal Rizwan" or plain "MD Media". */

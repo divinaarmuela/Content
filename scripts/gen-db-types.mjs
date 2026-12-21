@@ -94,6 +94,42 @@ for (const f of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))) {
 //                    provider.
 const col = (type, nullable, json = false, jsonArray = false) => ({ type, nullable, json, jsonArray })
 const GHOST_TABLES = {
+  // CLIENT EMAILS (the owner, 21 Dec 2026, app/lib/client-email-core.ts): a bulk email to MD Media's own clients.
+  // email_campaigns — one row per email written and sent; email_sends — one row per (campaign, address), id
+  // `<campaign>__<encoded address>`, claimed before the send so a retry never emails anyone twice;
+  // email_optouts — one row per unsubscribed address, id = the encoded address.
+  email_campaigns: [
+    ['id', col('string', false)],
+    ['created_at', col('string', false)],
+    ['subject', col('string', false)],
+    ['look', col('string', false)],
+    ['content', col('unknown', false, true)],
+    ['html', col('string', false)],
+    ['sent_by', col('string', false)],
+    ['sent_by_name', col('string', true)],
+    ['sent_at', col('string', false)],
+    ['total', col('number', false)],
+    ['sent_count', col('number', false)],
+    ['failed_count', col('number', false)],
+    ['skipped_count', col('number', false)],
+  ],
+  email_sends: [
+    ['id', col('string', false)],
+    ['created_at', col('string', false)],
+    ['campaign_id', col('string', false)],
+    ['client_id', col('string', false)],
+    ['client_name', col('string', false)],
+    ['email', col('string', false)],
+    ['status', col('string', false)],
+    ['error', col('string', true)],
+    ['sent_at', col('string', true)],
+  ],
+  email_optouts: [
+    ['id', col('string', false)],
+    ['created_at', col('string', false)],
+    ['email', col('string', false)],
+    ['source', col('string', true)],
+  ],
   // CLIENT DELIVERABLES (the owner, 17 Dec 2026, app/lib/deliverables-core.ts): what each client gets a month, one row
   // per client, id = client_id. The Clients page's Deliverables tab; everyone on the team reads, a super admin or the
   // client's account manager writes.

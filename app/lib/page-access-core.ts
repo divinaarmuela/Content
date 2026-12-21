@@ -169,6 +169,8 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   // admins can log or these people can log"). It holds prices and commission, so no role has it but a super admin;
   // everyone else is opened to it by name. An account manager's blanket default below must not reach it.
   if (href === '/dashboard/upsells') return role === 'super_admin'
+  // CLIENT EMAILS (the owner, 21 Dec 2026): a bulk email to every client — a super admin's, nobody else's
+  if (href === '/dashboard/email') return role === 'super_admin'
   // CREATOR CAMPAIGNS (the owner, 25 Nov 2026: "super admins can create for any client and AM can join in"). A
   // manager's page; `general` and the rest do not inherit it — they are opened to it by name, and then see only the
   // campaigns they were added to (the routes decide that, not this).

@@ -56,7 +56,10 @@ export type TableName =
   | 'drive_seen'
   | 'drive_sources'
   | 'drive_uploads'
+  | 'email_campaigns'
   | 'email_ingest_log'
+  | 'email_optouts'
+  | 'email_sends'
   | 'encode_jobs'
   | 'follower_months'
   | 'inbox_account_sync'
@@ -1070,6 +1073,22 @@ export interface DriveUpload {
   replaces: string | null
 }
 
+export interface EmailCampaign {
+  id: string
+  created_at: string
+  subject: string
+  look: string
+  content: unknown
+  html: string
+  sent_by: string
+  sent_by_name: string | null
+  sent_at: string
+  total: number
+  sent_count: number
+  failed_count: number
+  skipped_count: number
+}
+
 export interface EmailIngestLog {
   id: string
   created_at: string
@@ -1084,6 +1103,25 @@ export interface EmailIngestLog {
   reasoning: string | null
   lead_id: string | null
   error: string | null
+}
+
+export interface EmailOptout {
+  id: string
+  created_at: string
+  email: string
+  source: string | null
+}
+
+export interface EmailSend {
+  id: string
+  created_at: string
+  campaign_id: string
+  client_id: string
+  client_name: string
+  email: string
+  status: string
+  error: string | null
+  sent_at: string | null
 }
 
 export interface EncodeJob {
@@ -2354,7 +2392,10 @@ export const TABLE_COLUMNS = {
   drive_seen: ['id', 'item_id', 'source_id', 'drive_file_id', 'path', 'name', 'mime', 'size', 'md5', 'revision', 'modified', 'created_time', 'last_modifying_user', 'duration_ms', 'width', 'height', 'stage_at_seen', 'state', 'scan', 'decided_by', 'decided_at', 'first_seen_at', 'created_at', 'updated_at'],
   drive_sources: ['id', 'item_id', 'link', 'drive_id', 'kind', 'added_by', 'stage_at_add', 'last_checked_at', 'last_error', 'file_count', 'created_at', 'updated_at'],
   drive_uploads: ['id', 'upload_uri', 'name', 'parent_id', 'mime_type', 'size', 'received', 'client_id', 'status', 'drive_file_id', 'created_by', 'created_at', 'updated_at', 'purpose', 'item_id', 'version', 'copied_at', 'final_file_id', 'error', 'replaces'],
+  email_campaigns: ['id', 'created_at', 'subject', 'look', 'content', 'html', 'sent_by', 'sent_by_name', 'sent_at', 'total', 'sent_count', 'failed_count', 'skipped_count'],
   email_ingest_log: ['id', 'created_at', 'gmail_message_id', 'mailbox', 'from_email', 'subject', 'received_at', 'status', 'is_lead', 'confidence', 'reasoning', 'lead_id', 'error'],
+  email_optouts: ['id', 'created_at', 'email', 'source'],
+  email_sends: ['id', 'created_at', 'campaign_id', 'client_id', 'client_name', 'email', 'status', 'error', 'sent_at'],
   encode_jobs: ['id', 'source_url', 'platform', 'kind', 'asset_id', 'version_id', 'slide_index', 'status', 'attempts', 'output_key', 'target_source', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error', 'created_at', 'updated_at'],
   follower_months: ['id', 'account_id', 'provider_account_id', 'client_id', 'platform', 'month', 'days', 'sources', 'created_at', 'updated_at'],
   inbox_account_sync: ['id', 'cursor', 'fetched_at'],
@@ -2492,7 +2533,10 @@ export const NULLABLE_COLUMNS = {
   drive_seen: ['size', 'md5', 'revision', 'modified', 'created_time', 'last_modifying_user', 'duration_ms', 'width', 'height', 'scan', 'decided_by', 'decided_at'],
   drive_sources: ['added_by', 'stage_at_add', 'last_checked_at', 'last_error', 'file_count'],
   drive_uploads: ['mime_type', 'size', 'client_id', 'drive_file_id', 'created_by', 'purpose', 'item_id', 'version', 'copied_at', 'final_file_id', 'error', 'replaces'],
+  email_campaigns: ['sent_by_name'],
   email_ingest_log: ['from_email', 'subject', 'received_at', 'is_lead', 'confidence', 'reasoning', 'lead_id', 'error'],
+  email_optouts: ['source'],
+  email_sends: ['error', 'sent_at'],
   encode_jobs: ['kind', 'asset_id', 'version_id', 'slide_index', 'output_key', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error'],
   follower_months: ['provider_account_id', 'client_id', 'sources'],
   inbox_account_sync: ['cursor', 'fetched_at'],
@@ -2637,7 +2681,10 @@ export const JSON_COLUMNS = {
   drive_seen: ['scan'],
   drive_sources: [],
   drive_uploads: [],
+  email_campaigns: ['content'],
   email_ingest_log: [],
+  email_optouts: [],
+  email_sends: [],
   encode_jobs: [],
   follower_months: ['days', 'sources'],
   inbox_account_sync: [],
@@ -2781,7 +2828,10 @@ export const JSON_ARRAY_COLUMNS = {
   drive_seen: [],
   drive_sources: [],
   drive_uploads: [],
+  email_campaigns: [],
   email_ingest_log: [],
+  email_optouts: [],
+  email_sends: [],
   encode_jobs: [],
   follower_months: [],
   inbox_account_sync: [],
