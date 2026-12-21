@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useState, type DragEvent } from 'react'
-import { ChevronRight, FileText, Table2, MoreHorizontal, Plus, Search, Trash2, Star, Clock, Copy, Link as LinkIcon, MoveRight, Pencil, RotateCcw, X, StarOff } from 'lucide-react'
+import { ChevronRight, FileText, Table2, MoreHorizontal, Plus, Search, Trash2, Star, Clock, Copy, Link as LinkIcon, MoveRight, Pencil, RotateCcw, X, StarOff, Activity } from 'lucide-react'
 import type { DocMeta, DocNode } from '@/app/lib/docs-core'
 import { useDocs } from './store'
 import { MenuItem, MovePicker, Popover } from './bits'
@@ -14,7 +14,7 @@ import { MenuItem, MovePicker, Popover } from './bits'
 type DropPos = 'before' | 'after' | 'inside'
 
 export default function Sidebar({ onSearch, onPicked }: { onSearch: () => void; onPicked?: () => void }) {
-  const { tree, ws, byId, recent, createPage, trash } = useDocs()
+  const { tree, ws, byId, recent, createPage, trash, navigate, currentId } = useDocs()
   const [trashOpen, setTrashOpen] = useState(false)
   const favs = (ws?.favourites ?? []).map(id => byId.get(id)).filter((p): p is DocMeta => !!p && !p.archived_at)
   const recents = recent.map(id => byId.get(id)).filter((p): p is DocMeta => !!p && !p.archived_at).slice(0, 5)
@@ -31,6 +31,9 @@ export default function Sidebar({ onSearch, onPicked }: { onSearch: () => void; 
         </button>
         <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-neutral-500 hover:bg-black/5" onClick={() => { void createPage(null, { kind: 'database' }); onPicked?.() }}>
           <Table2 className="h-4 w-4" />New database
+        </button>
+        <button className={`flex w-full items-center gap-2 rounded-md px-2 py-1 hover:bg-black/5 ${currentId === 'activity' ? 'bg-black/[0.06] text-neutral-800' : 'text-neutral-500'}`} onClick={() => { navigate('activity'); onPicked?.() }}>
+          <Activity className="h-4 w-4" />Activity
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">

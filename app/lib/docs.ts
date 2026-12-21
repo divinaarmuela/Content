@@ -8,7 +8,14 @@ import {
 } from './docs-core'
 import { acceptSave } from './docs-autosave-core'
 import { firstImage } from './docs-db-core'
+import { after } from 'next/server'
 import { unshareIfClientChanged, removeCommentsAndShares } from './docs-share'
+import { logDocsActivity, recordVersion, removeHistory } from './docs-history'
+
+/** history and activity go after the answer: a slow or failed history write never holds up, or loses, a save */
+function later(fn: () => Promise<unknown>): void {
+  try { after(() => fn().catch(e => console.error('[docs history]', e))) } catch { void fn().catch(e => console.error('[docs history]', e)) }
+}
 import { initDatabase, rowExists, touchRow, removeDatabases, copyDatabase, searchRows } from './docs-db'
 
 /**
@@ -85,6 +92,7 @@ export async function createPage(
   })
   if (input.kind === 'database') await initDatabase(row.id)
   if (input.content?.length) await writeBody(row.id, input.content, null)
+  later(() => logDocsActivity(user, { page_id: row.id, page_title: row.title || (input.kind === 'database' ? 'Untitled database' : 'Untitled'), kind: 'created', detail: null }))
   return row as DocMeta
 }
 
@@ -103,6 +111,14 @@ async function writeBody(id: string, content: unknown[], save: { session: string
   return r.claimed
 }
 
+/** A restore from History: the old blocks become the page now (the same store a save uses). */
+export async function overwriteContent(user: TeamUser, id: string, content: unknown[]): Promise<void> {
+  const page = await pages().get(id, { fresh: true })
+  if (!page) throw new AuthzError('That page is gone', 404)
+  await writeBody(id, content, null)
+  await pages().update(id, { updated_at: now(), updated_by: user.id, updated_by_name: user.name })
+}
+
 /** Store a page's blocks. `stale: true` when a newer save from the same tab already landed (nothing changed). */
 export async function saveContent(
   user: TeamUser, id: string, content: unknown[], save: { session: string; seq: number },
@@ -114,6 +130,7 @@ export async function saveContent(
   const ok = await writeBody(id, content, save)
   const t = now()
   if (ok && page) await pages().update(id, { updated_at: t, updated_by: user.id, updated_by_name: user.name })
+  if (ok) later(() => recordVersion(user, id, 'edit', { content }))
   if (ok && isRow) return { stale: false, updated_at: await touchRow(user, id, firstImage(content)) }
   return { stale: !ok, updated_at: ok ? t : page?.updated_at ?? t }
 }
@@ -131,16 +148,33 @@ export async function patchPage(user: TeamUser, id: string, patch: MetaPatch): P
   const updated = await pages().update(id, {
     ...patch, ...(touchesContent ? { updated_at: now(), updated_by: user.id, updated_by_name: user.name } : {}),
   })
+  const title = (updated ?? page).title
+  later(async () => {
+    if ('title' in patch && patch.title !== page.title) {
+      await recordVersion(user, id, 'title')
+      await logDocsActivity(user, { page_id: id, page_title: patch.title ?? '', kind: 'renamed', detail: page.title || 'Untitled' })
+    }
+    if ('icon' in patch && patch.icon !== page.icon) { await recordVersion(user, id, 'icon'); await logDocsActivity(user, { page_id: id, page_title: title, kind: 'icon', detail: null }) }
+    if ('cover' in patch && patch.cover !== page.cover) { await recordVersion(user, id, 'cover'); await logDocsActivity(user, { page_id: id, page_title: title, kind: 'cover', detail: null }) }
+    if ('parent_id' in patch && (patch.parent_id ?? null) !== (page.parent_id ?? null)) {
+      await logDocsActivity(user, { page_id: id, page_title: title, kind: 'moved', detail: patch.parent_id ? (all.find(p => p.id === patch.parent_id)?.title || 'Untitled') : null })
+    }
+    if ('client_id' in patch && (patch.client_id ?? null) !== (page.client_id ?? null)) {
+      const c = patch.client_id ? await table<Client>('clients').get(patch.client_id) : null
+      await logDocsActivity(user, { page_id: id, page_title: title, kind: 'client', detail: c?.name ?? 'no client' })
+    }
+  })
   return (updated ?? page) as DocMeta
 }
 
-export async function trashPage(id: string): Promise<void> {
+export async function trashPage(id: string, user?: TeamUser): Promise<void> {
   const page = await pages().get(id)
   if (!page) throw new AuthzError('That page is gone', 404)
   await pages().update(id, { archived_at: now() })
+  if (user) later(() => logDocsActivity(user, { page_id: id, page_title: page.title, kind: 'trashed', detail: null }))
 }
 
-export async function restorePage(id: string): Promise<DocMeta> {
+export async function restorePage(id: string, user?: TeamUser): Promise<DocMeta> {
   const all = await listPages()
   const page = all.find(p => p.id === id)
   if (!page) throw new AuthzError('That page is gone', 404)
@@ -150,11 +184,12 @@ export async function restorePage(id: string): Promise<DocMeta> {
     patch.parent_id = parent
     patch.sort_key = keyBetween(lastChildKey(parent, all.filter(p => p.id !== id)), null)
   }
+  if (user) later(() => logDocsActivity(user, { page_id: id, page_title: page.title, kind: 'restored', detail: null }))
   return ((await pages().update(id, patch)) ?? page) as DocMeta
 }
 
 /** Delete a page and everything under it, for good. Only from the trash. */
-export async function deleteForever(id: string): Promise<number> {
+export async function deleteForever(id: string, user?: TeamUser): Promise<number> {
   const all = await listPages()
   const page = all.find(p => p.id === id)
   if (!page) return 0
@@ -165,6 +200,8 @@ export async function deleteForever(id: string): Promise<number> {
   await favs().removeWhere(f => set.has(f.page_id))
   await removeDatabases(all.filter(p => set.has(p.id) && p.kind === 'database').map(p => p.id))
   await removeCommentsAndShares(ids)
+  await removeHistory(ids)
+  if (user) later(() => logDocsActivity(user, { page_id: id, page_title: page.title, kind: 'deleted', detail: ids.length > 1 ? `and ${ids.length - 1} sub-page${ids.length > 2 ? 's' : ''}` : null }))
   return ids.length
 }
 
@@ -191,7 +228,9 @@ export async function duplicatePage(user: TeamUser, id: string): Promise<DocMeta
   const sibs = live.filter(p => (p.parent_id ?? null) === (src.parent_id ?? null)).sort(byKey)
   const i = sibs.findIndex(s => s.id === id)
   const key = keyBetween(src.sort_key, sibs[i + 1]?.sort_key ?? null)
-  return copyOne(src, src.parent_id ?? null, key, `${src.title || 'Untitled'} (copy)`.slice(0, 300))
+  const copy = await copyOne(src, src.parent_id ?? null, key, `${src.title || 'Untitled'} (copy)`.slice(0, 300))
+  later(() => logDocsActivity(user, { page_id: copy.id, page_title: src.title, kind: 'duplicated', detail: null }))
+  return copy
 }
 
 export async function setFavourite(user: TeamUser, pageId: string, on: boolean): Promise<void> {

@@ -8,6 +8,7 @@ import { DocsProvider, useDocs } from './store'
 import Sidebar from './Sidebar'
 import PageView from './PageView'
 import QuickFind from './QuickFind'
+import { ActivityView } from './history/History'
 
 /**
  * THE DOCS SCREEN: the page tree on the left (a drawer on a phone), the open page on the right.
@@ -58,6 +59,8 @@ function Screen({ pageId, fill }: { pageId: string | null; fill: string }) {
       <main className="min-w-0 flex-1">
         {loadError ? (
           <div className="grid h-full place-items-center p-8 text-center text-[14px] text-red-600">{loadError}</div>
+        ) : pageId === 'activity' ? (
+          <ActivityView onOpenSidebar={() => setDrawer(true)} />
         ) : pageId ? (
           <PageView id={pageId} onOpenSidebar={() => setDrawer(true)} />
         ) : (

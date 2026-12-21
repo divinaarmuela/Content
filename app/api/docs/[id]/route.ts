@@ -51,8 +51,8 @@ export async function PUT(req: Request, { params }: Ctx) {
 
 export async function DELETE(_req: Request, { params }: Ctx) {
   return respond(async () => {
-    await requireDocsUser()
+    const user = await requireDocsUser()
     const { id } = await params
-    return { removed: await deleteForever(id) }
+    return { removed: await deleteForever(id, user) }
   })
 }

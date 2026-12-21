@@ -1,5 +1,6 @@
 import type { DocMeta, MetaPatch, SearchHit } from '@/app/lib/docs-core'
 import type { CommentRow, NewComment, ShareAccess } from '@/app/lib/docs-share-core'
+import type { ActivityLite } from '@/app/lib/docs-history-core'
 import type { DbRow, DbSchema, RowPatch, SchemaOp } from '@/app/lib/docs-db-core'
 
 /**
@@ -41,7 +42,15 @@ export interface DocsApi {
   comments(id: string): Promise<CommentRow[]>
   addComment(id: string, input: NewComment & { client_key: string }): Promise<CommentRow>
   resolveComment(pageId: string, commentId: string, resolved: boolean): Promise<CommentRow>
+
+  /* page history + activity */
+  history(id: string): Promise<{ versions: VersionMeta[]; latest_at: string | null }>
+  version(id: string, versionId: string): Promise<{ version: VersionMeta; content: unknown[] }>
+  restoreVersion(id: string, versionId: string, seenLatestAt: string | null): Promise<{ restored_at: string }>
+  activity(filter: { person?: string | null; page?: string | null; from?: string | null; to?: string | null }): Promise<ActivityLite[]>
 }
+
+export type VersionMeta = { id: string; page_id: string; at: string; started_at: string; actor_id: string | null; actor_name: string; reason: string; title: string | null; icon: string | null }
 
 export type ShareState = { access: 'off' | ShareAccess; include_subpages: boolean; client_id: string | null; shared_by_name: string | null; inherited_from: string | null }
 
@@ -80,6 +89,14 @@ export const httpDocsApi: DocsApi = {
   comments: async id => (await j<{ comments: CommentRow[] }>(await fetch(`/api/docs/${encodeURIComponent(id)}/comments`, { cache: 'no-store' }))).comments,
   addComment: async (id, input) => (await j<{ comment: CommentRow }>(await fetch(`/api/docs/${encodeURIComponent(id)}/comments`, json('POST', input)))).comment,
   resolveComment: async (pageId, commentId, resolved) => (await j<{ comment: CommentRow }>(await fetch(`/api/docs/${encodeURIComponent(pageId)}/comments`, json('PATCH', { comment_id: commentId, resolved })))).comment,
+  history: async id => j(await fetch(`/api/docs/${encodeURIComponent(id)}/history`, { cache: 'no-store' })),
+  version: async (id, v) => j(await fetch(`/api/docs/${encodeURIComponent(id)}/history?v=${encodeURIComponent(v)}`, { cache: 'no-store' })),
+  restoreVersion: async (id, v, seen) => j(await fetch(`/api/docs/${encodeURIComponent(id)}/history`, json('POST', { version_id: v, seen_latest_at: seen }))),
+  activity: async f => {
+    const q = new URLSearchParams()
+    for (const [k, v] of Object.entries(f)) if (v) q.set(k, v)
+    return (await j<{ entries: ActivityLite[] }>(await fetch(`/api/docs/activity?${q}`, { cache: 'no-store' }))).entries
+  },
   search: async q => (await j<{ hits: SearchHit[] }>(await fetch(`/api/docs/search?q=${encodeURIComponent(q)}`))).hits,
   upload: async file => {
     const signed = await j<{ signedUrl: string; publicUrl: string; contentType: string }>(

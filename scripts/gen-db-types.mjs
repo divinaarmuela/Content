@@ -178,6 +178,20 @@ const GHOST_TABLES = {
     ['shared_by_name', col('string', true)],
     ['updated_at', col('string', false)],
   ],
+  // docs_versions — page history (docs-history-core): one snapshot per editing session (same person, gaps < 10 min,
+  // extended in place), or per title/icon/cover change, or per restore. content_json = the BlockNote blocks then.
+  docs_versions: [
+    ['id', col('string', false)],
+    ['page_id', col('string', false)],
+    ['at', col('string', false)],
+    ['started_at', col('string', false)],
+    ['actor_id', col('string', true)],
+    ['actor_name', col('string', false)],
+    ['reason', col('string', false)],
+    ['title', col('string', true)],
+    ['icon', col('string', true)],
+    ['content_json', col('string', false)],
+  ],
   // docs_activity — one line per thing done in Docs (docs-history-core ActivityKind): who, what, on which page, when.
   docs_activity: [
     ['id', col('string', false)],

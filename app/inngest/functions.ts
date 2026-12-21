@@ -128,6 +128,21 @@ export const leadsReportScheduled = inngest.createFunction(
   })
 )
 
+/** DOCS HISTORY RETENTION (docs-history-core retentionDrops): every snapshot for 30 days, then one a day per page for
+ *  a year, then none. Daily at 3:30am Melbourne. NEW FUNCTION: re-sync Inngest after deploying (CLAUDE.md trap 5b). */
+export const docsHistoryPrune = inngest.createFunction(
+  {
+    id: 'docs-history-prune',
+    name: 'Docs: prune old page history',
+    triggers: [{ cron: 'TZ=Australia/Melbourne 30 3 * * *' }],
+    retries: 2,
+    concurrency: { limit: 1 },
+  },
+  async ({ step }) => withRequestCache(async () => {
+    return step.run('prune', async () => ({ removed: await (await import('../lib/docs-history')).pruneVersions() }))
+  })
+)
+
 /** Out-of-band trigger: `app/inbox.scan.requested` fans out over every enabled
  *  mailbox, the same way the schedule does. */
 export const scanInboxOnDemand = inngest.createFunction(
@@ -1232,6 +1247,7 @@ export const inboxRecheck = inngest.createFunction(
 )
 
 export const functions = [
+  docsHistoryPrune,
   inboxRecheck,
   milanoteMediaCopy,
   acquisitionAgent,

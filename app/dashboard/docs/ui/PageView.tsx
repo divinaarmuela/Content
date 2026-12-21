@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, ImagePlus, MoreHorizontal, Smile, Star, Check, Loader2, AlertCircle, Menu, Building2, Copy, Trash2, Link as LinkIcon, MoveRight } from 'lucide-react'
+import { ChevronRight, ImagePlus, MoreHorizontal, Smile, Star, Check, Loader2, AlertCircle, Menu, Building2, Copy, Trash2, Link as LinkIcon, MoveRight, History as HistoryIcon } from 'lucide-react'
 import { breadcrumbs as crumbsOf, coverStyle, editedAgo, COVER_SWATCHES, type DocMeta } from '@/app/lib/docs-core'
 import { SaveQueue, newSessionId, type SaveStatus } from '@/app/lib/docs-autosave-core'
 import { useDocs } from './store'
@@ -10,6 +10,8 @@ import { EmojiGrid, Popover, MenuItem, MovePicker } from './bits'
 import DatabaseView from './db/DatabaseView'
 import { RowFullPage } from './db/RowPeek'
 import CommentsPanel, { CommentsFrame, useSelectionAnchor, jumpToBlock, type Anchor } from './comments/CommentsPanel'
+import { HistoryPanel, VersionPreview } from './history/History'
+import type { VersionMeta } from './api'
 import { useTeamComments, CommentsButton, SelectionCommentButton, ShareButton } from './comments/TeamComments'
 
 const Editor = dynamic(() => import('./Editor'), { ssr: false, loading: () => <EditorSkeleton /> })
@@ -88,6 +90,18 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
   const scrollRef = useRef<HTMLDivElement>(null)
   const sel = useSelectionAnchor(scrollRef)
 
+  // HISTORY: the right-hand panel lists editing sessions; one picked shows over the page with Restore
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [picked, setPicked] = useState<{ v: VersionMeta; latestAt: string | null } | null>(null)
+  const [historyTick, setHistoryTick] = useState(0)
+  const [editorKey, setEditorKey] = useState(0)
+  useEffect(() => { setHistoryOpen(false); setPicked(null) }, [id])
+  const openHistory = useCallback(() => { void queueRef.current?.flush(); setCommentsOpen(false); setHistoryOpen(true); setHistoryTick(t => t + 1) }, [])
+  const afterRestore = useCallback(() => {
+    setPicked(null)
+    void api.getPage(id).then(b => { setCachedContent(id, b.content); setBody(b); setEditorKey(k => k + 1); setHistoryTick(t => t + 1) })
+  }, [api, id, setCachedContent])
+
   // not a page: maybe a database row opened as a full page
   if (!meta && ws) return <RowFullPage id={id} onOpenSidebar={onOpenSidebar} />
   if (!meta) {
@@ -106,8 +120,8 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
   return (
     <div className="flex h-full min-h-0 flex-col">
       <TopBar onOpenSidebar={onOpenSidebar} meta={meta} status={status} saveErr={saveErr}
-        extras={<CommentsButton count={tc.open} active={commentsOpen} onClick={() => setCommentsOpen(o => !o)} />} />
-      <div className="flex min-h-0 flex-1">
+        extras={<CommentsButton count={tc.open} active={commentsOpen} onClick={() => { setHistoryOpen(false); setPicked(null); setCommentsOpen(o => !o) }} />} onHistory={openHistory} />
+      <div className="relative flex min-h-0 flex-1">
       <div ref={scrollRef} className="docs-scroll min-h-0 flex-1 overflow-y-auto" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
         {archived && !leaving(meta.id) && <TrashBanner id={meta.id} />}
         <Cover meta={meta} />
@@ -120,11 +134,18 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
             <p className="px-6 sm:px-[54px] py-6 text-[14px] text-red-600">{loadErr} <button className="underline" onClick={() => { setLoadErr(null); getBody(id).then(setBody, e => setLoadErr(String(e?.message ?? e))) }}>Try again</button></p>
           ) : body ? (
             <div className="pb-[30vh]">
-              <Editor key={id} pageId={id} initialContent={body.content} onChange={onChange} smallText={meta.small_text} />
+              <Editor key={`${id}:${editorKey}`} pageId={id} initialContent={body.content} onChange={onChange} smallText={meta.small_text} />
             </div>
           ) : <EditorSkeleton />}
         </div>
       </div>
+      {picked && (
+        <VersionPreview pageId={id} version={picked.v} latestAt={picked.latestAt} currentContent={cachedBody(id)?.content ?? body?.content ?? []}
+          onClose={() => { setPicked(null); if (window.innerWidth < 768) setHistoryOpen(true) }} onRestored={afterRestore} />
+      )}
+      <CommentsFrame open={historyOpen} onClose={() => { setHistoryOpen(false); setPicked(null) }}>
+        <HistoryPanel pageId={id} picked={picked?.v.id ?? null} reloadTick={historyTick} onPick={(v, latestAt) => { setPicked({ v, latestAt }); if (window.innerWidth < 768) setHistoryOpen(false) /* a phone: the sheet makes way */ }} onClose={() => { setHistoryOpen(false); setPicked(null) }} />
+      </CommentsFrame>
       <CommentsFrame open={commentsOpen} onClose={() => setCommentsOpen(false)}>
         <CommentsPanel pageId={id} comments={tc.list} onServerComment={tc.upsert} adapter={tc.adapter} anchor={anchor}
           clearAnchor={() => setAnchor(null)} onJump={b => jumpToBlock(scrollRef.current, b)} onClose={() => setCommentsOpen(false)} />
@@ -167,7 +188,7 @@ function SaveBadge({ status, saveErr }: { status: SaveStatus; saveErr: string | 
   return null
 }
 
-function TopBar({ meta, status, saveErr, onOpenSidebar, extras }: { meta: DocMeta | null; status: SaveStatus; saveErr: string | null; onOpenSidebar: () => void; extras?: React.ReactNode }) {
+function TopBar({ meta, status, saveErr, onOpenSidebar, extras, onHistory }: { meta: DocMeta | null; status: SaveStatus; saveErr: string | null; onOpenSidebar: () => void; extras?: React.ReactNode; onHistory?: () => void }) {
   const { ws, byId, navigate, toggleFavourite, patchPage, duplicatePage, trashPage, prefetch, moveTo, setNotice } = useDocs()
   const [menu, setMenu] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -232,6 +253,7 @@ function TopBar({ meta, status, saveErr, onOpenSidebar, extras }: { meta: DocMet
                         void navigator.clipboard?.writeText(`${location.origin}/dashboard/docs/${meta.id}`).then(() => setNotice('Link copied'))
                         setMenu(false)
                       }} />
+                      {onHistory && meta.kind !== 'database' && <MenuItem icon={<HistoryIcon className="h-4 w-4" />} label="History" onClick={() => { setMenu(false); onHistory() }} />}
                       <MenuItem icon={<Copy className="h-4 w-4" />} label="Duplicate" onClick={() => { setMenu(false); void duplicatePage(meta.id) }} />
                       <MenuItem icon={<MoveRight className="h-4 w-4" />} label="Move to" onClick={() => setMoving(true)} />
                       <MenuItem icon={<Trash2 className="h-4 w-4" />} label="Move to trash" danger onClick={() => { setMenu(false); void trashPage(meta.id) }} />

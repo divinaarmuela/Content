@@ -22,9 +22,9 @@ export async function GET(_req: Request, { params }: Ctx) {
 
 export async function POST(req: Request, { params }: Ctx) {
   return respond(async () => {
-    await requireDocsUser()
+    const user = await requireDocsUser()
     const op = cleanSchemaOp((await req.json().catch(() => null))?.op)
     if ('error' in op) throw new AuthzError(op.error, 400)
-    return changeSchema((await params).id, op)
+    return changeSchema((await params).id, op, user)
   })
 }

@@ -41,8 +41,8 @@ export async function POST(req: Request, { params }: Ctx) {
     const { id } = await params
     const action = String((await req.json().catch(() => null))?.action ?? '')
     switch (action) {
-      case 'trash': return { row: await trashRow(id, true) }
-      case 'restore': return { row: await trashRow(id, false) }
+      case 'trash': return { row: await trashRow(id, true, user) }
+      case 'restore': return { row: await trashRow(id, false, user) }
       case 'duplicate': return { row: await duplicateRow(user, id) }
       default: throw new AuthzError('Unknown action', 400)
     }

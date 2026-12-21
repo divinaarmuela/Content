@@ -3,9 +3,18 @@ import { table } from '@/lib/db'
 import type { DocsBody, DocsDatabase, DocsPage, DocsRow } from '@/lib/db-types'
 import { AuthzError, type TeamUser } from './authz'
 import { keyBetween, isValidKey, type DocMeta } from './docs-core'
+import { after } from 'next/server'
+import { logDocsActivity } from './docs-history'
+import { schemaOpActivity, cellActivity } from './docs-history-core'
+
+/** activity goes after the answer and never fails the change it describes */
+function later(fn: () => Promise<unknown>): void {
+  try { after(() => fn().catch(e => console.error('[docs activity]', e))) } catch { void fn().catch(e => console.error('[docs activity]', e)) }
+}
 import {
   keyAfter, parseSchema, applySchemaOp, cleanRowPatch, mergeRowPatch, optionsForRetype, newDatabaseSchema, isSafeId, byOrder,
   type DbRow, type DbSchema, type SchemaOp, type CellSeqs, type RowHit,
+  displayText,
 } from './docs-db-core'
 
 /**
@@ -54,8 +63,9 @@ export async function getDatabase(id: string): Promise<{ schema: DbSchema; rev: 
 }
 
 /** Apply one schema change. A type change to a select-like type first gathers options from the existing cells. */
-export async function changeSchema(id: string, op: SchemaOp): Promise<{ schema: DbSchema; rev: number }> {
-  await requireDatabasePage(id)
+export async function changeSchema(id: string, op: SchemaOp, user?: TeamUser): Promise<{ schema: DbSchema; rev: number }> {
+  const dbPage = await requireDatabasePage(id)
+  const before = user ? parseSchema((await dbs().get(id))?.schema_json) : null
   if (op.op === 'retypeProperty' && (op.type === 'select' || op.type === 'multi_select' || op.type === 'status')) {
     const [rec, list] = await Promise.all([dbs().get(id), rows().list({ by: { database_id: id } })])
     const { propId, type } = op
@@ -70,6 +80,8 @@ export async function changeSchema(id: string, op: SchemaOp): Promise<{ schema: 
     return { id, schema_json: JSON.stringify(next), rev: (cur?.rev ?? 0) + 1, updated_at: now() }
   })
   if (!r.claimed) throw new AuthzError(err ?? 'Someone else changed this database. Try again.', err ? 400 : 409)
+  const line = before ? schemaOpActivity(before, op) : null
+  if (user && line) later(() => logDocsActivity(user, { page_id: id, page_title: (dbPage as { title?: string } | null)?.title ?? '', kind: line.kind, detail: line.detail, key: line.key }))
   return { schema: parseSchema(r.row.schema_json), rev: r.row.rev }
 }
 
@@ -95,6 +107,7 @@ export async function createRow(
     cell_seqs_json: null, created_by: user.id, created_by_name: user.name, created_at: t, updated_by: user.id,
     updated_by_name: user.name, updated_at: t, archived_at: null,
   }
+  later(async () => { const db = await table<DocsPage>('docs_pages').get(databaseId); await logDocsActivity(user, { page_id: databaseId, page_title: db?.title ?? '', kind: 'row_added', detail: null }) })
   if (!id) return toRow(await rows().insert({ ...row, id: undefined } as Omit<DocsRow, 'id'>))
   // the browser chose the id (the row was on its screen already): a repeat of the same request changes nothing
   const r = await rows().claim(id, cur => (cur ? null : { ...row, id }))
@@ -129,7 +142,15 @@ export async function patchRow(
       ...(onlyOrder ? {} : { updated_by: user.id, updated_by_name: user.name, updated_at: now() }),
     }
   })
-  if (r.claimed) return { row: toRow(r.row), taken }
+  if (r.claimed) {
+    const done = toRow(r.row)
+    const schema = parseSchema(rec?.schema_json)
+    const props = new Map(schema.properties.map(p => [p.id, p]))
+    for (const c of cellActivity(props, taken, cell => (cell === 'title' ? done.title : props.get(cell) ? displayText(done, props.get(cell)!) : ''))) {
+      later(() => logDocsActivity(user, { page_id: rowId, page_title: done.title || 'Untitled', kind: 'cell', detail: c.detail, key: c.key }))
+    }
+    return { row: done, taken }
+  }
   if (!r.current) throw new AuthzError('That row is gone', 404)
   return { row: toRow(r.current), taken: [] }
 }
@@ -154,9 +175,10 @@ export async function touchRow(user: TeamUser, id: string, cover: string | null)
   return t
 }
 
-export async function trashRow(id: string, on: boolean): Promise<DbRow> {
+export async function trashRow(id: string, on: boolean, user?: TeamUser): Promise<DbRow> {
   const r = await rows().update(id, { archived_at: on ? now() : null })
   if (!r) throw new AuthzError('That row is gone', 404)
+  if (user) later(() => logDocsActivity(user, { page_id: id, page_title: r.title || 'Untitled', kind: on ? 'row_deleted' : 'restored', detail: null }))
   return toRow(r)
 }
 

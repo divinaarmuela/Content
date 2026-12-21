@@ -36,6 +36,29 @@
   a database is open (reload shows them). Dates have no time of day. Deleted rows are restored from the database's
   "···" menu, not the sidebar Trash. New-row templates and the "New" button menu are stage 4.
 
+## Docs stage 3 — client portal sharing, comments, undo; page history + activity (21 Dec 2026, local commits, NOT pushed)
+
+- **Trash:** moving the open page (or one above it) to the Trash goes to its parent / Docs home with "Moved to Trash · Undo"
+  (6 s); a row deleted from its peek: "Row deleted · Undo". The trash bar shows only for a trashed page opened directly.
+- **Share** (page header): Off / Can view / Can comment with the page's Client, "Include sub-pages". Rules:
+  `app/lib/docs-share-core.ts` (nearest share decides; trash hides; changing the page's client unshares). Server
+  `app/lib/docs-share.ts`. Client side: `/portal/<token>/docs` (+ a Documents pill on the one portal), API
+  `/api/portal/docs` (token; every read re-checked). Databases show their first view as a read-only table (text).
+  Not wired: the signed-in `/client` portal; old (non one-portal) clients reach it only by the direct address.
+- **Comments:** `docs_comments`; page comments + comments on selected words (block id + quote, not an editor mark),
+  threads, Resolve/Reopen (team), internal notes (team only). Client comments notify through `notifyManagersOfComment`
+  (in-app + email, as every portal comment). Drafts in localStorage per page+thread; optimistic posting with retry.
+- **History:** `docs_versions` — one snapshot per editing session (same person, gaps < 10 min, extended in place) and
+  per title/icon/cover change/restore, written AFTER the response (`after()`), never blocking a save. "…" → History:
+  sessions, "Changes since" (block diff) / "As it was", Restore (409 if anyone saved after History was opened).
+  Retention: Inngest `docs-history-prune` daily 3:30am (all for 30 days, one a day to a year, max 400 per page) —
+  NEW FUNCTION: re-sync Inngest after deploying (CLAUDE.md trap 5b).
+- **Activity:** `docs_activity`, sidebar → Activity (filters: person, page, dates) and per page in History. Bursts
+  (typing a title, one cell) coalesce into one line for 10 min. Rules: `app/lib/docs-history-core.ts`.
+- **Known limits:** `docs_versions` / `docs_activity` / `docs_comments` are read by `page_id` without an `.indexOn`
+  (whole-table reads as they grow — add indexes when the owner publishes rules). Person cells in activity lines show
+  without names. Checked in an in-memory harness only (no real database, no real portal token).
+
 ## Creator campaigns — 26 Nov 2026 (version one; NOT on main until the owner says push)
 
 A client's event or content push with creators. Design: `docs/superpowers/specs/2026-11-25-creator-campaigns-design.md`.
