@@ -49,6 +49,8 @@ export default function ClientEmailsPage() {
   const [from, setFrom] = useState<string>(BUILT_IN_TEMPLATES[0].id)
   const [aiDesigned, setAiDesigned] = useState(false)
   const [saveName, setSaveName] = useState<string | null>(null)
+  /** what the last AI design looked at online, and anything it could not do */
+  const [aiInfo, setAiInfo] = useState<{ sources: string[]; notes: string[] } | null>(null)
   const [width, setWidth] = useState<'desktop' | 'phone'>('desktop')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<null | 'design' | 'words' | 'test' | 'send' | 'save'>(null)
@@ -84,7 +86,7 @@ export default function ClientEmailsPage() {
     setBusy('design')
     try {
       const j = await api({ action: 'design', brief, different: different ? clean.design : null })
-      setDoc(j.doc); setAiDesigned(true); setFrom('')
+      setDoc(j.doc); setAiDesigned(true); setFrom(''); setAiInfo({ sources: j.sources ?? [], notes: j.notes ?? [] })
       toast.success(different ? 'Here is a different design.' : 'Designed. Change anything you like.')
     } catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not design it') }
     finally { setBusy(null) }
@@ -179,10 +181,16 @@ export default function ClientEmailsPage() {
           <p className="mb-2 text-sm font-medium">What is it about?</p>
           <Textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3} placeholder="e.g. Christmas closure dates 24 Dec – 5 Jan, thank clients for the year. Paste any picture or page links you want used." />
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button onClick={() => design(false)} disabled={!brief.trim() || busy !== null}><Sparkles className="mr-2 h-4 w-4" />{busy === 'design' ? 'Designing…' : 'Design with AI'}</Button>
+            <Button onClick={() => design(false)} disabled={!brief.trim() || busy !== null}><Sparkles className="mr-2 h-4 w-4" />{busy === 'design' ? 'Designing… this can take up to a minute' : 'Design with AI'}</Button>
             {aiDesigned && <Button variant="outline" onClick={() => design(true)} disabled={!brief.trim() || busy !== null}><Shuffle className="mr-2 h-4 w-4" />Change the design</Button>}
             <Button variant="outline" onClick={words} disabled={!brief.trim() || busy !== null} title="Keeps this layout and colours; writes new words for the brief"><PenLine className="mr-2 h-4 w-4" />{busy === 'words' ? 'Writing…' : 'Write the words with AI'}</Button>
           </div>
+          {aiInfo && (aiInfo.sources.length > 0 || aiInfo.notes.length > 0) && (
+            <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+              {aiInfo.sources.length > 0 && <p>Looked at: {aiInfo.sources.join(', ')}</p>}
+              {aiInfo.notes.map(n => <p key={n} className="text-amber-700 dark:text-amber-300">{n}</p>)}
+            </div>
+          )}
           <p className="mt-1 text-xs text-muted-foreground">“Design with AI” makes a whole new layout. “Write the words with AI” keeps the layout you have and only changes the text.</p>
         </div>
 

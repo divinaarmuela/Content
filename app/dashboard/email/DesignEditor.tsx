@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ImagePlus, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -179,7 +179,62 @@ function ImageField({ label, value, onChange, optional }: { label: string; value
         <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = '' }} />
       </div>
       <Input value={value.alt} placeholder="Describe the picture (for people who cannot see it)" onChange={e => onChange({ ...value, alt: e.target.value })} />
+      <PhotoFinder initial={value.query || value.alt} onPick={(url, credit, q) => onChange({ ...value, url, alt: value.alt || credit.alt, query: q, credit: { photographer: credit.photographer, page: credit.page } })} />
       {optional && <button type="button" className="text-xs text-muted-foreground underline" onClick={() => onChange(null)}>Remove picture</button>}
+    </div>
+  )
+}
+
+type Found = { id: number; preview: string; source: string; alt: string; photographer: string; page: string }
+
+/** "Find a photo": free licensed stock photos (Pixabay). Results show Pixabay's preview; the chosen one is copied
+ *  into our storage first (their terms), and the slot gets our copy's address. */
+function PhotoFinder({ initial, onPick }: { initial: string; onPick: (url: string, p: Found, q: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState(initial)
+  const [found, setFound] = useState<Found[] | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState<number | 'search' | null>(null)
+  async function search() {
+    setBusy('search'); setMsg(null)
+    try {
+      const res = await fetch(`/api/client-email/photos?q=${encodeURIComponent(q)}`)
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { setFound(null); setMsg(j.error ?? 'Photo search failed'); return }
+      setFound(j.photos); if (!j.photos.length) setMsg('No photos found — try other words.')
+    } finally { setBusy(null) }
+  }
+  async function pick(p: Found) {
+    setBusy(p.id)
+    try {
+      const res = await fetch('/api/client-email/photos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: p.source }) })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(j.error ?? 'The photo could not be kept')
+      onPick(j.url, p, q); setOpen(false)
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'The photo could not be kept') }
+    finally { setBusy(null) }
+  }
+  if (!open) return <Button variant="outline" size="sm" onClick={() => { setOpen(true); if (q.trim()) void search() }}><Search className="mr-1 h-4 w-4" />Find a photo</Button>
+  return (
+    <div className="space-y-2 rounded-md border bg-background p-2">
+      <div className="flex gap-2">
+        <Input value={q} placeholder="e.g. christmas table candles" onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void search() }} />
+        <Button size="sm" disabled={!q.trim() || busy !== null} onClick={search}>{busy === 'search' ? 'Searching…' : 'Search'}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+      </div>
+      {msg && <p className="text-xs text-amber-700 dark:text-amber-300">{msg}</p>}
+      {found && found.length > 0 && (
+        <div className="grid max-h-72 grid-cols-3 gap-1 overflow-y-auto">
+          {found.map(p => (
+            <button key={p.id} type="button" disabled={busy !== null} onClick={() => pick(p)} className="relative overflow-hidden rounded focus:outline-none focus:ring-2 focus:ring-[#1838E0]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.preview} alt={p.alt} className="aspect-[4/3] w-full object-cover" />
+              {busy === p.id && <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs text-white">Adding…</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="text-[11px] text-muted-foreground">Free stock photos from Pixabay, fine to use in our emails.</p>
     </div>
   )
 }

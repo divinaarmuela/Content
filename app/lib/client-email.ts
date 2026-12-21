@@ -2,14 +2,17 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { DbError, NULL_ETAG, table } from '@/lib/db'
 import type { Client, ClientContact, EmailCampaign, EmailOptout, EmailSend, EmailTemplate } from '@/lib/db-types'
+import Anthropic from '@anthropic-ai/sdk'
 import { aiClient, aiError, writerModel } from './ai-gateway'
+import { designEmail, type AnyBlock, type DesignAnswer } from './email-ai-core'
+import { keepStockPhoto, searchStock, stockConfigured } from './email-photos'
 import { sendCampaignEmail } from './mailer'
 import { isTestClient } from './test-clients-core'
 import {
   buildRecipients, emailKey, looksLikeEmail, normEmail, personalise, type RecipientClient,
 } from './client-email-core'
 import {
-  DESIGN_SYSTEM, WORDS_SYSTEM, designWords, docProblem, fromTemplate, parseAiDesign, parseAiWords, renderDesignHtml,
+  WORDS_SYSTEM, designWords, docProblem, fromTemplate, parseAiWords, renderDesignHtml,
   sanitizeDoc, toTemplate, type Design, type EmailDoc,
 } from './email-design-core'
 import { BATCH_CAP, runSends, unsubscribeUrl, type ChunkResult, type SendTarget } from './client-email-send-core'
@@ -65,14 +68,40 @@ async function askAi(system: string, user: string): Promise<string> {
   return msg.content.map(c => (c.type === 'text' ? c.text : '')).join('')
 }
 
-/** "Design with AI" and "Change the design": the AI returns a whole design (JSON, never HTML). */
-export async function designWithAi(brief: string, opts: { different?: Design | null } = {}): Promise<{ ok: true; doc: EmailDoc } | { ok: false; error: string }> {
-  const b = brief.trim().slice(0, 4000)
-  if (!b) return { ok: false, error: 'Say what the email is about first.' }
-  const user = `What this email is about:\n${b}` + (opts.different
-    ? `\n\nMake it look clearly different from this earlier design (different layout and blocks, and a different feel), still on brand:\n${JSON.stringify(opts.different).slice(0, 6000)}`
-    : '')
-  try { return parseAiDesign(await askAi(DESIGN_SYSTEM, user), b) } catch (e) { return { ok: false, error: aiError(e, 'design the email') } }
+/** THE EMAIL DESIGNER IS ALWAYS CLAUDE, with web search (the owner, 21 Dec 2026: "find inspos online") — Anthropic
+ *  directly on ANTHROPIC_API_KEY, never the gateway's other models. Without that key: the usual AI, no search. */
+export const EMAIL_DESIGN_MODEL = 'claude-opus-5-5'
+function directClaude(): Anthropic | null {
+  const k = process.env.ANTHROPIC_API_KEY?.trim()
+  return k ? new Anthropic({ apiKey: k }) : null
+}
+
+async function claudeWithSearch(client: Anthropic, system: string, user: string): Promise<AnyBlock[]> {
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: user }]
+  const all: AnyBlock[] = []
+  // a server tool may pause a long turn; hand it back to carry on (a few times at most)
+  for (let i = 0; i < 4; i++) {
+    const msg = await client.messages.create({
+      model: EMAIL_DESIGN_MODEL, max_tokens: 8000, system, messages,
+      tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5, allowed_callers: ['direct'] }],
+    })
+    all.push(...(msg.content as unknown as AnyBlock[]))
+    if (msg.stop_reason !== 'pause_turn') break
+    messages.push({ role: 'assistant', content: msg.content })
+  }
+  return all
+}
+
+/** "Design with AI" and "Change the design": a whole design (JSON, never HTML), then licensed photos for its slots. */
+export async function designWithAi(brief: string, opts: { different?: Design | null } = {}): Promise<DesignAnswer> {
+  const claude = directClaude()
+  try {
+    return await designEmail(brief, opts.different ?? null, {
+      search: claude ? (system, user) => claudeWithSearch(claude, system, user) : null,
+      plain: askAi,
+      photos: stockConfigured() ? { search: searchStock, keep: keepStockPhoto } : null,
+    })
+  } catch (e) { return { ok: false, error: aiError(e, 'design the email') } }
 }
 
 /** "Write the words with AI": the layout stays exactly as it is; only the words change. */

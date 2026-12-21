@@ -35,7 +35,15 @@ export interface Theme {
   corners: CornerId
 }
 
-export interface Img { url: string; alt: string; link?: string }
+export interface Img {
+  url: string
+  alt: string
+  link?: string
+  /** a photo search for this slot (the AI's suggestion, or the person's last search) — never shown in the email */
+  query?: string
+  /** where a stock photo came from, kept for our records — never shown in the email */
+  credit?: { photographer: string; page: string }
+}
 export interface Side { heading: string; text: string; image?: Img | null }
 
 export type Block =
@@ -109,7 +117,14 @@ function img(v: unknown): Img {
   const o = (v ?? {}) as Record<string, unknown>
   const u = safeUrl(cap(o.url, 1000))
   const link = safeUrl(cap(o.link, 1000))
-  return { url: u && u.startsWith('https://') ? u : '', alt: cap(o.alt, 200), ...(link ? { link } : {}) }
+  const query = cap(o.query ?? o.photo_query, 100).replace(/\n/g, ' ').trim()
+  const c = (o.credit ?? null) as Record<string, unknown> | null
+  const page = c ? safeUrl(cap(c.page, 500)) : null
+  return {
+    url: u && u.startsWith('https://') ? u : '', alt: cap(o.alt, 200), ...(link ? { link } : {}),
+    ...(query ? { query } : {}),
+    ...(c && page ? { credit: { photographer: cap(c.photographer, 120), page } } : {}),
+  }
 }
 const optImg = (v: unknown): Img | null => (v && typeof v === 'object' ? img(v) : null)
 function side(v: unknown): Side {
@@ -478,7 +493,11 @@ function noTags(v: unknown): unknown {
 /** Every picture address the AI gave is dropped unless the person put that exact address in the brief: the AI must not
  *  invent images. A dropped one becomes an empty slot (placeholder) the person fills or removes. */
 function keepOnlyGivenImages(d: Design, allowed: Set<string>): Design {
-  const fix = (im: Img | null | undefined): Img | null | undefined => (im && im.url && !allowed.has(im.url) ? { ...im, url: '' } : im)
+  const fix = (im: Img | null | undefined): Img | null | undefined => {
+    if (!im || !im.url || allowed.has(im.url)) return im
+    const { credit: _c, ...rest } = im
+    return { ...rest, url: '' }
+  }
   return {
     ...d,
     blocks: d.blocks.map(b => {
@@ -524,9 +543,9 @@ Shape:
  "blocks": [ ...3 to 14 blocks... ]}
 Blocks (use only these; every field shown is required for that block):
 {"type":"header","style":"dark|brand"}  — the MD Media logo bar; usually first
-{"type":"hero","heading":"","subheading":"","bg":"#hex or empty","align":"left|center","image":null or {"url":"","alt":"what the picture should show"}}
+{"type":"hero","heading":"","subheading":"","bg":"#hex or empty","align":"left|center","image":null or {"url":"","alt":"what the picture shows","photo_query":"stock photo search"}}
 {"type":"text","text":"paragraphs separated by a blank line; **bold** and [label](https://link) allowed, nothing else"}
-{"type":"image","image":{"url":"","alt":"what the picture should show"}}
+{"type":"image","image":{"url":"","alt":"what the picture shows","photo_query":"stock photo search"}}
 {"type":"button","label":"","url":"https://…","style":"solid|outline","align":"left|center"}
 {"type":"columns","left":{"heading":"","text":"","image":null},"right":{"heading":"","text":"","image":null}}
 {"type":"callout","heading":"","text":"","bg":"#hex or empty"}
@@ -535,10 +554,11 @@ Blocks (use only these; every field shown is required for that block):
 {"type":"divider"}  {"type":"spacer","size":"s|m|l"}  {"type":"signoff","text":"Warm regards,\\nThe MD Media team"}
 Design rules:
 - Fit the layout to the purpose: a newsletter has sections (columns, dividers, lists); an announcement leads with a bold centred hero and one callout; an offer has a strong hero, the deal in a callout and one clear button; an event invite has the when/where in a callout or list and an RSVP button. Do not reuse the same layout every time.
-- On brand for MD Media unless the brief asks otherwise: accent #1838E0, dark ink #0b1020, clean light backgrounds. Keep text readable on its background.
-- NEVER invent picture addresses. Only use an image URL that appears in the brief. Where a picture would help and none was given, put {"url":"","alt":"<what it should show>"} — the person adds one.
+- COLOURS FOLLOW THE OCCASION AND MOOD of the brief — choose the whole theme (accent, page, card, text, hero and highlight backgrounds) for it: Christmas → deep reds, pine greens, gold, warm cream; New Year → black, gold, champagne; Easter → soft pastels; Valentine's → rose and blush; EOFY or a sale → bold, energetic contrast; spring/summer → fresh, bright; an event → festive but tidy; condolence, an apology or serious news → muted, calm neutrals. Use MD Media's blue #1838E0 with ink #0b1020 ONLY when the brief has no occasion or mood. Keep every text readable on its background.
+- NEVER write a picture address yourself. Only use an image URL that appears in the brief. Where a picture would help, give the slot a stock-photo search instead: {"url":"","alt":"<what it shows>","photo_query":"<3–6 words for a stock photo search, e.g. 'christmas table candles gold'>"} — the app finds a licensed photo for it.
 - Button links: only links from the brief, or https://www.mdmmarketing.com.au when none was given.
-- Keep it short: a busy business owner reads it in under a minute.`
+- Keep it short: a busy business owner reads it in under a minute.
+- You may search the web first for current email-design inspiration for this kind of email (e.g. Really Good Emails, Milled, Dribbble) and for any facts the brief needs. Then answer with the JSON only.`
 
 export const WORDS_SYSTEM = `${VOICE}
 
