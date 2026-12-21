@@ -8,6 +8,7 @@ import {
 } from './docs-core'
 import { acceptSave } from './docs-autosave-core'
 import { firstImage } from './docs-db-core'
+import { unshareIfClientChanged, removeCommentsAndShares } from './docs-share'
 import { initDatabase, rowExists, touchRow, removeDatabases, copyDatabase, searchRows } from './docs-db'
 
 /**
@@ -126,6 +127,7 @@ export async function patchPage(user: TeamUser, id: string, patch: MetaPatch): P
   }
   if ('parent_id' in patch && !('sort_key' in patch)) patch.sort_key = keyBetween(lastChildKey(patch.parent_id ?? null, all.filter(p => p.id !== id)), null)
   const touchesContent = Object.keys(patch).some(k => !['sort_key', 'parent_id'].includes(k))
+  if ('client_id' in patch && (patch.client_id ?? null) !== (page.client_id ?? null)) await unshareIfClientChanged(id, patch.client_id ?? null)
   const updated = await pages().update(id, {
     ...patch, ...(touchesContent ? { updated_at: now(), updated_by: user.id, updated_by_name: user.name } : {}),
   })
@@ -162,6 +164,7 @@ export async function deleteForever(id: string): Promise<number> {
   await Promise.all(ids.flatMap(i => [pages().remove(i), bodies().remove(i)]))
   await favs().removeWhere(f => set.has(f.page_id))
   await removeDatabases(all.filter(p => set.has(p.id) && p.kind === 'database').map(p => p.id))
+  await removeCommentsAndShares(ids)
   return ids.length
 }
 

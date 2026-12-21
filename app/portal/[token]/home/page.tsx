@@ -34,6 +34,7 @@ import PortalReport from '../../../components/portal/PortalReport'
 import { sharedReport, sharedReports } from '../../../lib/portal-reports'
 import { loadPortalBrandFiles } from '../../../lib/brand-assets'
 import OnePortalBrand from '../../../components/portal/OnePortalBrand'
+import { portalDocList } from '../../../lib/docs-share'
 
 export const metadata: Metadata = {
   title: 'Your portal — MD Media',
@@ -111,6 +112,8 @@ export default async function OnePortalPage({ params, searchParams }: {
       </div>
     )
   }
+  // Docs pages shared with this client (Docs stage 3) — a Documents pill beside the tabs; a failed read hides it
+  const docsShared = (await portalDocList(page.client.id).catch(() => ({ roots: [] }))).roots.length
   const tabLabel = PORTAL_TABS.find(t => t.key === tab)!.label
   const back = (words: string) => (
     <Link href={onePortalPath(token, tab)} className="inline-flex min-h-10 w-fit items-center text-[13px] font-semibold underline-offset-4 hover:underline">← {words}</Link>
@@ -302,7 +305,7 @@ export default async function OnePortalPage({ params, searchParams }: {
                 Your portal · by MD Media
               </p>
             </div>
-            <OnePortalTabs token={token} active={tab} waiting={page.waiting} />
+            <OnePortalTabs token={token} active={tab} waiting={page.waiting} docs={docsShared} />
           </div>
         </header>
 

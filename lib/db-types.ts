@@ -50,6 +50,7 @@ export type TableName =
   | 'creators'
   | 'data_deletion_requests'
   | 'deliverable_groups'
+  | 'docs_activity'
   | 'docs_bodies'
   | 'docs_comments'
   | 'docs_databases'
@@ -956,6 +957,17 @@ export interface DeliverableGroup {
   created_by: string | null
   created_at: string
   planned: unknown | null
+}
+
+export interface DocsActivity {
+  id: string
+  at: string
+  actor_id: string | null
+  actor_name: string
+  kind: string
+  page_id: string | null
+  page_title: string | null
+  detail: string | null
 }
 
 export interface DocsBody {
@@ -2535,6 +2547,7 @@ export const TABLE_COLUMNS = {
   creators: ['id', 'name', 'photo_url', 'instagram', 'instagram_followers', 'tiktok', 'tiktok_followers', 'created_by', 'created_at', 'updated_at'],
   data_deletion_requests: ['id', 'meta_user_id', 'received_at', 'status', 'note', 'updated_at'],
   deliverable_groups: ['id', 'client_id', 'batch_id', 'content_type', 'title', 'target', 'work_kind_id', 'created_by', 'created_at', 'planned'],
+  docs_activity: ['id', 'at', 'actor_id', 'actor_name', 'kind', 'page_id', 'page_title', 'detail'],
   docs_bodies: ['id', 'content_json', 'plain_text', 'links', 'last_session', 'last_seq', 'saved_at'],
   docs_comments: ['id', 'page_id', 'parent_id', 'block_id', 'quote', 'body', 'author_kind', 'author_id', 'author_name', 'client_id', 'internal', 'resolved', 'resolved_by_name', 'client_key', 'created_at'],
   docs_databases: ['id', 'schema_json', 'rev', 'updated_at'],
@@ -2686,6 +2699,7 @@ export const NULLABLE_COLUMNS = {
   creators: ['photo_url', 'instagram', 'instagram_followers', 'tiktok', 'tiktok_followers', 'created_by'],
   data_deletion_requests: ['note'],
   deliverable_groups: ['batch_id', 'work_kind_id', 'created_by', 'planned'],
+  docs_activity: ['actor_id', 'page_id', 'page_title', 'detail'],
   docs_bodies: ['links', 'last_session', 'last_seq'],
   docs_comments: ['parent_id', 'block_id', 'quote', 'author_id', 'client_id', 'resolved_by_name', 'client_key'],
   docs_databases: [],
@@ -2844,6 +2858,7 @@ export const JSON_COLUMNS = {
   creators: [],
   data_deletion_requests: [],
   deliverable_groups: ['planned'],
+  docs_activity: [],
   docs_bodies: [],
   docs_comments: [],
   docs_databases: [],
@@ -3001,6 +3016,7 @@ export const JSON_ARRAY_COLUMNS = {
   creators: [],
   data_deletion_requests: [],
   deliverable_groups: [],
+  docs_activity: [],
   docs_bodies: [],
   docs_comments: [],
   docs_databases: [],

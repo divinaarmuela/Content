@@ -178,6 +178,17 @@ const GHOST_TABLES = {
     ['shared_by_name', col('string', true)],
     ['updated_at', col('string', false)],
   ],
+  // docs_activity — one line per thing done in Docs (docs-history-core ActivityKind): who, what, on which page, when.
+  docs_activity: [
+    ['id', col('string', false)],
+    ['at', col('string', false)],
+    ['actor_id', col('string', true)],
+    ['actor_name', col('string', false)],
+    ['kind', col('string', false)],
+    ['page_id', col('string', true)],
+    ['page_title', col('string', true)],
+    ['detail', col('string', true)],
+  ],
   docs_comments: [
     ['id', col('string', false)],
     ['page_id', col('string', false)],

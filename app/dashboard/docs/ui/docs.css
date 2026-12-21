@@ -122,6 +122,12 @@
   --bn-colors-side-menu: rgba(249,244,235,.45);
 }
 
+/* the undo toast: fades in, and out over its last second (UNDO_MS = 6 s) */
+@keyframes docs-toast { 0% { opacity: 0; transform: translate(-50%, 6px) } 6% { opacity: 1; transform: translate(-50%, 0) } 85% { opacity: 1 } 100% { opacity: 0 } }
+.docs-root .docs-toast { animation: docs-toast 6s ease forwards; }
+.dark .docs-root .docs-toast { background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); border: 1px solid hsl(var(--border)); }
+.dark .docs-root .docs-trashbar .text-red-600 { color: #F87171 !important; }
+
 /* icon buttons (Trash rows and the like): neutral at rest, a visible icon in both themes; red only on hover/focus.
    The dark rules above force neutral text with !important, so a plain hover:text-red-600 lost and left a pale icon
    on a pink square (the owner's screenshot, 21 Dec 2026). */
@@ -136,3 +142,20 @@
 .dark .docs-root .docs-danger, .dark .docs-root .text-red-600 { color: #F87171 !important; }
 .dark .docs-root .docs-danger:hover { background: rgba(248,113,113,.16); }
 .dark .docs-root .hover\:text-red-600:hover { color: #F87171 !important; }
+
+/* ── comments + sharing (stage 3) ───────────────────────────────────────── */
+.docs-root .docs-flash { animation: docs-flash 1.6s ease; border-radius: 4px; }
+@keyframes docs-flash { 0%, 40% { background: rgba(251, 191, 36, .28) } 100% { background: transparent } }
+.docs-root .docs-avatar-client { background: #FEF3C7; color: #92400E; }
+.docs-root .docs-sharechip { background: rgba(35,131,226,.10); color: #1F6FC5; }
+.dark .docs-root .docs-avatar-client { background: rgba(251,191,36,.18); color: #FCD34D; }
+.dark .docs-root .docs-sharechip { background: rgba(106,169,240,.16); color: #8EC2FF; }
+.dark .docs-root .docs-seg-on { background-color: hsl(var(--popover)) !important; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.dark .docs-root .bg-amber-50\/60 { background-color: rgba(251,191,36,.07) !important; }
+.dark .docs-root .border-amber-200 { border-color: rgba(251,191,36,.28) !important; }
+.dark .docs-root .text-amber-700, .dark .docs-root .text-amber-800 { color: #FCD34D !important; }
+.dark .docs-root .bg-amber-100 { background-color: rgba(251,191,36,.18) !important; }
+.dark .docs-root.docs-sheet { background-color: hsl(var(--popover)) !important; }
+.docs-root.docs-portal { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.docs-root.docs-portal .docs-editor .bn-editor { padding-inline: 54px; }
+@media (max-width: 639px) { .docs-root.docs-portal .docs-editor .bn-editor { padding-inline: 24px; } }

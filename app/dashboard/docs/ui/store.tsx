@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { buildTree, planMove, trashList, type DocMeta, type DocNode, type MetaPatch } from '@/app/lib/docs-core'
 import { KeyedSaveQueues } from '@/app/lib/docs-autosave-core'
+import { afterTrash, UNDO_MS } from '@/app/lib/docs-share-core'
 import type { DocsApi, Workspace } from './api'
 
 /**
@@ -49,6 +50,12 @@ type Ctx = {
   takeTitleFocus: (id: string) => boolean
   notice: string | null
   setNotice: (s: string | null) => void
+  /** the bottom toast with an Undo button ("Moved to Trash · Undo"), gone after 6 s */
+  undo: { id: number; text: string; run: () => void } | null
+  showUndo: (text: string, run: () => void) => void
+  dismissUndo: () => void
+  /** pages just moved to the trash from this tab: the screen leaves them, it does not show the trash bar */
+  leaving: (id: string) => boolean
 }
 
 const DocsCtx = createContext<Ctx | null>(null)
@@ -74,6 +81,15 @@ export function DocsProvider({ api, currentId, navigate, children }: {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [recent, setRecent] = useState<string[]>([])
   const [notice, setNotice] = useState<string | null>(null)
+  const [undo, setUndo] = useState<{ id: number; text: string; run: () => void } | null>(null)
+  const undoSeq = useRef(0)
+  const showUndo = useCallback((text: string, run: () => void) => { setUndo({ id: ++undoSeq.current, text, run }) }, [])
+  const dismissUndo = useCallback(() => setUndo(null), [])
+  useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(u => (u?.id === undo.id ? null : u)), UNDO_MS); return () => clearTimeout(t) }, [undo])
+  const leavingIds = useRef(new Set<string>())
+  const leaving = useCallback((id: string) => leavingIds.current.has(id), [])
+  // once the address has moved on, a page opened again (from Trash, an old link) shows its trash bar as normal
+  useEffect(() => { leavingIds.current.clear() }, [currentId])
   const bodies = useRef(new Map<string, Body>())
   const inflight = useRef(new Map<string, Promise<Body>>())
 
@@ -184,15 +200,25 @@ export function DocsProvider({ api, currentId, navigate, children }: {
 
   const trashPage = useCallback(async (id: string) => {
     const t = new Date().toISOString()
+    // the page on screen is this one (or under it): go to its parent, or Docs home — never a red "in the trash" bar
+    const go = afterTrash(id, currentId, pages ?? [])
+    if (go) { leavingIds.current.add(id); if (currentId) leavingIds.current.add(currentId); navigate(go.go) }
     patchLocal(id, { archived_at: t })
-    if (currentId === id) {
-      const parent = byId.get(id)?.parent_id ?? null
-      navigate(parent)
-    }
-    try { await api.action(id, 'trash'); setNotice('Moved to the trash') } catch (e) { patchLocal(id, { archived_at: null }); fail(e) }
-  }, [api, patchLocal, currentId, byId, navigate, fail])
+    try {
+      await api.action(id, 'trash')
+      showUndo('Moved to Trash', () => {
+        patchLocal(id, { archived_at: null })
+        void api.action(id, 'restore').then(r => {
+          if (r.page) upsertLocal(r.page)
+          leavingIds.current.delete(id)
+          navigate(id)
+        }, e => { patchLocal(id, { archived_at: t }); fail(e) })
+      })
+    } catch (e) { patchLocal(id, { archived_at: null }); leavingIds.current.delete(id); fail(e) }
+  }, [api, patchLocal, upsertLocal, currentId, pages, navigate, fail, showUndo])
 
   const restorePage = useCallback(async (id: string) => {
+    leavingIds.current.delete(id)
     try { const r = await api.action(id, 'restore'); if (r.page) upsertLocal(r.page) } catch (e) { fail(e) }
   }, [api, upsertLocal, fail])
 
@@ -259,6 +285,7 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     api, ws, loadError, tree, byId, trash, recent, expanded, toggleExpanded, touchRecent, navigate, currentId,
     getBody, cachedBody, prefetch, setCachedContent, createPage, patchPage, patchLocal, movePage, moveTo, trashPage,
     restorePage, deleteForever, duplicatePage, toggleFavourite, notice, setNotice, saveTitle, flushTitle, takeTitleFocus,
+    undo, showUndo, dismissUndo, leaving,
   }
   return <DocsCtx.Provider value={value}>{children}</DocsCtx.Provider>
 }

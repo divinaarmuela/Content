@@ -44,7 +44,7 @@ export default function RowPeek({ store, rowId, onClose }: { store: DatabaseStor
 }
 
 function RowMenu({ store, rowId, after }: { store: DatabaseStore; rowId: string; after: () => void }) {
-  const { setNotice } = useDocs()
+  const { setNotice, showUndo } = useDocs()
   const [rect, setRect] = useState<DOMRect | null>(null)
   return (
     <>
@@ -54,7 +54,7 @@ function RowMenu({ store, rowId, after }: { store: DatabaseStore; rowId: string;
           <div className="w-52 py-1">
             <button className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-neutral-100" onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/dashboard/docs/${rowId}`).then(() => setNotice('Link copied')); setRect(null) }}><LinkIcon className="h-3.5 w-3.5 text-neutral-500" />Copy link</button>
             <button className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-neutral-100" onClick={() => { setRect(null); void store.duplicate(rowId) }}><Copy className="h-3.5 w-3.5 text-neutral-500" />Duplicate</button>
-            <button className="flex w-full items-center gap-2 px-3 py-1.5 text-red-600 hover:bg-neutral-100" onClick={() => { setRect(null); void store.trash(rowId); setNotice('Row deleted. Restore it from the database’s ··· menu.'); after() }}><Trash2 className="h-3.5 w-3.5" />Delete</button>
+            <button className="flex w-full items-center gap-2 px-3 py-1.5 text-red-600 hover:bg-neutral-100" onClick={() => { setRect(null); after(); void store.trash(rowId).then(ok => { if (ok) showUndo('Row deleted', () => { void store.restore(rowId).then(() => store.openRow?.(rowId)) }) }) }}><Trash2 className="h-3.5 w-3.5" />Delete</button>
           </div>
         </Floating>
       )}
@@ -126,7 +126,12 @@ export function RowPage({ store, rowId }: { store: DatabaseStore; rowId: string 
 
   return (
     <div className="mx-auto w-full max-w-[860px] pb-[30vh]">
-      {row.archived_at && <div className="bg-red-500 px-4 py-2 text-center text-[13px] text-white">This row is deleted. <button className="underline" onClick={() => void store.restore(row.id)}>Restore it</button></div>}
+      {row.archived_at && (
+        <div className="docs-trashbar mx-4 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-[13px] text-neutral-600" role="status">
+          <span className="flex items-center gap-2 font-medium text-red-600"><Trash2 className="h-4 w-4" />This row is deleted</span>
+          <button className="ml-auto rounded-md border border-neutral-200 bg-white px-2.5 py-1 font-medium text-neutral-800 hover:bg-neutral-100" onClick={() => void store.restore(row.id)}>Restore</button>
+        </div>
+      )}
       <div className="px-6 pt-8 sm:px-[54px]">
         <textarea ref={ta} value={title} rows={1} placeholder="Untitled" aria-label="Row title"
           className="docs-title block w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-tight text-neutral-900 outline-none placeholder:text-neutral-300 sm:text-[36px]"

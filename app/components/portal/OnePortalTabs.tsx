@@ -14,10 +14,12 @@ import { PORTAL_TABS, onePortalPath, type PortalTab } from '../../lib/one-portal
  * moved: the old tab stayed lit and the press looked ignored. The pressed tab now lights the moment it is pressed,
  * with a line under the strip while its page is on the way; the page itself arrives as before.
  */
-export default function OnePortalTabs({ token, active, waiting }: {
+export default function OnePortalTabs({ token, active, waiting, docs = 0 }: {
   token: string
   active: PortalTab
   waiting: Record<PortalTab, number>
+  /** Docs pages the team shared with them (Docs stage 3): a Documents pill when there are any */
+  docs?: number
 }) {
   const [pressed, setPressed] = useState<PortalTab | null>(null)
   // the page for the pressed tab has arrived (or another one has): the press is answered
@@ -60,6 +62,12 @@ export default function OnePortalTabs({ token, active, waiting }: {
           </Link>
         )
       })}
+      {docs > 0 && (
+        <Link href={`/portal/${encodeURIComponent(token)}/docs`} prefetch
+          className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold transition-colors hover:bg-muted">
+          Documents
+        </Link>
+      )}
       {/* the last tab clears the fade */}
       <span aria-hidden className="w-6 shrink-0 sm:hidden" />
     </nav>

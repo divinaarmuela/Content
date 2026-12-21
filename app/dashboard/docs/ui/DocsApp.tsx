@@ -24,7 +24,7 @@ export default function DocsApp({ api, pageId, navigate, fill = 'calc(100dvh - v
 }
 
 function Screen({ pageId, fill }: { pageId: string | null; fill: string }) {
-  const { loadError, notice } = useDocs()
+  const { loadError, notice, undo, dismissUndo } = useDocs()
   const [drawer, setDrawer] = useState(false)
   const [finder, setFinder] = useState(false)
 
@@ -65,7 +65,14 @@ function Screen({ pageId, fill }: { pageId: string | null; fill: string }) {
         )}
       </main>
       {finder && <QuickFind onClose={() => setFinder(false)} />}
-      {notice && (
+      {undo && (
+        <div key={undo.id} className="docs-toast absolute bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-lg bg-neutral-900 py-2 pl-3.5 pr-2 text-[13px] text-white shadow-lg" role="status" aria-live="polite">
+          {undo.text}
+          <span className="text-white/30">·</span>
+          <button className="rounded px-1.5 py-0.5 font-semibold text-[#8FA8FF] hover:bg-white/10" onClick={() => { const run = undo.run; dismissUndo(); run() }}>Undo</button>
+        </div>
+      )}
+      {notice && !undo && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md bg-neutral-900 px-3 py-2 text-[13px] text-white shadow-lg" role="status">{notice}</div>
       )}
     </div>
@@ -74,7 +81,14 @@ function Screen({ pageId, fill }: { pageId: string | null; fill: string }) {
 
 function Home({ onOpenSidebar }: { onOpenSidebar: () => void }) {
   const { ws, createPage, byId, navigate, prefetch } = useDocs()
-  const recent = [...byId.values()].filter(p => !p.archived_at).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 8)
+  // not in the trash, nor under a page that is
+  const live = (p: { id: string; parent_id: string | null; archived_at: string | null }) => {
+    let cur: typeof p | undefined = p
+    const seen = new Set<string>()
+    while (cur && !seen.has(cur.id)) { if (cur.archived_at) return false; seen.add(cur.id); cur = cur.parent_id ? byId.get(cur.parent_id) : undefined }
+    return true
+  }
+  const recent = [...byId.values()].filter(live).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 8)
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-11 items-center px-2 md:hidden">

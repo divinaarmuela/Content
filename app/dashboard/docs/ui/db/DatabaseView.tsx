@@ -74,6 +74,7 @@ export default function DatabaseView({ id, inline = false }: { id: string; inlin
 
   const op = useCallback((o: SchemaOp) => store.op(o), [store])
   const openRow = useCallback((rid: string) => setPeek(rid), [])
+  useEffect(() => { store.openRow = openRow; return () => { if (store.openRow === openRow) store.openRow = null } }, [store, openRow])
   const showFilters = useCallback(() => {
     const r = toolbar.current?.querySelector('[data-tb="filter"]')?.getBoundingClientRect()
     if (r) setTimeout(() => setMenu({ kind: 'filter', rect: r }), 0)

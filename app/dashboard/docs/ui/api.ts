@@ -1,4 +1,5 @@
 import type { DocMeta, MetaPatch, SearchHit } from '@/app/lib/docs-core'
+import type { CommentRow, NewComment, ShareAccess } from '@/app/lib/docs-share-core'
 import type { DbRow, DbSchema, RowPatch, SchemaOp } from '@/app/lib/docs-db-core'
 
 /**
@@ -33,7 +34,16 @@ export interface DocsApi {
   rowAction(rowId: string, action: 'trash' | 'restore' | 'duplicate'): Promise<{ row: DbRow }>
   deleteRowForever(rowId: string): Promise<void>
   getRow(rowId: string): Promise<{ row: DbRow; schema: DbSchema; database: DocMeta; content: unknown[] }>
+
+  /* sharing to the client portal + comments (stage 3) */
+  getShare(id: string): Promise<ShareState>
+  setShare(id: string, input: { access: 'off' | ShareAccess; include_subpages: boolean }): Promise<ShareState>
+  comments(id: string): Promise<CommentRow[]>
+  addComment(id: string, input: NewComment & { client_key: string }): Promise<CommentRow>
+  resolveComment(pageId: string, commentId: string, resolved: boolean): Promise<CommentRow>
 }
+
+export type ShareState = { access: 'off' | ShareAccess; include_subpages: boolean; client_id: string | null; shared_by_name: string | null; inherited_from: string | null }
 
 async function j<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}))
@@ -65,6 +75,11 @@ export const httpDocsApi: DocsApi = {
   rowAction: async (id, action) => j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, json('POST', { action }))),
   deleteRowForever: async id => { await j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, { method: 'DELETE' })) },
   getRow: async id => j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, { cache: 'no-store' })),
+  getShare: async id => j(await fetch(`/api/docs/${encodeURIComponent(id)}/share`, { cache: 'no-store' })),
+  setShare: async (id, input) => j(await fetch(`/api/docs/${encodeURIComponent(id)}/share`, json('PUT', input))),
+  comments: async id => (await j<{ comments: CommentRow[] }>(await fetch(`/api/docs/${encodeURIComponent(id)}/comments`, { cache: 'no-store' }))).comments,
+  addComment: async (id, input) => (await j<{ comment: CommentRow }>(await fetch(`/api/docs/${encodeURIComponent(id)}/comments`, json('POST', input)))).comment,
+  resolveComment: async (pageId, commentId, resolved) => (await j<{ comment: CommentRow }>(await fetch(`/api/docs/${encodeURIComponent(pageId)}/comments`, json('PATCH', { comment_id: commentId, resolved })))).comment,
   search: async q => (await j<{ hits: SearchHit[] }>(await fetch(`/api/docs/search?q=${encodeURIComponent(q)}`))).hits,
   upload: async file => {
     const signed = await j<{ signedUrl: string; publicUrl: string; contentType: string }>(

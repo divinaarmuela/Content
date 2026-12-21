@@ -9,6 +9,8 @@ import { useDocs } from './store'
 import { EmojiGrid, Popover, MenuItem, MovePicker } from './bits'
 import DatabaseView from './db/DatabaseView'
 import { RowFullPage } from './db/RowPeek'
+import CommentsPanel, { CommentsFrame, useSelectionAnchor, jumpToBlock, type Anchor } from './comments/CommentsPanel'
+import { useTeamComments, CommentsButton, SelectionCommentButton, ShareButton } from './comments/TeamComments'
 
 const Editor = dynamic(() => import('./Editor'), { ssr: false, loading: () => <EditorSkeleton /> })
 
@@ -24,7 +26,7 @@ function EditorSkeleton() {
 }
 
 export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSidebar: () => void }) {
-  const { byId, ws, getBody, cachedBody, touchRecent, setCachedContent, patchLocal, api } = useDocs()
+  const { byId, ws, getBody, cachedBody, touchRecent, setCachedContent, patchLocal, api, leaving } = useDocs()
   const meta = byId.get(id)
   const [body, setBody] = useState(() => cachedBody(id) ?? null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -78,6 +80,14 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
 
   const onChange = useCallback((get: () => unknown[]) => { queueRef.current?.change(get) }, [])
 
+  // COMMENTS (stage 3): the right-hand panel (a sheet on a phone); ?comments=1 (the client-comment email) opens it
+  const tc = useTeamComments(id)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  useEffect(() => { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('comments') === '1') setCommentsOpen(true) }, [id])
+  const [anchor, setAnchor] = useState<Anchor | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const sel = useSelectionAnchor(scrollRef)
+
   // not a page: maybe a database row opened as a full page
   if (!meta && ws) return <RowFullPage id={id} onOpenSidebar={onOpenSidebar} />
   if (!meta) {
@@ -95,9 +105,11 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <TopBar onOpenSidebar={onOpenSidebar} meta={meta} status={status} saveErr={saveErr} />
-      <div className="docs-scroll min-h-0 flex-1 overflow-y-auto" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
-        {archived && <TrashBanner id={meta.id} />}
+      <TopBar onOpenSidebar={onOpenSidebar} meta={meta} status={status} saveErr={saveErr}
+        extras={<CommentsButton count={tc.open} active={commentsOpen} onClick={() => setCommentsOpen(o => !o)} />} />
+      <div className="flex min-h-0 flex-1">
+      <div ref={scrollRef} className="docs-scroll min-h-0 flex-1 overflow-y-auto" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
+        {archived && !leaving(meta.id) && <TrashBanner id={meta.id} />}
         <Cover meta={meta} />
         <div className={`mx-auto w-full ${meta.full_width || meta.kind === 'database' ? 'max-w-none px-2 sm:px-10' : 'max-w-[860px] px-4 sm:px-6'}`}>
           <Header meta={meta} readOnly={archived} />
@@ -113,6 +125,14 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
           ) : <EditorSkeleton />}
         </div>
       </div>
+      <CommentsFrame open={commentsOpen} onClose={() => setCommentsOpen(false)}>
+        <CommentsPanel pageId={id} comments={tc.list} onServerComment={tc.upsert} adapter={tc.adapter} anchor={anchor}
+          clearAnchor={() => setAnchor(null)} onJump={b => jumpToBlock(scrollRef.current, b)} onClose={() => setCommentsOpen(false)} />
+      </CommentsFrame>
+      </div>
+      {sel.anchor && sel.rect && !archived && (
+        <SelectionCommentButton rect={sel.rect} onClick={() => { setAnchor(sel.anchor); setCommentsOpen(true); sel.reset() }} />
+      )}
     </div>
   )
 }
@@ -124,15 +144,18 @@ function isUnderTrash(meta: DocMeta, byId: Map<string, DocMeta>): boolean {
   return false
 }
 
+/** Only for a page opened while it is in the trash (from Trash, an old link): a calm bar, the red is the words. */
 function TrashBanner({ id }: { id: string }) {
   const { restorePage, deleteForever, navigate } = useDocs()
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 bg-red-500 px-4 py-2 text-[13px] text-white">
-      This page is in the trash.
-      <button className="rounded border border-white/70 px-2 py-0.5 hover:bg-white/10" onClick={() => void restorePage(id)}>Restore page</button>
-      <button className="rounded border border-white/70 px-2 py-0.5 hover:bg-white/10" onClick={() => {
-        if (window.confirm('Delete this page and its sub-pages for good? This cannot be undone.')) { navigate(null); void deleteForever(id) }
-      }}>Delete for good</button>
+    <div className="docs-trashbar mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-[860px] flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-[13px] text-neutral-600" role="status">
+      <span className="flex items-center gap-2 font-medium text-red-600"><Trash2 className="h-4 w-4" />This page is in the Trash</span>
+      <span className="ml-auto flex gap-2">
+        <button className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 font-medium text-neutral-800 hover:bg-neutral-100" onClick={() => void restorePage(id)}>Restore</button>
+        <button className="rounded-md px-2.5 py-1 text-red-600 hover:bg-neutral-100" onClick={() => {
+          if (window.confirm('Delete this page and its sub-pages for good? This cannot be undone.')) { navigate(null); void deleteForever(id) }
+        }}>Delete for good</button>
+      </span>
     </div>
   )
 }
@@ -144,7 +167,7 @@ function SaveBadge({ status, saveErr }: { status: SaveStatus; saveErr: string | 
   return null
 }
 
-function TopBar({ meta, status, saveErr, onOpenSidebar }: { meta: DocMeta | null; status: SaveStatus; saveErr: string | null; onOpenSidebar: () => void }) {
+function TopBar({ meta, status, saveErr, onOpenSidebar, extras }: { meta: DocMeta | null; status: SaveStatus; saveErr: string | null; onOpenSidebar: () => void; extras?: React.ReactNode }) {
   const { ws, byId, navigate, toggleFavourite, patchPage, duplicatePage, trashPage, prefetch, moveTo, setNotice } = useDocs()
   const [menu, setMenu] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -187,6 +210,8 @@ function TopBar({ meta, status, saveErr, onOpenSidebar }: { meta: DocMeta | null
                 </Popover>
               )}
             </div>
+            {meta.kind !== 'database' && <ShareButton pageId={meta.id} clientId={meta.client_id} onPickClient={() => setClientOpen(true)} />}
+            {extras}
             <button className="grid h-8 w-8 place-items-center rounded hover:bg-neutral-100" onClick={() => void toggleFavourite(meta.id)} title={fav ? 'Remove from favourites' : 'Add to favourites'}>
               <Star className={`h-4 w-4 ${fav ? 'fill-amber-400 text-amber-400' : 'text-neutral-500'}`} />
             </button>

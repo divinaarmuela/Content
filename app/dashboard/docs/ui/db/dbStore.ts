@@ -149,12 +149,15 @@ export class DatabaseStore {
     return row
   }
 
-  async trash(id: string): Promise<void> {
+  /** set by the database on screen: opens a row's side peek (Undo after a delete reopens it) */
+  openRow: ((id: string) => void) | null = null
+
+  async trash(id: string): Promise<boolean> {
     const t = new Date().toISOString()
     this.patchRowLocal(id, { archived_at: t })
     await this.creating.get(id)
     await this.queue.flush()
-    try { await this.api.rowAction(id, 'trash') } catch (e) { this.patchRowLocal(id, { archived_at: null }); this.onError(e instanceof Error ? e.message : 'Could not delete') }
+    try { await this.api.rowAction(id, 'trash'); return true } catch (e) { this.patchRowLocal(id, { archived_at: null }); this.onError(e instanceof Error ? e.message : 'Could not delete'); return false }
   }
 
   async restore(id: string): Promise<void> {
