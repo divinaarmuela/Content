@@ -14,7 +14,8 @@
  */
 
 import type { MediaItem, Platform, PostKind } from './publish-core'
-import { sizeLimitFor, type AssetProbe } from './media-fit-core'
+import { encodeTargetFor, sizeLimitFor, type AssetProbe } from './media-fit-core'
+import { needsSafeCopy } from './source-safety-core'
 
 const MB = 1024 * 1024
 
@@ -75,9 +76,12 @@ export function channelsNeedingCopy(input: {
 }): Platform[] {
   if (input.probes.length !== 1 || input.probes[0].type !== 'video') return []
   const video = input.probes[0]
-  if (video.bytes === undefined) return []
   return input.platforms.filter(p => {
     if (input.own?.[p]?.length) return false
+    // NOT AN H.264/AAC MP4 → OUR COPY, WHATEVER IT WEIGHS (21 Dec 2026, Alia: a 218 MB ProRes .mov went to
+    // Instagram raw and was refused twice). Only where a copy can be made for the channel at all.
+    if (needsSafeCopy(video, p) && encodeTargetFor(p, input.kinds?.[p], video.seconds) !== null) return true
+    if (video.bytes === undefined) return false
     if (ALWAYS_COPY.includes(p)) return true
     const limit = sizeLimitFor(p, 'video', input.kinds?.[p])
     const platformMax = limit?.maxMB ?? Infinity

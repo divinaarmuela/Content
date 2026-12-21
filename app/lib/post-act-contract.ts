@@ -122,6 +122,8 @@ export type PostActOk = {
   stage: PostStage | 'deleted'
   /** "Passed — now in Ready to post" */
   words: string
+  /** a booking whose caption already went out (or is booked) on the same network within a day — a warning, not a refusal */
+  warning?: string
   /** the post a move made (Post the missing networks, Duplicate) — the page can open it */
   created_post_id?: string
   /** every post a Duplicate made, in time order */

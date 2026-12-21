@@ -650,7 +650,14 @@ async function attemptMove(
   let pulledJobs = false
   for (const effect of dry.effects) {
     if (effect.when !== 'before' || (effect.kind !== 'cancel_jobs' && effect.kind !== 'reschedule_jobs')) continue
-    for (const jobId of effect.job_ids) {
+    /* EVERY WAITING JOB OF THIS POST COMES OFF, NOT ONLY THE ONES THE BOOKING LISTS (21 Dec 2026, Alia: Joy
+     * pressed Edit on a booked post and put a new video on it; the provider still published the OLD file at
+     * 4 pm, and her new booking then went out beside it). A job the booking never recorded — a late network
+     * split off, a re-queue — is still a live booking at the channel. Another post's job is never touched. */
+    const ids = pullList(effect.job_ids, effect.kind === 'cancel_jobs'
+      ? await deps.liveJobsOfPost(postId).catch(() => [] as string[])
+      : [])
+    for (const jobId of ids) {
       const pulled = await safeCancel(jobId)
       if (!pulled.ok) {
         // one job pulled and the next refused: the post must not go on saying "booked" over a booking
@@ -1110,6 +1117,11 @@ async function runBooking(
   // they are looking at (SPEC §8.2)
   const back = await performSystemTransition(post.id, 'booking_failed', { problem: reason, quiet: true })
   return { post: back.post, problem: reason }
+}
+
+/** The jobs a take-off pulls: the booking's own, then any other waiting job of the same post, each once. */
+export function pullList(booked: readonly string[], ownLive: readonly string[]): string[] {
+  return [...new Set([...booked, ...ownLive].filter(Boolean))]
 }
 
 async function safeCancel(jobId: string): Promise<{ ok: true } | { ok: false; error: string; live?: boolean }> {
@@ -1701,7 +1713,10 @@ async function defaultCancelJob(jobId: string): Promise<{ ok: true } | { ok: fal
     return { ok: false, error: 'It is being sent right now — wait for it to finish, then look again.' }
   }
   if (!['queued', 'scheduled'].includes(job.status)) return { ok: true }
-  if (job.status === 'scheduled' && job.provider_post_id) {
+  // ANY waiting job the channel already holds is deleted there first — a `queued` row can carry a provider id
+  // too (handed back for another try after the channel took it); marking only our row cancelled left the
+  // channel's copy to go out with the old file (21 Dec 2026)
+  if (job.provider_post_id) {
     const { getPublisher } = await import('./publisher')
     try {
       await getPublisher().deletePost(String(job.provider_post_id))

@@ -5,6 +5,24 @@ import { parsePostActRequest, refusalStatus } from '@/app/lib/post-act-contract'
 import { actOnPost } from '@/app/lib/post-stage'
 import { table } from '@/lib/db'
 import type { PostComment } from '@/lib/db-types'
+import { repeatCaptionWarning, type RepeatJob } from '@/app/lib/caption-repeat-core'
+
+/** the moves that hand a post to the channel — each one is checked for the same words going out twice */
+const BOOKING_ACTIONS: readonly string[] = ['book', 'schedule_direct', 'post_now']
+
+/** A warning, never a block: the same caption on the same network for this client within a day (21 Dec 2026). */
+async function repeatWarning(post: { id: string; client_id: string; caption?: unknown; channels?: unknown; scheduled_for?: unknown; timezone?: unknown }): Promise<string | null> {
+  const channels = Array.isArray(post.channels) ? post.channels.map(String) : []
+  if (!post.caption || channels.length === 0) return null
+  const accounts = await table<{ id: string; platform?: string | null }>('social_accounts').list({ where: a => channels.includes(a.id) })
+  const platforms = [...new Set(accounts.map(a => String(a.platform ?? '')).filter(Boolean))]
+  const jobs = await table<RepeatJob>('publish_jobs').list({ where: j => j.client_id === post.client_id, fresh: true })
+  return repeatCaptionWarning({
+    caption: String(post.caption), platforms, postId: post.id, clientId: post.client_id,
+    at: typeof post.scheduled_for === 'string' ? post.scheduled_for : null, jobs, now: new Date(),
+    timeZone: typeof post.timezone === 'string' ? post.timezone : undefined,
+  })
+}
 
 /** the team's moves whose words are a note for the post: asking for a change, and a manager's not-approved for the client */
 const TEAM_NOTE_ACTIONS: readonly string[] = ['ask_change', 'client_ask_change', 'cancel']
@@ -53,6 +71,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           body: said, assigned_to: result.post.assigned_to ?? null, resolved_at: null, resolved_by: null,
           created_at: at, updated_at: at,
         } as PostComment).catch(e => console.error('change request note:', e))
+      }
+      if (result.ok && result.post && BOOKING_ACTIONS.includes(parsed.request.action)) {
+        const warning = await repeatWarning(result.post as never).catch(() => null)
+        if (warning) return NextResponse.json({ ...result, warning, words: `${result.words} Heads up: ${warning}` })
       }
       return NextResponse.json(result, { status: result.ok ? 200 : refusalStatus(result.code) })
     } catch (e) {

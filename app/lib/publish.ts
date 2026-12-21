@@ -932,6 +932,8 @@ async function awaitCleanCopies(job: PublishJob): Promise<{
 
   const probe: AssetProbe = {
     url, type: 'video', bytes: head.bytes,
+    // the stored type too: a .mov saved under another name is still not an MP4 (source-safety-core)
+    ...(head.contentType ? { mime: head.contentType } : {}),
     ...(seconds !== undefined ? { seconds } : {}),
   }
   const kinds: Partial<Record<Platform, PostKind>> = {}

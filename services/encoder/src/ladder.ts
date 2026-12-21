@@ -316,6 +316,15 @@ export function ffmpegArgs(input: {
     '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
     '-i', inputPath,
 
+    // -- streams (21 Dec 2026) -------------------------------------------
+    // ONE picture, at most one sound, nothing else: a ProRes .mov's timecode / data tracks were carried into
+    // the copy (ffmpeg writes a tmcd track from the source's timecode), and Instagram asks for a re-upload
+    // of a file like that. `?` keeps a silent clip working.
+    '-map', '0:v:0', '-map', '0:a:0?',
+    '-dn', '-sn',
+    '-map_metadata', '-1',
+    '-write_tmcd', '0',
+
     // -- picture ---------------------------------------------------------
     '-c:v', 'libx264',
     '-profile:v', 'high',

@@ -437,6 +437,33 @@ describe('booking', () => {
     }
   })
 
+  it('Edit on a booked post pulls EVERY waiting job of that post, not only the booking\'s (Alia, 21 Dec 2026)', async () => {
+    const id = await newDraft()
+    const p = await toBooked(id)
+    // a job the booking never recorded, still waiting at the channel with the OLD file
+    const undoLive = usePostEngineDeps({ liveJobsOfPost: async (pid: string) => pid === id ? ['job-stray'] : [] } as never)
+    try {
+      const r = await performPostTransition(id, 'edit_booked', await as(SCHED, id), { expect_rev: p.rev, confirm: true })
+      expect(r.ok, r.ok ? '' : r.reason).toBe(true)
+      const pulled = deps.cancelJob.mock.calls.map(c => c[0])
+      expect(pulled).toContain('job-stray')
+      expect(pulled).toContain(p.booking!.job_ids[0])
+      expect(new Set(pulled).size).toBe(pulled.length)
+    } finally { undoLive() }
+  })
+
+  it('Edit on a booked post is refused, still booked, when a stray job will not come off', async () => {
+    const id = await newDraft()
+    const p = await toBooked(id)
+    const undoLive = usePostEngineDeps({ liveJobsOfPost: async () => ['job-stray'] } as never)
+    deps.cancelJob.mockImplementation(async (jobId: string) => jobId === 'job-stray' ? { ok: false, error: 'The channel would not let go' } : { ok: true })
+    try {
+      const r = await performPostTransition(id, 'edit_booked', await as(SCHED, id), { expect_rev: p.rev, confirm: true })
+      expect(r.ok).toBe(false)
+      expect((await stateOf(id)).stage).not.toBe('draft')
+    } finally { undoLive(); deps.cancelJob.mockImplementation(async () => ({ ok: true })) }
+  })
+
   it('the channel refusing to let go stops a take-off, and the post stays booked', async () => {
     const id = await newDraft()
     const p = await toBooked(id)
