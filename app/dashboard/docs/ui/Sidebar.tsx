@@ -203,20 +203,49 @@ function RowMenu({ page, onClose, onRename }: { page: DocMeta; onClose: () => vo
 function TrashPanel({ onPicked }: { onPicked: () => void }) {
   const { trash, restorePage, deleteForever, navigate } = useDocs()
   const [q, setQ] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
   const list = trash.filter(p => (p.title || 'Untitled').toLowerCase().includes(q.toLowerCase()))
+  // what is ticked AND still in sight (the search narrows what a bulk action touches)
+  const chosen = list.filter(p => picked.has(p.id))
+  const allOn = list.length > 0 && chosen.length === list.length
+  const toggle = (id: string) => setPicked(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const bulk = async (fn: (id: string) => Promise<void>) => {
+    setBusy(true)
+    try { for (const p of chosen) await fn(p.id) } finally { setBusy(false); setPicked(new Set()) }
+  }
+  const plural = (n: number) => `${n} page${n === 1 ? '' : 's'}`
   return (
-    <div className="w-[300px] p-1">
+    <div className="w-[320px] p-1">
       <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Find a page in the trash…" className="mb-1 w-full rounded border border-neutral-200 px-2 py-1.5 text-[13px] outline-none focus:border-neutral-400" />
+      {list.length > 0 && (
+        <div className="flex items-center gap-1 px-2 pb-1 text-[12px]">
+          <button className="rounded px-1.5 py-1 font-medium text-neutral-600 hover:bg-neutral-100" onClick={() => setPicked(allOn ? new Set() : new Set(list.map(p => p.id)))}>
+            {allOn ? 'Deselect all' : 'Select all'}
+          </button>
+          {chosen.length > 0 && (
+            <>
+              <span className="text-neutral-400">{chosen.length} picked</span>
+              <span className="flex-1" />
+              <button className="rounded px-1.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50" disabled={busy} onClick={() => void bulk(restorePage)}>Restore</button>
+              <button className="docs-danger rounded px-1.5 py-1 font-medium disabled:opacity-50" disabled={busy} onClick={() => {
+                if (window.confirm(`Delete ${plural(chosen.length)} for good? This can't be undone.`)) void bulk(deleteForever)
+              }}>Delete for good</button>
+            </>
+          )}
+        </div>
+      )}
       <div className="max-h-72 overflow-y-auto">
         {!list.length && <p className="px-3 py-4 text-center text-[13px] text-neutral-400">{trash.length ? 'Nothing by that name' : 'The trash is empty'}</p>}
         {list.map(p => (
           <div key={p.id} className="group flex items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100">
+            <input type="checkbox" className="h-3.5 w-3.5 shrink-0 accent-[#1838E0]" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Pick ${p.title || 'Untitled'}`} />
             <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]" onClick={() => { navigate(p.id); onPicked() }}>
               <PageIcon page={p} /><span className="truncate">{p.title || 'Untitled'}</span>
             </button>
-            <button className="grid h-6 w-6 place-items-center rounded text-neutral-500 hover:bg-neutral-200" title="Restore" aria-label="Restore" onClick={() => void restorePage(p.id)}><RotateCcw className="h-3.5 w-3.5" /></button>
-            <button className="grid h-6 w-6 place-items-center rounded text-neutral-500 hover:bg-red-100 hover:text-red-600" title="Delete for good" aria-label="Delete for good" onClick={() => {
-              if (window.confirm(`Delete "${p.title || 'Untitled'}" and its sub-pages for good? This cannot be undone.`)) void deleteForever(p.id)
+            <button className="docs-iconbtn grid h-6 w-6 place-items-center rounded" title="Restore" aria-label="Restore" onClick={() => void restorePage(p.id)}><RotateCcw className="h-3.5 w-3.5" /></button>
+            <button className="docs-iconbtn docs-iconbtn-danger grid h-6 w-6 place-items-center rounded" title="Delete for good" aria-label="Delete for good" onClick={() => {
+              if (window.confirm(`Delete "${p.title || 'Untitled'}" and its sub-pages for good? This can't be undone.`)) void deleteForever(p.id)
             }}><X className="h-3.5 w-3.5" /></button>
           </div>
         ))}

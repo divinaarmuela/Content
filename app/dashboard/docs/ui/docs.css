@@ -121,3 +121,18 @@
   --bn-colors-border: hsl(var(--border));
   --bn-colors-side-menu: rgba(249,244,235,.45);
 }
+
+/* icon buttons (Trash rows and the like): neutral at rest, a visible icon in both themes; red only on hover/focus.
+   The dark rules above force neutral text with !important, so a plain hover:text-red-600 lost and left a pale icon
+   on a pink square (the owner's screenshot, 21 Dec 2026). */
+.docs-root .docs-iconbtn { color: #737373; }
+.docs-root .docs-iconbtn:hover, .docs-root .docs-iconbtn:focus-visible { background: rgba(0,0,0,.06); color: #262626; outline: none; }
+.docs-root .docs-iconbtn-danger:hover, .docs-root .docs-iconbtn-danger:focus-visible { background: rgba(220,38,38,.10); color: #dc2626; }
+.docs-root .docs-danger { color: #dc2626; }
+.docs-root .docs-danger:hover, .docs-root .docs-danger:focus-visible { background: rgba(220,38,38,.10); outline: none; }
+.dark .docs-root .docs-iconbtn { color: rgba(249,244,235,.62); }
+.dark .docs-root .docs-iconbtn:hover, .dark .docs-root .docs-iconbtn:focus-visible { background: rgba(249,244,235,.10); color: hsl(var(--foreground)); }
+.dark .docs-root .docs-iconbtn-danger:hover, .dark .docs-root .docs-iconbtn-danger:focus-visible { background: rgba(248,113,113,.16); color: #FCA5A5; }
+.dark .docs-root .docs-danger, .dark .docs-root .text-red-600 { color: #F87171 !important; }
+.dark .docs-root .docs-danger:hover { background: rgba(248,113,113,.16); }
+.dark .docs-root .hover\:text-red-600:hover { color: #F87171 !important; }
