@@ -13,6 +13,9 @@ import { encoderConfigured } from './encoder'
 import { durationForCopy, smallerCopyOf } from './stream'
 import { headStoredObject, publicBase } from './storage'
 import { channelsNeedingCopy, cleanCopyWords } from './shrink-core'
+import { sourceFactsOf } from './source-probe'
+import type { ProbedFacts } from './source-safety-core'
+import { isMediaUnreadableError, safeCopyChildJobFor, safeCopyFailedWords, safeCopyRetryPlan, safeCopyWords } from './safe-copy-retry-core'
 import { PLATFORM_MEDIA, copyTooBigReason, type AssetProbe } from './media-fit-core'
 import { giveUpPublishing, keepLive, mayTryAgainLater, providerTiming, readPlatformResults, resultsForAll, resultsFromRemote, type OutcomeJob } from './post-outcome-core'
 import {
@@ -52,6 +55,10 @@ export type PublishJob = {
   timezone: string
   request_id: string
   attempts: number
+  /** the media as booked, on our storage — kept before the relay replaces it (safe-copy-retry-core) */
+  source_media?: MediaItem[] | null
+  /** networks that refused the original as unreadable: this job sends them our copy, whatever the probe says */
+  force_copy?: string[] | null
 }
 
 /**
@@ -319,6 +326,61 @@ export async function resendTimedOut(job: PublishJobRow, outcomes: readonly Plat
       await inngest.send({ name: 'app/post.publish.requested', data: { jobId: made[0] } })
     } catch (e) {
       console.error('[publish] re-send queued but not woken (the dispatcher will):', e instanceof Error ? e.message : e)
+    }
+  }
+  return made
+}
+
+/**
+ * INSTAGRAM / FACEBOOK COULD NOT READ THE ORIGINAL → OUR COPY, ONCE (21 Dec 2026, safe-copy-retry-core).
+ *
+ * Called wherever a failure lands (the sweep, the provider's webhook), safe from both: the parent row is CLAIMED on
+ * `safe_copy_platforms`, so one caller wins, and a network is re-sent this way at most once, ever. The re-send is
+ * its own job for that one network, carrying the original as booked and `force_copy`, so the ordinary publish path
+ * makes (or waits for) the encoder's copy under the existing ladder and sends that. Networks already live are never
+ * in it. A re-send that is itself refused is left failed, with words saying so — no loop.
+ */
+export async function retryWithSafeCopy(job: PublishJobRow, outcomes: readonly PlatformOutcome[]): Promise<string[]> {
+  const jobs = table<PublishJobRow>('publish_jobs')
+  const forced = (Array.isArray((job as { force_copy?: unknown }).force_copy) ? (job as { force_copy: unknown[] }).force_copy : []).map(String)
+  if (forced.length) {
+    // the converted copy was refused too: say so plainly, once
+    const refused = outcomes.filter(o => o.status === 'failed' && forced.includes(o.platform) && isMediaUnreadableError(o.platform, o.reason))
+    if (refused.length) {
+      const words = safeCopyFailedWords(refused[0].platform)
+      await jobs.claim(job.id, cur => (cur && cur.error !== words ? { ...cur, error: words, updated_at: new Date().toISOString() } as PublishJobRow : null)).catch(() => null)
+    }
+    return []
+  }
+  const plan = safeCopyRetryPlan(job as never, outcomes)
+  if (plan.length === 0) return []
+  let fresh: string[] = []
+  const taken = await jobs.claim(job.id, cur => {
+    if (!cur) return null
+    const have = (Array.isArray((cur as { safe_copy_platforms?: unknown }).safe_copy_platforms) ? (cur as { safe_copy_platforms: unknown[] }).safe_copy_platforms : []).map(String)
+    fresh = plan.filter(p => !have.includes(p))
+    if (fresh.length === 0) return null
+    return { ...cur, safe_copy_platforms: [...have, ...fresh], error: `${cur.error ?? ''}${safeCopyWords(fresh)}`.trim(), updated_at: new Date().toISOString() } as PublishJobRow
+  })
+  if (!taken.claimed) return []
+  const now = new Date()
+  const made: string[] = []
+  for (const platform of fresh) {
+    const row = safeCopyChildJobFor(taken.row as never, platform, { id: randomUUID(), requestId: randomUUID() }, now)
+    if (!row) continue
+    try {
+      await jobs.insert(row as never)
+      made.push(String(row.id))
+    } catch (e) {
+      console.error('[publish] could not queue the safe-copy re-send of', platform, 'for job', job.id, e instanceof Error ? e.message : e)
+    }
+  }
+  if (made.length) {
+    try {
+      const { inngest } = await import('../inngest/client')
+      for (const id of made) await inngest.send({ name: 'app/post.publish.requested', data: { jobId: id } })
+    } catch (e) {
+      console.error('[publish] safe-copy re-send queued but not woken (the dispatcher will):', e instanceof Error ? e.message : e)
     }
   }
   return made
@@ -714,6 +776,13 @@ async function attemptPublishJob(jobId: string): Promise<string | null> {
       console.warn(`[publish ${jobId}] booked for Instagram via Meta, sent through Zernio instead: ${still.reason}`)
     }
 
+    // the media as booked, kept once before the relay replaces it: if Instagram or Facebook cannot read the
+    // original, the safety net (retryWithSafeCopy) makes our copy FROM it (21 Dec 2026)
+    if (!(Array.isArray(job.source_media) && job.source_media.length) && (job.media?.length ?? 0) > 0) {
+      job.source_media = job.media
+      await settle({ source_media: job.media })
+    }
+
     // relay first, and persist the provider URLs so a retry does not re-upload
     const media = await relayMedia(job.media ?? [], waited.targets
       ? 'This file is too big to send as it is — a copy is being made'
@@ -930,11 +999,17 @@ async function awaitCleanCopies(job: PublishJob): Promise<{
     console.warn(`[publish ${job.id}] no measured duration for ${url}; the copy will be budgeted for the channel's whole length ceiling`)
   }
 
-  const probe: AssetProbe = {
+  /**
+   * WHAT THE FILE REALLY IS (21 Dec 2026). Usually read at booking (encode-ahead) and kept; when it was not, read
+   * now — the movie header only, bounded at a minute. No answer → the rule falls back to name, type and size.
+   */
+  const facts = await sourceFactsOf(url, { timeoutMs: 60_000 }).catch(() => ({}))
+  const probe: AssetProbe & ProbedFacts = {
     url, type: 'video', bytes: head.bytes,
     // the stored type too: a .mov saved under another name is still not an MP4 (source-safety-core)
     ...(head.contentType ? { mime: head.contentType } : {}),
     ...(seconds !== undefined ? { seconds } : {}),
+    ...facts,
   }
   const kinds: Partial<Record<Platform, PostKind>> = {}
   const own: Partial<Record<Platform, MediaItem[]>> = {}
@@ -947,7 +1022,8 @@ async function awaitCleanCopies(job: PublishJob): Promise<{
   const allCovered = (list: Target[]) =>
     list.length > 0 && list.every(t => (t.options?.media?.length ?? 0) > 0)
 
-  const needing = channelsNeedingCopy({ probes: [probe], platforms, kinds, own })
+  const force = (Array.isArray(job.force_copy) ? job.force_copy : []).filter(isPlatform)
+  const needing = channelsNeedingCopy({ probes: [probe], platforms, kinds, own, force })
   if (needing.length === 0) return allCovered(targets) ? { clearMedia: true } : {}
 
   const copies = new Map<Platform, { url: string }>()
@@ -1289,6 +1365,8 @@ export async function reconcilePublishedJobs(): Promise<number> {
       changed++
       // a timeout is re-sent by the app, one network at a time (24 Sep 2026)
       await resendTimedOut(job, recorded).catch(e => console.error('[publish] re-send failed to queue:', e instanceof Error ? e.message : e))
+      // a network that could not READ the original gets our converted copy, once (21 Dec 2026)
+      await retryWithSafeCopy(job, recorded).catch(e => console.error('[publish] safe-copy re-send failed to queue:', e instanceof Error ? e.message : e))
       // AFTER the re-sends are queued: a network being re-sent is still going
       // out, so the post stays booked for it instead of coming back as failed
       await tellThePost(job.id)

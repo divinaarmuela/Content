@@ -59,7 +59,7 @@ export type CopyAsk = {
  * because a copy that cannot be made is not made any sooner by asking early.
  */
 export function copiesToPrepare(input: {
-  probes: AssetProbe[]
+  probes: Parameters<typeof channelsNeedingCopy>[0]['probes']
   platforms: Platform[]
   kinds?: Partial<Record<Platform, PostKind>>
   own?: Partial<Record<Platform, MediaItem[]>>

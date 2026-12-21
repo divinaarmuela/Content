@@ -15,7 +15,7 @@
 
 import type { MediaItem, Platform, PostKind } from './publish-core'
 import { encodeTargetFor, sizeLimitFor, type AssetProbe } from './media-fit-core'
-import { needsSafeCopy } from './source-safety-core'
+import { needsSafeCopy, type ProbedFacts } from './source-safety-core'
 
 const MB = 1024 * 1024
 
@@ -69,15 +69,19 @@ const ALWAYS_COPY: readonly Platform[] = ['tiktok', 'linkedin']
  *  what the provider can actually move — that have no file of their own yet.
  *  Only a lone video qualifies: a carousel's slides are not one file to shrink. */
 export function channelsNeedingCopy(input: {
-  probes: AssetProbe[]
+  /** the probe may carry what the file really is (codecs: source-probe.ts) — the safety rule reads it */
+  probes: (AssetProbe & ProbedFacts)[]
   platforms: Platform[]
   kinds?: Partial<Record<Platform, PostKind>>
   own?: Partial<Record<Platform, MediaItem[]>>
+  /** networks that refused the original as unreadable (safe-copy-retry-core): they get the copy, whatever it is */
+  force?: readonly Platform[]
 }): Platform[] {
   if (input.probes.length !== 1 || input.probes[0].type !== 'video') return []
   const video = input.probes[0]
   return input.platforms.filter(p => {
     if (input.own?.[p]?.length) return false
+    if (input.force?.includes(p) && encodeTargetFor(p, input.kinds?.[p], video.seconds) !== null) return true
     // NOT AN H.264/AAC MP4 → OUR COPY, WHATEVER IT WEIGHS (21 Dec 2026, Alia: a 218 MB ProRes .mov went to
     // Instagram raw and was refused twice). Only where a copy can be made for the channel at all.
     if (needsSafeCopy(video, p) && encodeTargetFor(p, input.kinds?.[p], video.seconds) !== null) return true

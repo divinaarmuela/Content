@@ -9,6 +9,7 @@ import { isPlatform, type MediaItem, type Platform, type PostKind } from './publ
 import type { ChannelExtras } from './schedule-compose-core'
 import { headStoredObject } from './storage'
 import { measuredDurationOf } from './stream'
+import { sourceFactsOf } from './source-probe'
 import type { Slide } from './version-files-core'
 import { inngest } from '../inngest/client'
 
@@ -153,12 +154,19 @@ async function copiesWanted(input: CopiesAheadInput): Promise<CopyAsk[]> {
     }
   }
 
+  // WHAT THE FILE REALLY IS (21 Dec 2026): read off its movie header now, while the post is being booked, and kept
+  // (source_probes) so the publish path does not have to. An HEVC 10-bit or PCM-sound file gets its Instagram /
+  // Facebook copy asked for here, however small it is.
+  const facts = await sourceFactsOf(video.url, { timeoutMs: 30_000 }).catch(() => ({}))
+
   const wanted = copiesToPrepare({
     probes: [{
       url: video.url,
       type: 'video',
       bytes: head.bytes,
+      ...(head.contentType ? { mime: head.contentType } : {}),
       ...(seconds ? { seconds } : {}),
+      ...facts,
     }],
     platforms,
     kinds,

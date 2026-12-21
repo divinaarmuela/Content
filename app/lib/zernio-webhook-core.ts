@@ -100,7 +100,7 @@ export type ZernioAction =
       backfillOnly: boolean
     }
   /** one platform inside a post failed permanently */
-  | { kind: 'platform_failed'; postId: string; platform: string; error: string }
+  | { kind: 'platform_failed'; postId: string; platform: string; error: string; errorCategory?: string | null }
   /**
    * A post the provider found on a connected account that it did not publish —
    * somebody posted it in Instagram's own app. It may be one of ours: a
@@ -442,6 +442,8 @@ export function parseZernioEvent(body: unknown): ZernioEvent {
           platform,
           error: message
             || `${platform || 'The platform'} refused the post and did not say why`,
+          // Zernio's own class of the failure (`platform_error`…): read by the safe-copy net (safe-copy-retry-core)
+          ...((str(block.errorCategory) || str(block.error_category)) ? { errorCategory: str(block.errorCategory) || str(block.error_category) } : {}),
         },
       }
     }

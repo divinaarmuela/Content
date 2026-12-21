@@ -164,6 +164,37 @@ const GHOST_TABLES = {
     ['page_id', col('string', false)],
     ['created_at', col('string', false)],
   ],
+  // DOCS SHARED TO THE CLIENT PORTAL (stage 3, 21 Dec 2026, app/lib/docs-share-core.ts). docs_shares — id = the page id;
+  // access 'view' | 'comment'; include_subpages lets the page's sub-pages through too. No row = not shared.
+  // docs_comments — page-level (block_id null) or on words of one block (block_id + quote); parent_id null = a thread.
+  // author_kind 'team' | 'client'; internal = a team-only note the client never sees.
+  docs_shares: [
+    ['id', col('string', false)],
+    ['page_id', col('string', false)],
+    ['client_id', col('string', false)],
+    ['access', col('string', false)],
+    ['include_subpages', col('boolean', false)],
+    ['shared_by', col('string', true)],
+    ['shared_by_name', col('string', true)],
+    ['updated_at', col('string', false)],
+  ],
+  docs_comments: [
+    ['id', col('string', false)],
+    ['page_id', col('string', false)],
+    ['parent_id', col('string', true)],
+    ['block_id', col('string', true)],
+    ['quote', col('string', true)],
+    ['body', col('string', false)],
+    ['author_kind', col('string', false)],
+    ['author_id', col('string', true)],
+    ['author_name', col('string', false)],
+    ['client_id', col('string', true)],
+    ['internal', col('boolean', false)],
+    ['resolved', col('boolean', false)],
+    ['resolved_by_name', col('string', true)],
+    ['client_key', col('string', true)],
+    ['created_at', col('string', false)],
+  ],
   // CLIENT EMAILS (the owner, 21 Dec 2026, app/lib/client-email-core.ts): a bulk email to MD Media's own clients.
   // email_campaigns — one row per email written and sent; email_sends — one row per (campaign, address), id
   // `<campaign>__<encoded address>`, claimed before the send so a retry never emails anyone twice;
@@ -960,6 +991,23 @@ const GHOST_TABLES = {
     ['error', col('string', true)],
     ['created_at', col('string', false)],
     ['updated_at', col('string', false)],
+  ],
+  // source_probes — WHAT A VIDEO REALLY IS (21 Dec 2026). One row per stored video, keyed by encodeKey(url): the
+  //   codecs read straight off the file's own movie header (app/lib/mp4-probe-core.ts, ranged reads — no
+  //   download, no encode). The publish path judges Instagram/Facebook/Threads by it (source-safety-core): an HEVC
+  //   10-bit or PCM-sound file gets our copy even when it is small. `error` set = it could not be read.
+  source_probes: [
+    ['id', col('string', false)],
+    ['source_url', col('string', false)],
+    ['container', col('string', true)],
+    ['video_codec', col('string', true)],
+    ['video_profile', col('string', true)],
+    ['pix_fmt', col('string', true)],
+    ['bit_depth', col('number', true)],
+    ['audio_codec', col('string', true)],
+    ['extra_streams', col('number', true)],
+    ['error', col('string', true)],
+    ['probed_at', col('string', false)],
   ],
   // boards — a Milanote-style canvas. One board is either a client's own
   //   (parent_board_id and item_id both null), a board INSIDE a board
@@ -1866,6 +1914,14 @@ const GHOST_COLUMNS = {
     //     `late_slot` (app/lib/publish-core.ts lateSplitPlan, post-outcome-core.ts providerTiming).
     ['waiting_on_copy', col('boolean', true)],
     ['late_slot', col('string', true)],
+    //   publish_jobs.source_media / safe_copy_platforms / force_copy — META COULD NOT READ THE FILE (21 Dec 2026).
+    //     `source_media` is the job's media as booked (our storage), kept before the relay swaps in the provider's
+    //     URLs, so a network that refused the original can be sent our converted copy of it. The parent lists in
+    //     `safe_copy_platforms` the networks already re-sent that way (claimed: once each, ever); the child names the
+    //     network it must copy for in `force_copy` (app/lib/safe-copy-retry-core.ts).
+    ['source_media', col('unknown', true, true, true)],
+    ['safe_copy_platforms', col('unknown', true, true, true)],
+    ['force_copy', col('unknown', true, true, true)],
     //   publish_jobs.post_id — WHICH POST THE JOB BOOKS (25 Nov 2026). `social_posts.id`. What lets a duplicate of a
     //     post — the same card, the same file, another day — book in beside it: the one-live-job lock is per post
     //     (app/lib/publish.ts postSuffix). Null on a job queued before this, which keeps the lock it always had.

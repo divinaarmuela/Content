@@ -128,6 +128,9 @@ vi.mock('../app/inngest/client', () => ({
   inngest: { send: async (e: { name: string; data: Record<string, unknown> }) => { sent.push(e) } },
 }))
 
+// the movie-header probe (source-probe.ts) reads the file itself; here the file is imaginary, so it learns nothing
+vi.mock('../app/lib/source-probe', () => ({ sourceFactsOf: async () => ({}) }))
+
 let headBytes: number | null = 700 * MB
 vi.mock('../app/lib/storage', async () => {
   const real = await vi.importActual<typeof import('../app/lib/storage')>('../app/lib/storage')

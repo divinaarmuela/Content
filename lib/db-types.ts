@@ -51,10 +51,12 @@ export type TableName =
   | 'data_deletion_requests'
   | 'deliverable_groups'
   | 'docs_bodies'
+  | 'docs_comments'
   | 'docs_databases'
   | 'docs_favourites'
   | 'docs_pages'
   | 'docs_rows'
+  | 'docs_shares'
   | 'drive_connection'
   | 'drive_files'
   | 'drive_pulls'
@@ -126,6 +128,7 @@ export type TableName =
   | 'social_accounts'
   | 'social_accounts_retired'
   | 'social_posts'
+  | 'source_probes'
   | 'team_board_comments'
   | 'team_boards'
   | 'team_invites'
@@ -965,6 +968,24 @@ export interface DocsBody {
   saved_at: string
 }
 
+export interface DocsComment {
+  id: string
+  page_id: string
+  parent_id: string | null
+  block_id: string | null
+  quote: string | null
+  body: string
+  author_kind: string
+  author_id: string | null
+  author_name: string
+  client_id: string | null
+  internal: boolean
+  resolved: boolean
+  resolved_by_name: string | null
+  client_key: string | null
+  created_at: string
+}
+
 export interface DocsDatabase {
   id: string
   schema_json: string
@@ -1016,6 +1037,17 @@ export interface DocsRow {
   updated_by_name: string | null
   updated_at: string
   archived_at: string | null
+}
+
+export interface DocsShare {
+  id: string
+  page_id: string
+  client_id: string
+  access: string
+  include_subpages: boolean
+  shared_by: string | null
+  shared_by_name: string | null
+  updated_at: string
 }
 
 export interface DriveConnection {
@@ -1927,6 +1959,9 @@ export interface PublishJob {
   platform_results: unknown | null
   waiting_on_copy: boolean | null
   late_slot: string | null
+  source_media: unknown | null
+  safe_copy_platforms: unknown | null
+  force_copy: unknown | null
   post_id: string | null
   chained_after: string | null
   provider: string | null
@@ -2131,6 +2166,20 @@ export interface SocialPost {
   client_reviews: unknown | null
   client_review_by: unknown | null
   split_from: string | null
+}
+
+export interface SourceProbe {
+  id: string
+  source_url: string
+  container: string | null
+  video_codec: string | null
+  video_profile: string | null
+  pix_fmt: string | null
+  bit_depth: number | null
+  audio_codec: string | null
+  extra_streams: number | null
+  error: string | null
+  probed_at: string
 }
 
 export interface TeamBoardComment {
@@ -2487,10 +2536,12 @@ export const TABLE_COLUMNS = {
   data_deletion_requests: ['id', 'meta_user_id', 'received_at', 'status', 'note', 'updated_at'],
   deliverable_groups: ['id', 'client_id', 'batch_id', 'content_type', 'title', 'target', 'work_kind_id', 'created_by', 'created_at', 'planned'],
   docs_bodies: ['id', 'content_json', 'plain_text', 'links', 'last_session', 'last_seq', 'saved_at'],
+  docs_comments: ['id', 'page_id', 'parent_id', 'block_id', 'quote', 'body', 'author_kind', 'author_id', 'author_name', 'client_id', 'internal', 'resolved', 'resolved_by_name', 'client_key', 'created_at'],
   docs_databases: ['id', 'schema_json', 'rev', 'updated_at'],
   docs_favourites: ['id', 'team_user_id', 'page_id', 'created_at'],
   docs_pages: ['id', 'parent_id', 'sort_key', 'title', 'icon', 'cover', 'cover_y', 'client_id', 'full_width', 'small_text', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at', 'kind'],
   docs_rows: ['id', 'database_id', 'sort_key', 'title', 'icon', 'values_json', 'cover', 'cell_seqs_json', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at'],
+  docs_shares: ['id', 'page_id', 'client_id', 'access', 'include_subpages', 'shared_by', 'shared_by_name', 'updated_at'],
   drive_connection: ['id', 'account_email', 'account_name', 'refresh_token_encrypted', 'root_name', 'root_folder_id', 'connected_by', 'connected_at', 'created_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'id', 'item_id', 'client_id', 'source_url', 'target', 'drive_file_id', 'drive_url', 'bytes', 'created_at'],
   drive_pulls: ['id', 'folder_id', 'folder_url', 'kind', 'scope_id', 'purpose', 'status', 'total_files', 'total_bytes', 'done_files', 'done_bytes', 'files', 'error', 'started_at', 'finished_at', 'requested_by', 'cancelled_at', 'only_ids', 'handin_id', 'version', 'created_at', 'updated_at'],
@@ -2549,7 +2600,7 @@ export const TABLE_COLUMNS = {
   prospect_events: ['id', 'prospect_id', 'kind', 'at', 'by', 'source', 'detail', 'points', 'confirmed', 'evidence_id', 'confidence', 'dismissed_at', 'dismissed_by'],
   prospects: ['id', 'business', 'lead_id', 'tier', 'industry', 'website', 'instagram', 'linkedin', 'contact_name', 'contact_role', 'email', 'phone', 'source', 'source_detail', 'stage', 'stage_entered_at', 'owner_id', 'added_by', 'audit_angle', 'loom_url', 'post_url', 'cta_url', 'outreach_at', 'outreach_channel', 'outreach_by', 'replied_at', 'call_at', 'call_notes', 'proposal_url', 'proposal_sent_at', 'deal_value', 'invoice_ref', 'deposit_amount', 'deposit_sent_at', 'deposit_paid_at', 'contract_url', 'signed_at', 'client_id', 'next_action', 'next_action_at', 'not_now_at', 'reopen_at', 'dormant_at', 'notes', 'created_at', 'updated_at', 'agent_checked_at', 'weakness_tags'],
   provider_webhooks: ['id', 'provider', 'provider_hook_id', 'url', 'events', 'secret_encrypted', 'active', 'registered_by', 'created_at', 'updated_at'],
-  publish_jobs: ['resend_of', 'resent_platforms', 'id', 'client_id', 'content_item_id', 'schedule_entry_id', 'caption', 'media', 'targets', 'scheduled_for', 'timezone', 'status', 'request_id', 'provider_post_id', 'permalink', 'error', 'attempts', 'created_by', 'created_at', 'updated_at', 'published_at', 'platform_results', 'waiting_on_copy', 'late_slot', 'post_id', 'chained_after', 'provider', 'meta_ig', 'meta_fb'],
+  publish_jobs: ['resend_of', 'resent_platforms', 'id', 'client_id', 'content_item_id', 'schedule_entry_id', 'caption', 'media', 'targets', 'scheduled_for', 'timezone', 'status', 'request_id', 'provider_post_id', 'permalink', 'error', 'attempts', 'created_by', 'created_at', 'updated_at', 'published_at', 'platform_results', 'waiting_on_copy', 'late_slot', 'source_media', 'safe_copy_platforms', 'force_copy', 'post_id', 'chained_after', 'provider', 'meta_ig', 'meta_fb'],
   report_settings: ['id', 'updated_at', 'enabled', 'recipients', 'send_day', 'data_from', 'last_sent_for'],
   room_invite_requests: ['id', 'name', 'email', 'about', 'created_at'],
   scan_mailboxes: ['refresh_token_encrypted', 'connected_at', 'connected_by', 'scopes', 'signature', 'email', 'enabled', 'label', 'source', 'created_at', 'updated_at', 'updated_by', 'id'],
@@ -2562,6 +2613,7 @@ export const TABLE_COLUMNS = {
   social_accounts: ['id', 'client_id', 'platform', 'provider_account_id', 'name', 'username', 'avatar_url', 'active', 'connected_at', 'last_synced_at', 'health', 'contact_id', 'detached_from'],
   social_accounts_retired: ['id', 'client_id', 'platform', 'provider_account_id', 'username', 'row', 'retired_at'],
   social_posts: ['id', 'client_id', 'item_id', 'version_id', 'version_number', 'slides', 'caption', 'per_channel', 'channels', 'scheduled_for', 'timezone', 'status', 'publish_job_ids', 'created_by', 'created_at', 'updated_at', 'sent_at', 'approved_at', 'approved_by', 'approval_mode', 'note', 'stage', 'rev', 'stage_at', 'draft_version', 'sent_version', 'approval_steps', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'problem', 'cancelled', 'assigned_to', 'source_item_id', 'source_deleted', 'sending', 'automation', 'batch', 'if_no_answer', 'client_review', 'review_asked', 'client_reviews', 'client_review_by', 'split_from'],
+  source_probes: ['id', 'source_url', 'container', 'video_codec', 'video_profile', 'pix_fmt', 'bit_depth', 'audio_codec', 'extra_streams', 'error', 'probed_at'],
   team_board_comments: ['id', 'board_id', 'author_id', 'body', 'card_id', 'anchor_part', 'anchor_quote', 'parent_id', 'assigned_to', 'resolved', 'created_at'],
   team_boards: ['id', 'name', 'client_id', 'status', 'submitted_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'canvas_cards', 'shared_with_client', 'client_shared_at', 'client_shared_by', 'created_by', 'updated_by', 'created_at', 'updated_at', 'board_type', 'milanote_id', 'archived_at', 'archived_by', 'icon_url', 'hex'],
   team_invites: ['id', 'created_at', 'email', 'role', 'employment_type', 'timezone', 'client_id', 'assigned_client_ids', 'invited_by', 'clerk_invitation_id', 'status', 'quality_reviewer'],
@@ -2635,10 +2687,12 @@ export const NULLABLE_COLUMNS = {
   data_deletion_requests: ['note'],
   deliverable_groups: ['batch_id', 'work_kind_id', 'created_by', 'planned'],
   docs_bodies: ['links', 'last_session', 'last_seq'],
+  docs_comments: ['parent_id', 'block_id', 'quote', 'author_id', 'client_id', 'resolved_by_name', 'client_key'],
   docs_databases: [],
   docs_favourites: [],
   docs_pages: ['parent_id', 'icon', 'cover', 'cover_y', 'client_id', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at', 'kind'],
   docs_rows: ['icon', 'cover', 'cell_seqs_json', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at'],
+  docs_shares: ['shared_by', 'shared_by_name'],
   drive_connection: ['account_email', 'account_name', 'refresh_token_encrypted', 'root_folder_id', 'connected_by', 'connected_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'item_id', 'client_id', 'drive_file_id', 'drive_url', 'bytes'],
   drive_pulls: ['purpose', 'files', 'error', 'started_at', 'finished_at', 'requested_by', 'cancelled_at', 'only_ids', 'handin_id', 'version'],
@@ -2697,7 +2751,7 @@ export const NULLABLE_COLUMNS = {
   prospect_events: ['by', 'source', 'detail', 'points', 'confirmed', 'evidence_id', 'confidence', 'dismissed_at', 'dismissed_by'],
   prospects: ['lead_id', 'tier', 'industry', 'website', 'instagram', 'linkedin', 'contact_name', 'contact_role', 'email', 'phone', 'source', 'source_detail', 'stage', 'stage_entered_at', 'owner_id', 'added_by', 'audit_angle', 'loom_url', 'post_url', 'cta_url', 'outreach_at', 'outreach_channel', 'outreach_by', 'replied_at', 'call_at', 'call_notes', 'proposal_url', 'proposal_sent_at', 'deal_value', 'invoice_ref', 'deposit_amount', 'deposit_sent_at', 'deposit_paid_at', 'contract_url', 'signed_at', 'client_id', 'next_action', 'next_action_at', 'not_now_at', 'reopen_at', 'dormant_at', 'notes', 'created_at', 'updated_at', 'agent_checked_at', 'weakness_tags'],
   provider_webhooks: ['provider_hook_id', 'secret_encrypted', 'registered_by'],
-  publish_jobs: ['resend_of', 'resent_platforms', 'client_id', 'content_item_id', 'schedule_entry_id', 'scheduled_for', 'provider_post_id', 'permalink', 'error', 'created_by', 'published_at', 'platform_results', 'waiting_on_copy', 'late_slot', 'post_id', 'chained_after', 'provider', 'meta_ig', 'meta_fb'],
+  publish_jobs: ['resend_of', 'resent_platforms', 'client_id', 'content_item_id', 'schedule_entry_id', 'scheduled_for', 'provider_post_id', 'permalink', 'error', 'created_by', 'published_at', 'platform_results', 'waiting_on_copy', 'late_slot', 'source_media', 'safe_copy_platforms', 'force_copy', 'post_id', 'chained_after', 'provider', 'meta_ig', 'meta_fb'],
   report_settings: ['data_from', 'last_sent_for'],
   room_invite_requests: ['about'],
   scan_mailboxes: ['refresh_token_encrypted', 'connected_at', 'connected_by', 'scopes', 'signature', 'label', 'updated_by'],
@@ -2710,6 +2764,7 @@ export const NULLABLE_COLUMNS = {
   social_accounts: ['client_id', 'name', 'username', 'avatar_url', 'health', 'contact_id', 'detached_from'],
   social_accounts_retired: ['client_id', 'username'],
   social_posts: ['version_id', 'version_number', 'caption', 'scheduled_for', 'created_by', 'sent_at', 'approved_at', 'approved_by', 'approval_mode', 'note', 'stage', 'rev', 'stage_at', 'draft_version', 'sent_version', 'approval_steps', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'problem', 'cancelled', 'assigned_to', 'source_item_id', 'source_deleted', 'sending', 'automation', 'batch', 'if_no_answer', 'client_review', 'review_asked', 'client_reviews', 'client_review_by', 'split_from'],
+  source_probes: ['container', 'video_codec', 'video_profile', 'pix_fmt', 'bit_depth', 'audio_codec', 'extra_streams', 'error'],
   team_board_comments: ['author_id', 'card_id', 'anchor_part', 'anchor_quote', 'parent_id', 'assigned_to', 'resolved'],
   team_boards: ['client_id', 'status', 'submitted_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'canvas_cards', 'shared_with_client', 'client_shared_at', 'client_shared_by', 'created_by', 'updated_by', 'board_type', 'milanote_id', 'archived_at', 'archived_by', 'icon_url', 'hex'],
   team_invites: ['client_id', 'invited_by', 'clerk_invitation_id', 'quality_reviewer'],
@@ -2790,10 +2845,12 @@ export const JSON_COLUMNS = {
   data_deletion_requests: [],
   deliverable_groups: ['planned'],
   docs_bodies: [],
+  docs_comments: [],
   docs_databases: [],
   docs_favourites: [],
   docs_pages: [],
   docs_rows: [],
+  docs_shares: [],
   drive_connection: [],
   drive_files: [],
   drive_pulls: ['files', 'only_ids'],
@@ -2852,7 +2909,7 @@ export const JSON_COLUMNS = {
   prospect_events: [],
   prospects: ['weakness_tags'],
   provider_webhooks: ['events'],
-  publish_jobs: ['resent_platforms', 'media', 'targets', 'platform_results', 'meta_ig', 'meta_fb'],
+  publish_jobs: ['resent_platforms', 'media', 'targets', 'platform_results', 'source_media', 'safe_copy_platforms', 'force_copy', 'meta_ig', 'meta_fb'],
   report_settings: [],
   room_invite_requests: [],
   scan_mailboxes: [],
@@ -2865,6 +2922,7 @@ export const JSON_COLUMNS = {
   social_accounts: ['health'],
   social_accounts_retired: ['row'],
   social_posts: ['slides', 'per_channel', 'channels', 'publish_job_ids', 'approval', 'qc_pass', 'changes_asked', 'client_send', 'last_client_send', 'booking', 'outcomes', 'cancelled', 'sending', 'automation', 'batch', 'client_review', 'review_asked', 'client_reviews', 'client_review_by'],
+  source_probes: [],
   team_board_comments: [],
   team_boards: ['canvas_cards'],
   team_invites: [],
@@ -2944,10 +3002,12 @@ export const JSON_ARRAY_COLUMNS = {
   data_deletion_requests: [],
   deliverable_groups: [],
   docs_bodies: [],
+  docs_comments: [],
   docs_databases: [],
   docs_favourites: [],
   docs_pages: [],
   docs_rows: [],
+  docs_shares: [],
   drive_connection: [],
   drive_files: [],
   drive_pulls: [],
@@ -3006,7 +3066,7 @@ export const JSON_ARRAY_COLUMNS = {
   prospect_events: [],
   prospects: [],
   provider_webhooks: ['events'],
-  publish_jobs: ['media', 'targets', 'platform_results'],
+  publish_jobs: ['media', 'targets', 'platform_results', 'source_media', 'safe_copy_platforms', 'force_copy'],
   report_settings: [],
   room_invite_requests: [],
   scan_mailboxes: [],
@@ -3019,6 +3079,7 @@ export const JSON_ARRAY_COLUMNS = {
   social_accounts: [],
   social_accounts_retired: [],
   social_posts: ['slides', 'channels', 'publish_job_ids', 'client_reviews'],
+  source_probes: [],
   team_board_comments: [],
   team_boards: [],
   team_invites: [],

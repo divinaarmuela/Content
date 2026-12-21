@@ -13,7 +13,8 @@ describe('every platform gets a platform-safe MP4 (Alia, 21 Dec 2026)', () => {
   it('the ProRes 422 10-bit .mov with PCM and a timecode track is unsafe on every count', () => {
     const prores = { url: MOV, mime: 'video/quicktime', videoCodec: 'prores', pixFmt: 'yuv422p10le', bitDepth: 10, audioCodec: 'pcm_s16le', extraStreams: 1, bytes: 218 * MB }
     expect(unsafeSourceReason(prores)).toMatch(/prores/)
-    for (const p of ['instagram', 'facebook', 'tiktok'] as const) expect(needsSafeCopy(prores, p)).toBe(true)
+    // the codec is judged for Meta's networks (CODEC_STRICT_PLATFORMS); TikTok is copied anyway (ALWAYS_COPY)
+    for (const p of ['instagram', 'facebook', 'threads'] as const) expect(needsSafeCopy(prores, p)).toBe(true)
     // each fact alone is enough, even on an .mp4
     expect(unsafeSourceReason({ url: MP4, videoCodec: 'prores' })).toMatch(/prores/)
     expect(unsafeSourceReason({ url: MP4, videoCodec: 'hevc' })).toMatch(/hevc/)

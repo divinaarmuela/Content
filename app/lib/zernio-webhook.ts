@@ -2,6 +2,7 @@ import 'server-only'
 import { NextResponse } from 'next/server'
 import { table } from '@/lib/db'
 import type { ProviderWebhook, PublishJob, SocialAccount } from '@/lib/db-types'
+import { isMediaUnreadableError } from './safe-copy-retry-core'
 import { decryptSecret } from './secret-box'
 import {
   keepLive, readPlatformResults, resultsForAll, resultsFromRemote, urlBelongsTo,
@@ -181,6 +182,9 @@ export async function handleZernioWebhook(req: Request): Promise<Response> {
       // the job's one word says failed; its per-network record has to say
       // WHICH network, or the post reads "still going out" for ever
       const noted = await noteNetwork(action.postId, action.platform, { status: 'failed', reason: action.error })
+      // Instagram / Facebook could not READ the original video: that network is re-sent with our converted copy,
+      // once (21 Dec 2026, safe-copy-retry-core). Before tellPosts, so the post stays booked for the re-send.
+      await safeCopyAfter(action.postId, action.platform, action.error, action.errorCategory ?? null)
       await tellPosts(noted.length ? noted : await jobIdsFor(action.postId))
       return done(
         NextResponse.json({ ok: true, platform: action.platform, failed: settled }),
@@ -475,6 +479,9 @@ async function failed(postId: string, message: string, rows?: RemotePlatformRow[
     try {
       const { resendTimedOut } = await import('./publish')
       for (const j of open) await resendTimedOut(j, recorded.get(j.id) ?? [])
+      // a network that could not READ the original is sent our converted copy, once (21 Dec 2026)
+      const { retryWithSafeCopy } = await import('./publish')
+      for (const j of open) await retryWithSafeCopy(j as never, recorded.get(j.id) ?? []).catch(e => console.error('[zernio webhook] safe-copy re-send failed to queue:', e instanceof Error ? e.message : e))
     } catch (e) {
       console.error('[zernio webhook] re-send failed to queue:', e instanceof Error ? e.message : e)
     }
@@ -559,6 +566,21 @@ async function tellPosts(jobIds: readonly string[], opts: { lost?: boolean } = {
     for (const id of new Set(jobIds)) await tellThePost(id, opts)
   } catch (e) {
     console.error('[zernio webhook] could not record the outcome on its post:', e instanceof Error ? e.message : e)
+  }
+}
+
+/** The safe-copy net for one network's refusal (best effort: never fails the delivery). */
+async function safeCopyAfter(postId: string, platform: string, error: string, errorCategory: string | null): Promise<void> {
+  if (!isMediaUnreadableError(platform, error, errorCategory)) return
+  try {
+    const { retryWithSafeCopy } = await import('./publish')
+    const rows = await table<PublishJob>('publish_jobs').list({ where: j => j.provider_post_id === postId })
+    for (const j of rows) {
+      const outcomes = readPlatformResults(j.platform_results) ?? []
+      await retryWithSafeCopy(j as never, outcomes)
+    }
+  } catch (e) {
+    console.error('[zernio webhook] safe-copy re-send failed to queue:', e instanceof Error ? e.message : e)
   }
 }
 

@@ -34,6 +34,9 @@ export type SourceFacts = {
   seconds?: number | null
 }
 
+/** What a probe of the file itself adds (mp4-probe-core / source-probe). */
+export type ProbedFacts = Partial<Pick<SourceFacts, 'container' | 'videoCodec' | 'pixFmt' | 'bitDepth' | 'audioCodec' | 'extraStreams'>>
+
 /** Networks a video is posted to as a file — every one of them gets the same safe shape. */
 export const VIDEO_PLATFORMS: readonly Platform[] = [
   'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin', 'twitter', 'threads', 'pinterest', 'bluesky',
@@ -101,5 +104,22 @@ export function needsSafeCopy(
   limits: { maxMB?: number | null; maxKbps?: number | null } = {},
 ): boolean {
   if (!VIDEO_PLATFORMS.includes(platform)) return false
-  return unsafeSourceReason(src, limits) !== null
+  return unsafeSourceReason(factsJudgedFor(src, platform), limits) !== null
+}
+
+/**
+ * The networks the CODEC is judged for (21 Dec 2026). Meta's three are the ones that refused a readable-by-anyone-
+ * else file ("Meta asked for a new upload": Alia's ProRes, LUXE's .mov) — so for them a probed HEVC, 10-bit, PCM
+ * or timecode-carrying source always gets our copy. Every other network keeps exactly the rule it had before the
+ * probe existed: TikTok and LinkedIn are always copied anyway (shrink-core ALWAYS_COPY), and YouTube takes an HEVC
+ * 4K master better than it takes our 1080p copy of it.
+ */
+export const CODEC_STRICT_PLATFORMS: readonly Platform[] = ['instagram', 'facebook', 'threads'] as Platform[]
+
+/** What `platform` is judged on: everything for Meta's networks; the file's name, type and size for the rest. */
+export function factsJudgedFor(src: SourceFacts, platform: Platform): SourceFacts {
+  if (CODEC_STRICT_PLATFORMS.includes(platform)) return src
+  const { videoCodec: _v, pixFmt: _p, bitDepth: _b, audioCodec: _a, extraStreams: _e, ...rest } = src
+  void _v; void _p; void _b; void _a; void _e
+  return rest
 }
