@@ -41,14 +41,14 @@ const MOV = 'https://media.mdmmarketing.com.au/x/Anthony_end_2026.mov'
 const MB = 1024 * 1024
 
 describe('the probe reads what the file really is (21 Dec 2026)', () => {
-  it("Anthony's HEVC Main10 .mov → copy for Instagram and Facebook; TikTok's rule is unchanged", () => {
+  it("Anthony's HEVC Main10 .mov → NO copy (it posted fine on 17 Dec; only ProRes-type masters get one); TikTok's rule is unchanged", () => {
     const p = parseMoov(moov(track('vide', visual('hvc1', hvcC(2, 1, 10))), track('soun', audio('mp4a'))), 'qt  ')!
     expect(p).toMatchObject({ container: 'mov', videoCodec: 'hevc', videoProfile: 'Main 10', pixFmt: 'yuv420p10le', bitDepth: 10, audioCodec: 'aac', extraStreams: 0 })
     // 235 MB over 81.7 s ≈ 23 Mbps: under the 40 Mbps "master" line, so without the probe it went raw
     const probe = { url: MOV, type: 'video' as const, bytes: 235 * MB, seconds: 81.7, ...factsFromProbe(p) }
-    expect(needsSafeCopy(probe, 'instagram')).toBe(true)
-    expect(needsSafeCopy(probe, 'facebook')).toBe(true)
-    expect(channelsNeedingCopy({ probes: [probe], platforms: ['instagram', 'facebook', 'youtube'] }).sort()).toEqual(['facebook', 'instagram'])
+    expect(needsSafeCopy(probe, 'instagram')).toBe(false)
+    expect(needsSafeCopy(probe, 'facebook')).toBe(false)
+    expect(channelsNeedingCopy({ probes: [probe], platforms: ['instagram', 'facebook', 'youtube'] })).toEqual([])
     // the codec is judged for Meta's networks only: YouTube keeps the master exactly as before the probe
     expect(needsSafeCopy(probe, 'youtube')).toBe(false)
     // TikTok is copied as always (ALWAYS_COPY), not because of the probe
@@ -57,11 +57,11 @@ describe('the probe reads what the file really is (21 Dec 2026)', () => {
     expect(channelsNeedingCopy({ probes: [probe], platforms: ['tiktok'] })).toEqual(['tiktok'])
   })
 
-  it('an H.264 .mov with PCM sound → a copy for Instagram/Facebook', () => {
+  it('an H.264 .mov with PCM sound → NO copy (Luxe PCM .movs posted fine)', () => {
     const p = parseMoov(moov(track('vide', visual('avc1', avcC(100, 1, 8))), track('soun', audio('lpcm'))), 'qt  ')!
     expect(p).toMatchObject({ videoCodec: 'h264', videoProfile: 'High', pixFmt: 'yuv420p', bitDepth: 8, audioCodec: 'pcm_s16le' })
     const probe = { url: MOV, type: 'video' as const, bytes: 60 * MB, seconds: 30, ...factsFromProbe(p) }
-    expect(channelsNeedingCopy({ probes: [probe], platforms: ['instagram', 'facebook'] }).sort()).toEqual(['facebook', 'instagram'])
+    expect(channelsNeedingCopy({ probes: [probe], platforms: ['instagram', 'facebook'] })).toEqual([])
     for (const t of ['sowt', 'twos', 'in24']) {
       expect(parseMoov(moov(track('vide', visual('avc1', avcC(100, 1, 8))), track('soun', audio(t))))!.audioCodec).toMatch(/^pcm_/)
     }

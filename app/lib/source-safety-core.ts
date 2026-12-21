@@ -74,13 +74,14 @@ export function unsafeSourceReason(
 ): string | null {
   // REFINED 21 Dec 2026 (owner): a .mov is NOT unsafe by itself — Instagram published 84 of our 306 .mov jobs
   // fine (ordinary H.264 iPhone/export files). Only the real masters fail, so judge the codec when we know it.
+  // ONLY PRORES-TYPE MASTERS (owner, 21 Dec 2026: "only prores then"). Our own history: HEVC (Basfoods, 8 posts),
+  // HEVC 10-bit 4:2:0 (Anthony_end_2026, posted 17 Dec) and PCM sound (Luxe, ~17 posts) all published to Instagram
+  // fine; the one real "couldn't process the media" failure was a ProRes 422 master (Alia, 21 Dec). So: ProRes / DNx
+  // editing codecs, or a 4:2:2 / 4:4:4 picture (what those masters carry), get a copy. Everything else goes as is.
   const vc = String(src.videoCodec ?? '').toLowerCase()
-  if (vc && vc !== 'h264') return `the video is ${vc}, not H.264`
+  if (vc && /^(prores|dnxhd|dnxhr|dnxuhd)/.test(vc)) return `the video is ${vc} (an editing master), not a delivery codec`
   const pf = String(src.pixFmt ?? '').toLowerCase()
-  if (pf && pf !== 'yuv420p' && pf !== 'yuvj420p') return `the picture format is ${pf}, not yuv420p`
-  if (src.bitDepth != null && src.bitDepth > 8) return `the video is ${src.bitDepth}-bit, not 8-bit`
-  const ac = String(src.audioCodec ?? '').toLowerCase()
-  if (ac && ac !== 'aac') return `the sound is ${ac}, not AAC`
+  if (pf && /(422|444)/.test(pf)) return `the picture is ${pf} (an editing master's 4:2:2/4:4:4), not 4:2:0`
   // Extra (timecode/data) tracks alone are NOT a reason (21 Dec 2026, owner: keep normal files as they are) — ordinary
   // H.264/AAC .movs with a timecode track have published to Instagram fine; the failures were ProRes/HEVC/PCM.
 
