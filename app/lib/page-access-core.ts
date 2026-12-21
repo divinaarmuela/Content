@@ -62,6 +62,7 @@ export const GRANTABLE_PAGES: { href: string; label: string; parent?: string }[]
   { href: '/dashboard/team/activity', label: 'Team activity' },
   { href: '/dashboard/ai', label: 'AI Assistant' },
   { href: '/dashboard/todos', label: 'To-dos' },
+  { href: '/dashboard/docs', label: 'Docs' },
   { href: '/dashboard/team-boards', label: 'Boards' },
   { href: '/dashboard/notifications', label: 'Notifications' },
   { href: '/dashboard/settings', label: 'Settings' },
@@ -140,6 +141,9 @@ export const ONBOARDING_SUBPAGE = '/dashboard/clients/:id/onboarding'
 export const CRM_PAGE = '/dashboard/crm'
 export const isCrmPage = (href: string): boolean => href === CRM_PAGE || href.startsWith(`${CRM_PAGE}/`)
 
+/** Docs — the team's own pages (docs-core.ts). Every team role; never a client. */
+export const DOCS_PAGE = '/dashboard/docs'
+
 export const isAcquisitionPage = (href: string): boolean => href === '/dashboard/leads/acquisition' || href.startsWith('/dashboard/leads/acquisition/')
 
 export function defaultAllows(role: Role | null, href: string): boolean {
@@ -171,6 +175,8 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   if (href === '/dashboard/upsells') return role === 'super_admin'
   // CLIENT EMAILS (the owner, 21 Dec 2026): a bulk email to every client — a super admin's, nobody else's
   if (href === '/dashboard/email') return role === 'super_admin'
+  // DOCS (the owner, 21 Dec 2026: "for the whole team"): every team role's pages; a client was turned away above
+  if (href === DOCS_PAGE) return true
   // CREATOR CAMPAIGNS (the owner, 25 Nov 2026: "super admins can create for any client and AM can join in"). A
   // manager's page; `general` and the rest do not inherit it — they are opened to it by name, and then see only the
   // campaigns they were added to (the routes decide that, not this).

@@ -94,6 +94,46 @@ for (const f of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))) {
 //                    provider.
 const col = (type, nullable, json = false, jsonArray = false) => ({ type, nullable, json, jsonArray })
 const GHOST_TABLES = {
+  // DOCS (the owner, 21 Dec 2026: "a Notion-style workspace … exactly like Notion"), app/lib/docs-core.ts.
+  // docs_pages — one row per page WITHOUT its content, so the sidebar tree is one small read; docs_bodies — the same
+  // id: the BlockNote blocks, their plain-text copy for search, and the per-tab save counters (docs-autosave-core
+  // acceptSave); docs_favourites — `<team user>__<page>`, a person's starred pages.
+  docs_pages: [
+    ['id', col('string', false)],
+    ['parent_id', col('string', true)],
+    ['sort_key', col('string', false)],
+    ['title', col('string', false)],
+    ['icon', col('string', true)],
+    ['cover', col('string', true)],
+    ['cover_y', col('number', true)],
+    ['client_id', col('string', true)],
+    ['full_width', col('boolean', false)],
+    ['small_text', col('boolean', false)],
+    ['created_by', col('string', false)],
+    ['created_by_name', col('string', true)],
+    ['created_at', col('string', false)],
+    ['updated_by', col('string', true)],
+    ['updated_by_name', col('string', true)],
+    ['updated_at', col('string', false)],
+    ['archived_at', col('string', true)],
+  ],
+  docs_bodies: [
+    ['id', col('string', false)],
+    // the blocks as a JSON STRING: the Realtime Database drops empty arrays and objects (`children: []`,
+    // `styles: {}`), and BlockNote needs them back exactly as written
+    ['content_json', col('string', false)],
+    ['plain_text', col('string', false)],
+    ['links', col('string[]', true)],
+    ['last_session', col('string', true)],
+    ['last_seq', col('number', true)],
+    ['saved_at', col('string', false)],
+  ],
+  docs_favourites: [
+    ['id', col('string', false)],
+    ['team_user_id', col('string', false)],
+    ['page_id', col('string', false)],
+    ['created_at', col('string', false)],
+  ],
   // CLIENT EMAILS (the owner, 21 Dec 2026, app/lib/client-email-core.ts): a bulk email to MD Media's own clients.
   // email_campaigns — one row per email written and sent; email_sends — one row per (campaign, address), id
   // `<campaign>__<encoded address>`, claimed before the send so a retry never emails anyone twice;

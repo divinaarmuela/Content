@@ -20,7 +20,8 @@ const DASHBOARD = join(process.cwd(), 'app', 'dashboard')
 
 /** A page under one of these renders inside a layout that ALWAYS draws a
  *  PageTitle, so the page itself must not draw a second one. */
-const LAYOUTS_THAT_TITLE_EVERYTHING = ['clients/[id]', 'scheduler', 'settings']
+// docs: the screen is its layout (docs/layout.tsx); the home has an <h1>, an open page its big title (21 Dec 2026)
+const LAYOUTS_THAT_TITLE_EVERYTHING = ['clients/[id]', 'scheduler', 'settings', 'docs']
 
 /**
  * `production/layout.tsx` draws a PageTitle for Availability and Proposals

@@ -1,0 +1,165 @@
+'use client'
+
+import '@blocknote/core/fonts/inter.css'
+import '@blocknote/mantine/style.css'
+import { useMemo } from 'react'
+import { BlockNoteSchema, createCodeBlockSpec, defaultInlineContentSpecs, filterSuggestionItems, insertOrUpdateBlockForSlashMenu, type PartialBlock } from '@blocknote/core'
+import { SuggestionMenu } from '@blocknote/core/extensions'
+import {
+  createReactBlockSpec, createReactInlineContentSpec, getDefaultReactSlashMenuItems, SuggestionMenuController,
+  useCreateBlockNote, type DefaultReactSuggestionItem,
+} from '@blocknote/react'
+import { BlockNoteView } from '@blocknote/mantine'
+import { codeBlockOptions, syntaxHighlighter } from '@blocknote/code-block'
+import { FileText, Link2, MessageSquareQuote, FilePlus2 } from 'lucide-react'
+import { useDocs } from './store'
+
+/**
+ * THE BLOCK EDITOR — BlockNote (blocknotejs.org), loaded only in the browser (DocsPage imports this file with
+ * next/dynamic, ssr: false, as BlockNote's Next.js guide asks).
+ *
+ * On top of BlockNote's own blocks (paragraphs, headings, lists, to-dos, toggles, quote, divider, table, image,
+ * video, audio, file) it adds: a callout, a code block with a language picker and highlighting, an @-mention of a
+ * team member, and a link to another page (@ or "/Link to page"; "/Page" makes a sub-page and links it).
+ * Multi-column layouts are NOT here: BlockNote's column package (@blocknote/xl-multi-column) is GPL or paid.
+ */
+
+const CALLOUT_EMOJIS = ['💡', '⚠️', '✅', '📌', '❗', '🗒️']
+
+const Callout = createReactBlockSpec(
+  {
+    type: 'callout',
+    propSchema: { emoji: { default: '💡' } },
+    content: 'inline',
+  },
+  {
+    render: ({ block, editor, contentRef }) => (
+      <div className="docs-callout">
+        <button
+          type="button"
+          contentEditable={false}
+          className="docs-callout-emoji"
+          title="Change the icon"
+          onClick={() => {
+            const i = CALLOUT_EMOJIS.indexOf(block.props.emoji)
+            editor.updateBlock(block, { props: { emoji: CALLOUT_EMOJIS[(i + 1) % CALLOUT_EMOJIS.length] } })
+          }}
+        >
+          {block.props.emoji}
+        </button>
+        <div className="docs-callout-text" ref={contentRef} />
+      </div>
+    ),
+  },
+)
+
+const Mention = createReactInlineContentSpec(
+  { type: 'mention', propSchema: { id: { default: '' }, name: { default: '' } }, content: 'none' },
+  { render: ({ inlineContent }) => <span className="docs-mention">@{inlineContent.props.name || 'someone'}</span> },
+)
+
+function PageLinkChip({ pageId, title }: { pageId: string; title: string }) {
+  const { byId, navigate, prefetch } = useDocs()
+  const page = byId.get(pageId)
+  const gone = !page || !!page.archived_at
+  const label = page ? (page.title || 'Untitled') : title || 'Untitled'
+  return (
+    <span
+      className={`docs-pagelink${gone ? ' is-gone' : ''}`}
+      role="link"
+      tabIndex={-1}
+      onMouseEnter={() => { if (!gone) prefetch(pageId) }}
+      onClick={e => { e.preventDefault(); if (!gone) navigate(pageId) }}
+      title={gone ? 'This page was moved to the trash' : `Open ${label}`}
+    >
+      <span className="docs-pagelink-icon">{page?.icon ?? '📄'}</span>
+      <span className="docs-pagelink-title">{label}</span>
+    </span>
+  )
+}
+
+const PageLink = createReactInlineContentSpec(
+  { type: 'pageLink', propSchema: { pageId: { default: '' }, title: { default: '' } }, content: 'none' },
+  { render: ({ inlineContent }) => <PageLinkChip pageId={inlineContent.props.pageId} title={inlineContent.props.title} /> },
+)
+
+export const docsSchema = BlockNoteSchema.create().extend({
+  blockSpecs: {
+    codeBlock: createCodeBlockSpec(codeBlockOptions),
+    callout: Callout(),
+  },
+  inlineContentSpecs: { ...defaultInlineContentSpecs, mention: Mention, pageLink: PageLink },
+})
+
+export default function Editor({ pageId, initialContent, onChange, smallText }: {
+  pageId: string
+  initialContent: unknown[]
+  /** called on every change; read the blocks with the getter only when you need them (keeps typing cheap) */
+  onChange: (getBlocks: () => unknown[]) => void
+  smallText: boolean
+}) {
+  const { api, ws, byId, createPage } = useDocs()
+
+  const editor = useCreateBlockNote({
+    schema: docsSchema,
+    extensions: [syntaxHighlighter],
+    initialContent: initialContent.length ? (initialContent as PartialBlock<typeof docsSchema.blockSchema, typeof docsSchema.inlineContentSchema, typeof docsSchema.styleSchema>[]) : undefined,
+    uploadFile: (file: File) => api.upload(file),
+    animations: false,
+  }, [pageId])
+
+  const slashItems = useMemo(() => {
+    const extra: DefaultReactSuggestionItem[] = [
+      {
+        title: 'Callout', subtext: 'A box that stands out', aliases: ['callout', 'note', 'tip', 'info'], group: 'Basic blocks',
+        icon: <MessageSquareQuote size={18} />,
+        onItemClick: () => { insertOrUpdateBlockForSlashMenu(editor, { type: 'callout' }) },
+      },
+      {
+        title: 'Page', subtext: 'A new page inside this one', aliases: ['page', 'subpage', 'sub-page'], group: 'Pages',
+        icon: <FilePlus2 size={18} />,
+        onItemClick: () => {
+          void createPage(pageId, { open: false }).then(row => {
+            if (row) editor.insertInlineContent([{ type: 'pageLink', props: { pageId: row.id, title: '' } }, ' '])
+          })
+        },
+      },
+      {
+        title: 'Link to page', subtext: 'Link to another page', aliases: ['link', 'mention', 'page'], group: 'Pages',
+        icon: <Link2 size={18} />,
+        onItemClick: () => { editor.getExtension(SuggestionMenu)?.openSuggestionMenu('@') },
+      },
+    ]
+    // keep BlockNote's groups together: our callout goes in with the basic blocks
+    const base = getDefaultReactSlashMenuItems(editor)
+    const lastBasic = base.map(i => i.group).lastIndexOf('Basic blocks')
+    return [...base.slice(0, lastBasic + 1), extra[0], ...base.slice(lastBasic + 1), extra[1], extra[2]]
+  }, [editor, createPage, pageId])
+
+  const mentionItems = useMemo(() => (query: string): DefaultReactSuggestionItem[] => {
+    const people = (ws?.people ?? []).map(p => ({
+      title: p.name, group: 'People', aliases: [p.name],
+      icon: <span className="docs-avatar">{p.name.slice(0, 1).toUpperCase()}</span>,
+      onItemClick: () => editor.insertInlineContent([{ type: 'mention', props: { id: p.id, name: p.name } }, ' ']),
+    }))
+    const pages = [...byId.values()].filter(p => !p.archived_at && p.id !== pageId).map(p => ({
+      title: p.title || 'Untitled', group: 'Link to page', aliases: [p.title],
+      icon: p.icon ? <span>{p.icon}</span> : <FileText size={16} />,
+      onItemClick: () => editor.insertInlineContent([{ type: 'pageLink', props: { pageId: p.id, title: p.title } }, ' ']),
+    }))
+    return [...filterSuggestionItems(people, query).slice(0, 6), ...filterSuggestionItems(pages, query).slice(0, 8)]
+  }, [ws?.people, byId, editor, pageId])
+
+  return (
+    <BlockNoteView
+      editor={editor}
+      theme="light"
+      slashMenu={false}
+      className={smallText ? 'docs-editor docs-small' : 'docs-editor'}
+      onChange={() => onChange(() => editor.document)}
+    >
+      <SuggestionMenuController triggerCharacter="/" getItems={async q => filterSuggestionItems(slashItems, q)} />
+      <SuggestionMenuController triggerCharacter="@" getItems={async q => mentionItems(q)} />
+    </BlockNoteView>
+  )
+}

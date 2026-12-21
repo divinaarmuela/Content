@@ -21,6 +21,8 @@ const isProtectedRoute = createRouteMatcher([
   '/api/client-email(.*)',
   // creator campaigns (25 Nov 2026): signed-in only; each route then asks the per-campaign rule. The client side is /api/portal/creators (token)
   '/api/creators(.*)',
+  // Docs (21 Dec 2026): the team's own pages — every route then refuses a client (app/lib/docs.ts requireDocsUser)
+  '/api/docs(.*)',
   '/api/todo-comments(.*)',
   '/api/todo-sections(.*)',
   '/api/todo-fields(.*)',

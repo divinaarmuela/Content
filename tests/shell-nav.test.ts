@@ -107,6 +107,7 @@ describe('resolveNav by role', () => {
       '/dashboard/todos', // everyone's own list (17 Sep 2026)
       '/dashboard/team-boards', // the team's own canvases (21 Sep 2026)
       '/dashboard/production', // Shoots, every client's (5 Nov 2026)
+      '/dashboard/docs', // the team's own pages, every team role (21 Dec 2026)
     ].sort())
   })
 
@@ -123,6 +124,7 @@ describe('resolveNav by role', () => {
       '/dashboard/settings',
       '/dashboard/team-boards',
       '/dashboard/todos',
+      '/dashboard/docs', // every team role (21 Dec 2026)
     ].sort())
     const nav = resolveNav('scheduler', [], [], '/dashboard/social/schedule')
     // Schedule (Posts left the sidebar on 20 Oct 2026), and nothing else of Social (the owner, 11 Sep

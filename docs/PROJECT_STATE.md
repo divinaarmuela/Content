@@ -1,5 +1,18 @@
 # Project state — as at 4 September 2026
 
+## Docs (Notion-style pages) — stage 1, 21 Dec 2026 (local commit, NOT pushed)
+
+- **Where:** `/dashboard/docs` (sidebar → Content → Docs). Every team role; never a client (`page-access-core` DOCS_PAGE,
+  `app/lib/docs.ts requireDocsUser`). Screen lives in `app/dashboard/docs/layout.tsx` so it stays mounted between pages.
+- **Editor:** BlockNote 0.58 (`@blocknote/mantine`, MPL) + `@blocknote/code-block`; custom callout, @-mention of a
+  team member, link to a page, "/Page" sub-page. Columns NOT built (`@blocknote/xl-multi-column` is GPL/paid).
+- **Data (ghost tables):** `docs_pages` (metadata only, the tree), `docs_bodies` (blocks as a JSON string + plain text
+  for search + per-tab save counters), `docs_favourites`. Rules: `app/lib/docs-core.ts`, autosave queue
+  `app/lib/docs-autosave-core.ts` (600 ms debounce, one save in flight, older same-tab save refused). Routes `/api/docs/**`.
+  Uploads: presigned R2 PUT (`/api/docs/upload`, 200 MB cap, no HTML/SVG/programs).
+- **Checked:** unit tests; rendered with an in-memory harness (deleted) at 1400px and 390px. **Not checked:** signed in
+  against the real database (no local login), the R2 presigned upload from the browser.
+
 ## Creator campaigns — 26 Nov 2026 (version one; NOT on main until the owner says push)
 
 A client's event or content push with creators. Design: `docs/superpowers/specs/2026-11-25-creator-campaigns-design.md`.
