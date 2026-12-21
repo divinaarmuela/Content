@@ -7,6 +7,8 @@ import {
   searchPages, MAX_CONTENT_BYTES, byKey, type DocMeta, type MetaPatch, type SearchHit,
 } from './docs-core'
 import { acceptSave } from './docs-autosave-core'
+import { firstImage } from './docs-db-core'
+import { initDatabase, rowExists, touchRow, removeDatabases, copyDatabase, searchRows } from './docs-db'
 
 /**
  * DOCS — the server half (the pure rules are docs-core.ts). Every team member may read and write every page; a
@@ -64,7 +66,7 @@ export async function getPageWithBody(id: string): Promise<{ page: DocMeta; cont
 }
 
 export async function createPage(
-  user: TeamUser, input: { parent_id?: string | null; title?: string; after_id?: string | null; content?: unknown[] },
+  user: TeamUser, input: { parent_id?: string | null; title?: string; after_id?: string | null; content?: unknown[]; kind?: 'database' | null },
 ): Promise<DocMeta> {
   const all = await listPages()
   const parent = input.parent_id ?? null
@@ -78,8 +80,9 @@ export async function createPage(
   const row = await pages().insert({
     parent_id: parent, sort_key, title: String(input.title ?? '').slice(0, 300), icon: null, cover: null, cover_y: null,
     client_id: null, full_width: false, small_text: false, created_by: user.id, created_by_name: user.name,
-    created_at: t, updated_by: user.id, updated_by_name: user.name, updated_at: t, archived_at: null,
+    created_at: t, updated_by: user.id, updated_by_name: user.name, updated_at: t, archived_at: null, kind: input.kind ?? null,
   })
+  if (input.kind === 'database') await initDatabase(row.id)
   if (input.content?.length) await writeBody(row.id, input.content, null)
   return row as DocMeta
 }
@@ -104,11 +107,14 @@ export async function saveContent(
   user: TeamUser, id: string, content: unknown[], save: { session: string; seq: number },
 ): Promise<{ stale: boolean; updated_at: string }> {
   const page = await pages().get(id, { fresh: true })
-  if (!page) throw new AuthzError('That page is gone', 404)
+  // a database row is a page too: its body is stored the same way (docs-db.ts)
+  const isRow = !page && await rowExists(id)
+  if (!page && !isRow) throw new AuthzError('That page is gone', 404)
   const ok = await writeBody(id, content, save)
   const t = now()
-  if (ok) await pages().update(id, { updated_at: t, updated_by: user.id, updated_by_name: user.name })
-  return { stale: !ok, updated_at: ok ? t : page.updated_at }
+  if (ok && page) await pages().update(id, { updated_at: t, updated_by: user.id, updated_by_name: user.name })
+  if (ok && isRow) return { stale: false, updated_at: await touchRow(user, id, firstImage(content)) }
+  return { stale: !ok, updated_at: ok ? t : page?.updated_at ?? t }
 }
 
 export async function patchPage(user: TeamUser, id: string, patch: MetaPatch): Promise<DocMeta> {
@@ -155,6 +161,7 @@ export async function deleteForever(id: string): Promise<number> {
   const set = new Set(ids)
   await Promise.all(ids.flatMap(i => [pages().remove(i), bodies().remove(i)]))
   await favs().removeWhere(f => set.has(f.page_id))
+  await removeDatabases(all.filter(p => set.has(p.id) && p.kind === 'database').map(p => p.id))
   return ids.length
 }
 
@@ -170,9 +177,10 @@ export async function duplicatePage(user: TeamUser, id: string): Promise<DocMeta
     const row = await pages().insert({
       parent_id: parent, sort_key, title, icon: from.icon, cover: from.cover, cover_y: from.cover_y, client_id: from.client_id,
       full_width: from.full_width, small_text: from.small_text, created_by: user.id, created_by_name: user.name,
-      created_at: t, updated_by: user.id, updated_by_name: user.name, updated_at: t, archived_at: null,
+      created_at: t, updated_by: user.id, updated_by_name: user.name, updated_at: t, archived_at: null, kind: from.kind ?? null,
     })
     if (body?.content.length) await writeBody(row.id, body.content, null)
+    if (from.kind === 'database') await copyDatabase(user, from.id, row.id)
     const kids = live.filter(p => p.parent_id === from.id).sort(byKey)
     for (const k of kids) await copyOne(k, row.id, k.sort_key, k.title)
     return row as DocMeta
@@ -199,5 +207,10 @@ export async function search(q: string): Promise<SearchHit[]> {
     return true
   })
   const texts = new Map(bs.map(b => [b.id, b.plain_text ?? '']))
-  return searchPages(q, live, texts)
+  const found = searchPages(q, live, texts)
+  // rows of live databases, by title (and their words)
+  const liveDbs = new Map(live.filter(p => p.kind === 'database').map(p => [p.id, p]))
+  const rowsFound = await searchRows(q, liveDbs, texts)
+  return [...found, ...rowsFound.map(r => ({ id: r.id, title: r.title, icon: r.icon, snippet: r.snippet, score: r.score, row: true }))]
+    .sort((a, b) => b.score - a.score).slice(0, 25)
 }

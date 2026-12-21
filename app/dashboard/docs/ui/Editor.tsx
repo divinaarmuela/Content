@@ -11,8 +11,9 @@ import {
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
 import { codeBlockOptions, syntaxHighlighter } from '@blocknote/code-block'
-import { FileText, Link2, MessageSquareQuote, FilePlus2 } from 'lucide-react'
+import { FileText, Link2, MessageSquareQuote, FilePlus2, Table2 } from 'lucide-react'
 import { useDocs } from './store'
+import DatabaseView from './db/DatabaseView'
 
 /**
  * THE BLOCK EDITOR — BlockNote (blocknotejs.org), loaded only in the browser (DocsPage imports this file with
@@ -83,20 +84,43 @@ const PageLink = createReactInlineContentSpec(
   { render: ({ inlineContent }) => <PageLinkChip pageId={inlineContent.props.pageId} title={inlineContent.props.title} /> },
 )
 
+/** An inline database: a view of a database page, shown inside this page ("/Database"). */
+function InlineDatabase({ databaseId }: { databaseId: string }) {
+  const { byId } = useDocs()
+  const db = byId.get(databaseId)
+  if (!db || db.archived_at) return <div className="docs-inline-db rounded border border-dashed border-neutral-200 px-3 py-2 text-[13px] text-neutral-400">This database was moved to the trash</div>
+  return <div className="docs-inline-db w-full py-2"><DatabaseView id={databaseId} inline /></div>
+}
+
+const DatabaseBlock = createReactBlockSpec(
+  { type: 'database', propSchema: { databaseId: { default: '' } }, content: 'none' },
+  {
+    render: ({ block }) => (
+      // the database handles its own clicks and keys; the editor must not take them
+      <div className="w-full" contentEditable={false} onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()} onDrop={e => { if (e.dataTransfer.types.includes('text/x-docs-row') || e.dataTransfer.types.includes('text/x-docs-col')) e.stopPropagation() }}>
+        <InlineDatabase databaseId={block.props.databaseId} />
+      </div>
+    ),
+  },
+)
+
 export const docsSchema = BlockNoteSchema.create().extend({
   blockSpecs: {
     codeBlock: createCodeBlockSpec(codeBlockOptions),
     callout: Callout(),
+    database: DatabaseBlock(),
   },
   inlineContentSpecs: { ...defaultInlineContentSpecs, mention: Mention, pageLink: PageLink },
 })
 
-export default function Editor({ pageId, initialContent, onChange, smallText }: {
+export default function Editor({ pageId, initialContent, onChange, smallText, isRow = false }: {
   pageId: string
   initialContent: unknown[]
   /** called on every change; read the blocks with the getter only when you need them (keeps typing cheap) */
   onChange: (getBlocks: () => unknown[]) => void
   smallText: boolean
+  /** a database row's body: no sub-pages or databases inside it */
+  isRow?: boolean
 }) {
   const { api, ws, byId, createPage } = useDocs()
 
@@ -133,8 +157,18 @@ export default function Editor({ pageId, initialContent, onChange, smallText }: 
     // keep BlockNote's groups together: our callout goes in with the basic blocks
     const base = getDefaultReactSlashMenuItems(editor)
     const lastBasic = base.map(i => i.group).lastIndexOf('Basic blocks')
-    return [...base.slice(0, lastBasic + 1), extra[0], ...base.slice(lastBasic + 1), extra[1], extra[2]]
-  }, [editor, createPage, pageId])
+    const database: DefaultReactSuggestionItem = {
+      title: 'Database', subtext: 'A table, board, calendar, gallery or list inside this page', aliases: ['database', 'table view', 'board', 'kanban', 'calendar', 'gallery', 'db'], group: 'Pages',
+      icon: <Table2 size={18} />,
+      onItemClick: () => {
+        void createPage(pageId, { open: false, kind: 'database' }).then(row => {
+          if (row) insertOrUpdateBlockForSlashMenu(editor, { type: 'database', props: { databaseId: row.id } })
+        })
+      },
+    }
+    if (isRow) return [...base.slice(0, lastBasic + 1), extra[0], ...base.slice(lastBasic + 1), extra[2]]
+    return [...base.slice(0, lastBasic + 1), extra[0], ...base.slice(lastBasic + 1), extra[1], database, extra[2]]
+  }, [editor, createPage, pageId, isRow])
 
   const mentionItems = useMemo(() => (query: string): DefaultReactSuggestionItem[] => {
     const people = (ws?.people ?? []).map(p => ({

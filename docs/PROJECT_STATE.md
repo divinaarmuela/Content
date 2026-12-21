@@ -13,6 +13,29 @@
 - **Checked:** unit tests; rendered with an in-memory harness (deleted) at 1400px and 390px. **Not checked:** signed in
   against the real database (no local login), the R2 presigned upload from the browser.
 
+## Docs databases (Notion-style) — stage 2, 21 Dec 2026 (local commit, NOT pushed)
+
+- **What:** a database is a Docs page (`docs_pages.kind = 'database'`): sidebar "New database", or "/Database" inside a
+  page (an inline block showing the database; the database is a sub-page of that page). Every row is a page: side peek
+  from the database, "Open as full page" (its own address `/dashboard/docs/<row id>`), properties on top, the normal
+  block editor below. Quick find (Ctrl+K) finds rows by title.
+- **Properties:** Title, Text, Number (formats), Select, Multi-select (coloured, made on the fly), Status (to do / in
+  progress / done), Date (+ optional end), Person, Checkbox, URL, Email, Phone, Client, Created/Last edited time and by.
+  Add / rename / change type / delete / hide / reorder (per view). Changing a type does NOT rewrite rows: values are read
+  through `coerceValue` and the next edit stores the new shape.
+- **Views** (tabs, each with its own filters (AND), sorts (multi), shown properties, column order and widths): Table
+  (virtualised, resize/reorder columns, keyboard), Board (group by Select/Status/Person, drag cards), Calendar (month,
+  drag to reschedule), Gallery (cover = first picture in the row's body), List (virtualised). Search box per database.
+- **Data (ghost tables):** `docs_databases` (schema as ONE JSON string + rev; changed one operation at a time inside
+  claim(), `applySchemaOp`), `docs_rows` (values as a JSON string + per-cell save counters `cell_seqs_json`;
+  `mergeRowPatch`: an older save from the same tab never wins, otherwise last write per cell). Row bodies are
+  `docs_bodies` under the row id. Rules: `app/lib/docs-db-core.ts` (tested), server `app/lib/docs-db.ts`, routes
+  `/api/docs/db/[id]`, `/api/docs/db/[id]/rows`, `/api/docs/rows/[id]`. Screen: `app/dashboard/docs/ui/db/*`.
+- **Known limits:** `docs_rows` is read whole and filtered by `database_id` (not in `.indexOn`; adding it there and in
+  `lib/db-indexes` would make it an indexed read — the owner publishes rules). No live updates from other people while
+  a database is open (reload shows them). Dates have no time of day. Deleted rows are restored from the database's
+  "···" menu, not the sidebar Trash. New-row templates and the "New" button menu are stage 4.
+
 ## Creator campaigns — 26 Nov 2026 (version one; NOT on main until the owner says push)
 
 A client's event or content push with creators. Design: `docs/superpowers/specs/2026-11-25-creator-campaigns-design.md`.

@@ -29,7 +29,7 @@ type Ctx = {
   cachedBody: (id: string) => Body | undefined
   prefetch: (id: string) => void
   setCachedContent: (id: string, content: unknown[]) => void
-  createPage: (parent_id: string | null, opts?: { after_id?: string | null; open?: boolean }) => Promise<DocMeta | null>
+  createPage: (parent_id: string | null, opts?: { after_id?: string | null; open?: boolean; kind?: 'database' }) => Promise<DocMeta | null>
   patchPage: (id: string, patch: MetaPatch) => Promise<void>
   /** change what the screen shows now; the caller saves it */
   patchLocal: (id: string, patch: Partial<DocMeta>) => void
@@ -129,9 +129,9 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     if (b) bodies.current.set(id, { ...b, content })
   }, [])
 
-  const createPage = useCallback(async (parent_id: string | null, opts?: { after_id?: string | null; open?: boolean }) => {
+  const createPage = useCallback(async (parent_id: string | null, opts?: { after_id?: string | null; open?: boolean; kind?: 'database' }) => {
     try {
-      const row = await api.create({ parent_id, after_id: opts?.after_id ?? null })
+      const row = await api.create({ parent_id, after_id: opts?.after_id ?? null, ...(opts?.kind ? { kind: opts.kind } : {}) })
       upsertLocal(row)
       bodies.current.set(row.id, { page: row, content: [] })
       if (parent_id) toggleExpanded(parent_id, true)

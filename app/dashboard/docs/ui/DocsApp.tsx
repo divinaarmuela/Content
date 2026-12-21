@@ -35,8 +35,9 @@ function Screen({ pageId, fill }: { pageId: string | null; fill: string }) {
         setFinder(f => !f)
       }
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    // capture: a database table or an open cell stops its own keys from bubbling, Ctrl+K must still work there
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   }, [])
 
   // a page picked in the drawer closes it

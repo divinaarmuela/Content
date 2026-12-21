@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FileText, Search, Loader2 } from 'lucide-react'
+import { FileText, Search, Loader2, Table2 } from 'lucide-react'
 import { searchPages, type SearchHit } from '@/app/lib/docs-core'
 import { useDocs } from './store'
 
@@ -39,7 +39,7 @@ export default function QuickFind({ onClose }: { onClose: () => void }) {
     }
     const seen = new Set<string>()
     const out: SearchHit[] = []
-    for (const h of [...(remote ?? []), ...local]) if (!seen.has(h.id) && byId.has(h.id)) { seen.add(h.id); out.push(h) }
+    for (const h of [...(remote ?? []), ...local]) if (!seen.has(h.id) && (byId.has(h.id) || h.row)) { seen.add(h.id); out.push(h) }
     return out.slice(0, 20)
   }, [q, remote, local, recent, byId, live])
 
@@ -72,7 +72,7 @@ export default function QuickFind({ onClose }: { onClose: () => void }) {
           <p className="px-4 pb-1 pt-2 text-[11px] font-medium text-neutral-400">{q.trim() ? 'Best matches' : 'Recent'}</p>
           {hits.map((h, i) => (
             <button key={h.id} className={`flex w-full items-start gap-3 px-4 py-2 text-left ${i === sel ? 'bg-neutral-100' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => open(h.id)}>
-              <span className="mt-0.5 w-5 text-center">{h.icon ?? <FileText className="h-4 w-4 text-neutral-400" />}</span>
+              <span className="mt-0.5 w-5 text-center">{h.icon ?? (h.row || byId.get(h.id)?.kind !== 'database' ? <FileText className="h-4 w-4 text-neutral-400" /> : <Table2 className="h-4 w-4 text-neutral-400" />)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px]">{h.title || 'Untitled'}</span>
                 {h.snippet && <span className="block truncate text-[12px] text-neutral-500">{h.snippet}</span>}

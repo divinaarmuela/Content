@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useState, type DragEvent } from 'react'
-import { ChevronRight, FileText, MoreHorizontal, Plus, Search, Trash2, Star, Clock, Copy, Link as LinkIcon, MoveRight, Pencil, RotateCcw, X, StarOff } from 'lucide-react'
+import { ChevronRight, FileText, Table2, MoreHorizontal, Plus, Search, Trash2, Star, Clock, Copy, Link as LinkIcon, MoveRight, Pencil, RotateCcw, X, StarOff } from 'lucide-react'
 import type { DocMeta, DocNode } from '@/app/lib/docs-core'
 import { useDocs } from './store'
 import { MenuItem, MovePicker, Popover } from './bits'
@@ -28,6 +28,9 @@ export default function Sidebar({ onSearch, onPicked }: { onSearch: () => void; 
         </button>
         <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-neutral-500 hover:bg-black/5" onClick={() => { void createPage(null); onPicked?.() }}>
           <Plus className="h-4 w-4" />New page
+        </button>
+        <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-neutral-500 hover:bg-black/5" onClick={() => { void createPage(null, { kind: 'database' }); onPicked?.() }}>
+          <Table2 className="h-4 w-4" />New database
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
@@ -78,7 +81,8 @@ function Section({ title, action, children }: { title: string; action?: React.Re
 }
 
 function PageIcon({ page }: { page: DocMeta }) {
-  return page.icon ? <span className="w-4 text-center text-[15px] leading-none">{page.icon}</span> : <FileText className="h-4 w-4 shrink-0 text-neutral-400" />
+  if (page.icon) return <span className="w-4 text-center text-[15px] leading-none">{page.icon}</span>
+  return page.kind === 'database' ? <Table2 className="h-4 w-4 shrink-0 text-neutral-400" /> : <FileText className="h-4 w-4 shrink-0 text-neutral-400" />
 }
 
 function FlatRow({ page, icon, onPicked }: { page: DocMeta; icon: React.ReactNode; onPicked?: () => void }) {

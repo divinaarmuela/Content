@@ -7,6 +7,8 @@ import { breadcrumbs as crumbsOf, coverStyle, editedAgo, COVER_SWATCHES, type Do
 import { SaveQueue, newSessionId, type SaveStatus } from '@/app/lib/docs-autosave-core'
 import { useDocs } from './store'
 import { EmojiGrid, Popover, MenuItem, MovePicker } from './bits'
+import DatabaseView from './db/DatabaseView'
+import { RowFullPage } from './db/RowPeek'
 
 const Editor = dynamic(() => import('./Editor'), { ssr: false, loading: () => <EditorSkeleton /> })
 
@@ -76,6 +78,8 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
 
   const onChange = useCallback((get: () => unknown[]) => { queueRef.current?.change(get) }, [])
 
+  // not a page: maybe a database row opened as a full page
+  if (!meta && ws) return <RowFullPage id={id} onOpenSidebar={onOpenSidebar} />
   if (!meta) {
     return (
       <div className="flex h-full flex-col">
@@ -95,9 +99,12 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
       <div className="docs-scroll min-h-0 flex-1 overflow-y-auto" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
         {archived && <TrashBanner id={meta.id} />}
         <Cover meta={meta} />
-        <div className={`mx-auto w-full ${meta.full_width ? 'max-w-none px-6 sm:px-16' : 'max-w-[860px] px-4 sm:px-6'}`}>
+        <div className={`mx-auto w-full ${meta.full_width || meta.kind === 'database' ? 'max-w-none px-2 sm:px-10' : 'max-w-[860px] px-4 sm:px-6'}`}>
           <Header meta={meta} readOnly={archived} />
-          {loadErr ? (
+          {meta.kind === 'database' ? (
+            // a fixed height, so a long table scrolls inside itself and only the rows in sight are drawn
+            <div className="flex h-[max(420px,calc(100dvh-var(--dbx-chrome,9rem)-200px))] flex-col px-4 pb-6 sm:px-[54px]"><DatabaseView id={id} /></div>
+          ) : loadErr ? (
             <p className="px-6 sm:px-[54px] py-6 text-[14px] text-red-600">{loadErr} <button className="underline" onClick={() => { setLoadErr(null); getBody(id).then(setBody, e => setLoadErr(String(e?.message ?? e))) }}>Try again</button></p>
           ) : body ? (
             <div className="pb-[30vh]">

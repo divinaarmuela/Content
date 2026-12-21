@@ -116,6 +116,36 @@ const GHOST_TABLES = {
     ['updated_by_name', col('string', true)],
     ['updated_at', col('string', false)],
     ['archived_at', col('string', true)],
+    // 'database' for a database page (stage 2, app/lib/docs-db-core.ts); null/missing = a normal page
+    ['kind', col('string', true)],
+  ],
+  // docs_databases — one per database page, same id: its properties and saved views as ONE JSON string (RTDB drops
+  // empty arrays/objects), changed one operation at a time inside claim() (docs-db-core applySchemaOp).
+  docs_databases: [
+    ['id', col('string', false)],
+    ['schema_json', col('string', false)],
+    ['rev', col('number', false)],
+    ['updated_at', col('string', false)],
+  ],
+  // docs_rows — one per database row (every row is a page: its body is docs_bodies under the row id). values_json is
+  // the property values; cell_seqs_json the per-cell save counters (docs-db-core mergeRowPatch), both JSON strings.
+  docs_rows: [
+    ['id', col('string', false)],
+    ['database_id', col('string', false)],
+    ['sort_key', col('string', false)],
+    ['title', col('string', false)],
+    ['icon', col('string', true)],
+    ['values_json', col('string', false)],
+    // the first picture in the row's body, for the gallery card (set when the body saves)
+    ['cover', col('string', true)],
+    ['cell_seqs_json', col('string', true)],
+    ['created_by', col('string', false)],
+    ['created_by_name', col('string', true)],
+    ['created_at', col('string', false)],
+    ['updated_by', col('string', true)],
+    ['updated_by_name', col('string', true)],
+    ['updated_at', col('string', false)],
+    ['archived_at', col('string', true)],
   ],
   docs_bodies: [
     ['id', col('string', false)],

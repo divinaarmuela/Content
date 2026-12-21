@@ -32,6 +32,8 @@ export type DocMeta = {
   updated_by_name: string | null
   updated_at: string
   archived_at: string | null
+  /** 'database' for a database page (stage 2); missing/null for a normal page */
+  kind?: string | null
 }
 
 export type DocNode = DocMeta & { children: DocNode[] }
@@ -312,7 +314,7 @@ export function linkedPageIds(blocks: unknown): string[] {
 
 /* ── search ───────────────────────────────────────────────────────────────── */
 
-export type SearchHit = { id: string; title: string; icon: string | null; snippet: string | null; score: number }
+export type SearchHit = { id: string; title: string; icon: string | null; snippet: string | null; score: number; /** a database row, not a page */ row?: boolean }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 

@@ -51,8 +51,10 @@ export type TableName =
   | 'data_deletion_requests'
   | 'deliverable_groups'
   | 'docs_bodies'
+  | 'docs_databases'
   | 'docs_favourites'
   | 'docs_pages'
+  | 'docs_rows'
   | 'drive_connection'
   | 'drive_files'
   | 'drive_pulls'
@@ -963,6 +965,13 @@ export interface DocsBody {
   saved_at: string
 }
 
+export interface DocsDatabase {
+  id: string
+  schema_json: string
+  rev: number
+  updated_at: string
+}
+
 export interface DocsFavourite {
   id: string
   team_user_id: string
@@ -981,6 +990,25 @@ export interface DocsPage {
   client_id: string | null
   full_width: boolean
   small_text: boolean
+  created_by: string
+  created_by_name: string | null
+  created_at: string
+  updated_by: string | null
+  updated_by_name: string | null
+  updated_at: string
+  archived_at: string | null
+  kind: string | null
+}
+
+export interface DocsRow {
+  id: string
+  database_id: string
+  sort_key: string
+  title: string
+  icon: string | null
+  values_json: string
+  cover: string | null
+  cell_seqs_json: string | null
   created_by: string
   created_by_name: string | null
   created_at: string
@@ -2459,8 +2487,10 @@ export const TABLE_COLUMNS = {
   data_deletion_requests: ['id', 'meta_user_id', 'received_at', 'status', 'note', 'updated_at'],
   deliverable_groups: ['id', 'client_id', 'batch_id', 'content_type', 'title', 'target', 'work_kind_id', 'created_by', 'created_at', 'planned'],
   docs_bodies: ['id', 'content_json', 'plain_text', 'links', 'last_session', 'last_seq', 'saved_at'],
+  docs_databases: ['id', 'schema_json', 'rev', 'updated_at'],
   docs_favourites: ['id', 'team_user_id', 'page_id', 'created_at'],
-  docs_pages: ['id', 'parent_id', 'sort_key', 'title', 'icon', 'cover', 'cover_y', 'client_id', 'full_width', 'small_text', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at'],
+  docs_pages: ['id', 'parent_id', 'sort_key', 'title', 'icon', 'cover', 'cover_y', 'client_id', 'full_width', 'small_text', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at', 'kind'],
+  docs_rows: ['id', 'database_id', 'sort_key', 'title', 'icon', 'values_json', 'cover', 'cell_seqs_json', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at'],
   drive_connection: ['id', 'account_email', 'account_name', 'refresh_token_encrypted', 'root_name', 'root_folder_id', 'connected_by', 'connected_at', 'created_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'id', 'item_id', 'client_id', 'source_url', 'target', 'drive_file_id', 'drive_url', 'bytes', 'created_at'],
   drive_pulls: ['id', 'folder_id', 'folder_url', 'kind', 'scope_id', 'purpose', 'status', 'total_files', 'total_bytes', 'done_files', 'done_bytes', 'files', 'error', 'started_at', 'finished_at', 'requested_by', 'cancelled_at', 'only_ids', 'handin_id', 'version', 'created_at', 'updated_at'],
@@ -2605,8 +2635,10 @@ export const NULLABLE_COLUMNS = {
   data_deletion_requests: ['note'],
   deliverable_groups: ['batch_id', 'work_kind_id', 'created_by', 'planned'],
   docs_bodies: ['links', 'last_session', 'last_seq'],
+  docs_databases: [],
   docs_favourites: [],
-  docs_pages: ['parent_id', 'icon', 'cover', 'cover_y', 'client_id', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at'],
+  docs_pages: ['parent_id', 'icon', 'cover', 'cover_y', 'client_id', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at', 'kind'],
+  docs_rows: ['icon', 'cover', 'cell_seqs_json', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at'],
   drive_connection: ['account_email', 'account_name', 'refresh_token_encrypted', 'root_folder_id', 'connected_by', 'connected_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'item_id', 'client_id', 'drive_file_id', 'drive_url', 'bytes'],
   drive_pulls: ['purpose', 'files', 'error', 'started_at', 'finished_at', 'requested_by', 'cancelled_at', 'only_ids', 'handin_id', 'version'],
@@ -2758,8 +2790,10 @@ export const JSON_COLUMNS = {
   data_deletion_requests: [],
   deliverable_groups: ['planned'],
   docs_bodies: [],
+  docs_databases: [],
   docs_favourites: [],
   docs_pages: [],
+  docs_rows: [],
   drive_connection: [],
   drive_files: [],
   drive_pulls: ['files', 'only_ids'],
@@ -2910,8 +2944,10 @@ export const JSON_ARRAY_COLUMNS = {
   data_deletion_requests: [],
   deliverable_groups: [],
   docs_bodies: [],
+  docs_databases: [],
   docs_favourites: [],
   docs_pages: [],
+  docs_rows: [],
   drive_connection: [],
   drive_files: [],
   drive_pulls: [],

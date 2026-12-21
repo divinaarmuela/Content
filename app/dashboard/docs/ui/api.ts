@@ -1,4 +1,5 @@
 import type { DocMeta, MetaPatch, SearchHit } from '@/app/lib/docs-core'
+import type { DbRow, DbSchema, RowPatch, SchemaOp } from '@/app/lib/docs-db-core'
 
 /**
  * Everything the Docs screen asks of the server, as one interface — the real one talks to /api/docs; a test harness
@@ -15,7 +16,7 @@ export type Workspace = {
 export interface DocsApi {
   workspace(): Promise<Workspace>
   getPage(id: string): Promise<{ page: DocMeta; content: unknown[] }>
-  create(input: { parent_id?: string | null; title?: string; after_id?: string | null }): Promise<DocMeta>
+  create(input: { parent_id?: string | null; title?: string; after_id?: string | null; kind?: 'database' }): Promise<DocMeta>
   patch(id: string, patch: MetaPatch): Promise<DocMeta>
   save(id: string, content: unknown[], session: string, seq: number, opts?: { keepalive?: boolean }): Promise<{ stale: boolean; updated_at: string }>
   action(id: string, action: 'trash' | 'restore' | 'duplicate' | 'favourite' | 'unfavourite'): Promise<{ page?: DocMeta }>
@@ -23,6 +24,15 @@ export interface DocsApi {
   search(q: string): Promise<SearchHit[]>
   /** upload a file; resolves to the address it can be read from */
   upload(file: File): Promise<string>
+
+  /* databases (stage 2) */
+  getDatabase(id: string): Promise<{ schema: DbSchema; rev: number; rows: DbRow[] }>
+  schemaOp(id: string, op: SchemaOp): Promise<{ schema: DbSchema; rev: number }>
+  createRow(databaseId: string, input: { id: string; sort_key?: string; title?: string; values?: Record<string, unknown> }): Promise<DbRow>
+  patchRow(rowId: string, patch: RowPatch, session: string, seq: number): Promise<{ row: DbRow; taken: string[] }>
+  rowAction(rowId: string, action: 'trash' | 'restore' | 'duplicate'): Promise<{ row: DbRow }>
+  deleteRowForever(rowId: string): Promise<void>
+  getRow(rowId: string): Promise<{ row: DbRow; schema: DbSchema; database: DocMeta; content: unknown[] }>
 }
 
 async function j<T>(res: Response): Promise<T> {
@@ -48,6 +58,13 @@ export const httpDocsApi: DocsApi = {
   },
   action: async (id, action) => j(await fetch(`/api/docs/${encodeURIComponent(id)}/action`, json('POST', { action }))),
   deleteForever: async id => { await j(await fetch(`/api/docs/${encodeURIComponent(id)}`, { method: 'DELETE' })) },
+  getDatabase: async id => j(await fetch(`/api/docs/db/${encodeURIComponent(id)}`, { cache: 'no-store' })),
+  schemaOp: async (id, op) => j(await fetch(`/api/docs/db/${encodeURIComponent(id)}`, json('POST', { op }))),
+  createRow: async (dbId, input) => (await j<{ row: DbRow }>(await fetch(`/api/docs/db/${encodeURIComponent(dbId)}/rows`, json('POST', input)))).row,
+  patchRow: async (id, patch, session, seq) => j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, json('PATCH', { patch, session, seq }))),
+  rowAction: async (id, action) => j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, json('POST', { action }))),
+  deleteRowForever: async id => { await j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, { method: 'DELETE' })) },
+  getRow: async id => j(await fetch(`/api/docs/rows/${encodeURIComponent(id)}`, { cache: 'no-store' })),
   search: async q => (await j<{ hits: SearchHit[] }>(await fetch(`/api/docs/search?q=${encodeURIComponent(q)}`))).hits,
   upload: async file => {
     const signed = await j<{ signedUrl: string; publicUrl: string; contentType: string }>(
