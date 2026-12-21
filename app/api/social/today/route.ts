@@ -81,6 +81,16 @@ export async function GET() {
         const job = jobIds.map(id => jobById.get(id)).find(Boolean) as (PublishJob & Loose) | undefined
         const providerId = s(job?.provider_post_id)
         const zernio = providerId ? await fromZernio(providerId) : null
+        // A platform the provider marked failed but our own job records as live (a manual re-post, e.g. a converted
+        // video sent separately) shows as live: the job's result wins over the provider's stale failure.
+        const jobResults = ((job?.platform_results as Loose[] | undefined) ?? [])
+        if (zernio) {
+          for (const zp of zernio.platforms) {
+            const mine = jobResults.find(x => x.platform === zp.platform)
+            if (mine && s(mine.status) === 'published' && zp.status !== 'published') { zp.status = 'published'; zp.url = s(mine.url) ?? zp.url; zp.error = null }
+          }
+          if (job?.status === 'published' && zernio.platforms.every(x => x.status === 'published')) zernio.status = 'published'
+        }
         const onClient = heldForClient(p as never) ? ('held' as const) : waitingForClient(p as never) ? ('waiting' as const) : null
         const slides = (Array.isArray(p.slides) ? p.slides : []) as Loose[]
         const images = slides.filter(x => x.type === 'image').length
