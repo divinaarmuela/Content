@@ -121,3 +121,17 @@ export function MovePicker({ id, onPick }: { id: string; onPick: (parent: string
     </div>
   )
 }
+
+/** the dashboard's mode: the top bar's moon toggle puts .dark on <html>; follow it live */
+export function useDarkMode(): boolean {
+  const [dark, setDark] = useState(false)
+  useEffect(() => {
+    const el = document.documentElement
+    const read = () => setDark(el.classList.contains('dark'))
+    read()
+    const mo = new MutationObserver(read)
+    mo.observe(el, { attributes: true, attributeFilter: ['class'] })
+    return () => mo.disconnect()
+  }, [])
+  return dark
+}

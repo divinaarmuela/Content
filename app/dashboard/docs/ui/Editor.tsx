@@ -13,6 +13,7 @@ import { BlockNoteView } from '@blocknote/mantine'
 import { codeBlockOptions, syntaxHighlighter } from '@blocknote/code-block'
 import { FileText, Link2, MessageSquareQuote, FilePlus2, Table2 } from 'lucide-react'
 import { useDocs } from './store'
+import { useDarkMode } from './bits'
 import DatabaseView from './db/DatabaseView'
 
 /**
@@ -123,6 +124,7 @@ export default function Editor({ pageId, initialContent, onChange, smallText, is
   isRow?: boolean
 }) {
   const { api, ws, byId, createPage } = useDocs()
+  const dark = useDarkMode()
 
   const editor = useCreateBlockNote({
     schema: docsSchema,
@@ -187,7 +189,7 @@ export default function Editor({ pageId, initialContent, onChange, smallText, is
   return (
     <BlockNoteView
       editor={editor}
-      theme="light"
+      theme={dark ? 'dark' : 'light'}
       slashMenu={false}
       className={smallText ? 'docs-editor docs-small' : 'docs-editor'}
       onChange={() => onChange(() => editor.document)}

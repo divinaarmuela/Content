@@ -75,3 +75,49 @@
   font-size: 11px;
   font-weight: 600;
 }
+
+/* ── DARK MODE ─────────────────────────────────────────────────────────────
+   The dashboard's moon toggle puts .dark on <html>. Docs is written in light utility classes; here they are
+   re-pointed at the dashboard tokens (trap 3 elevation: background → card → popover). Menus portalled to <body>
+   carry .docs-root too, so they follow. */
+.dark .docs-root { color-scheme: dark; }
+.dark .docs-root.bg-white, .dark .docs-root .bg-white { background-color: hsl(var(--card)) !important; }
+.dark .docs-root .bg-\[\#F7F7F5\] { background-color: hsl(var(--background)) !important; }
+.dark .docs-popover.docs-root, .dark .docs-floating.docs-root { background-color: hsl(var(--popover)) !important; color: hsl(var(--popover-foreground)); box-shadow: 0 8px 30px rgba(0,0,0,.55); }
+.dark .docs-root .bg-neutral-50, .dark .docs-root .bg-neutral-100 { background-color: rgba(249,244,235,.06) !important; }
+.dark .docs-root .bg-neutral-200, .dark .docs-root .bg-neutral-300 { background-color: rgba(249,244,235,.14) !important; }
+.dark .docs-root .hover\:bg-neutral-50:hover, .dark .docs-root .hover\:bg-neutral-100:hover,
+.dark .docs-root .hover\:bg-neutral-200:hover, .dark .docs-root .hover\:bg-white:hover,
+.dark .docs-root .hover\:bg-black\/5:hover, .dark .docs-root .hover\:bg-black\/10:hover,
+.dark .docs-root .hover\:bg-neutral-50\/70:hover { background-color: rgba(249,244,235,.08) !important; }
+.dark .docs-root .bg-black\/\[0\.06\] { background-color: rgba(249,244,235,.10) !important; }
+.dark .docs-root .text-neutral-900, .dark .docs-root .text-neutral-800, .dark .docs-root.text-neutral-800,
+.dark .docs-root .hover\:text-neutral-800:hover, .dark .docs-root .hover\:text-neutral-700:hover { color: hsl(var(--foreground)) !important; }
+.dark .docs-root .text-neutral-700, .dark .docs-root .text-neutral-600 { color: rgba(249,244,235,.82) !important; }
+.dark .docs-root .text-neutral-500, .dark .docs-root .text-neutral-400 { color: rgba(249,244,235,.58) !important; }
+.dark .docs-root .text-neutral-300, .dark .docs-root .placeholder\:text-neutral-300::placeholder,
+.dark .docs-root .placeholder\:text-neutral-400::placeholder { color: rgba(249,244,235,.32) !important; }
+.dark .docs-root .border-neutral-100, .dark .docs-root .border-neutral-200, .dark .docs-root.border-neutral-200,
+.dark .docs-root .border-neutral-300, .dark .docs-root .border-black\/5 { border-color: hsl(var(--border)) !important; }
+.dark .docs-root .border-neutral-400, .dark .docs-root .focus\:border-neutral-400:focus { border-color: rgba(249,244,235,.35) !important; }
+.dark .docs-root kbd { border-color: hsl(var(--border)); }
+.dark .docs-root input, .dark .docs-root textarea, .dark .docs-root select { background-color: transparent; color: inherit; }
+.dark .docs-root .docs-editor .bn-editor { color: hsl(var(--foreground)); }
+.dark .docs-root .docs-callout { background: rgba(249,244,235,.07); }
+.dark .docs-root .docs-callout-emoji:hover, .dark .docs-root .docs-pagelink:hover { background: rgba(249,244,235,.08); }
+.dark .docs-root .docs-pagelink-title { text-decoration-color: rgba(249,244,235,.3); }
+.dark .docs-root .docs-mention { color: #8FA8FF; background: rgba(24,56,224,.25); }
+.dark .docs-root .docs-avatar { background: #10203E; color: #8FA8FF; }
+.dark .docs-root .text-\[\#2383E2\] { color: #6AA9F0 !important; }
+.dark .docs-root .bn-container[data-color-scheme='dark'] {
+  --bn-colors-editor-background: transparent;
+  --bn-colors-editor-text: hsl(var(--foreground));
+  --bn-colors-menu-background: hsl(var(--popover));
+  --bn-colors-menu-text: hsl(var(--popover-foreground));
+  --bn-colors-tooltip-background: hsl(var(--popover));
+  --bn-colors-tooltip-text: hsl(var(--popover-foreground));
+  --bn-colors-hovered-background: rgba(249,244,235,.08);
+  --bn-colors-selected-background: rgba(249,244,235,.12);
+  --bn-colors-border: hsl(var(--border));
+  --bn-colors-side-menu: rgba(249,244,235,.45);
+}
