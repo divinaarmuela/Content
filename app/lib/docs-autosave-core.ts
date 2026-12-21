@@ -118,3 +118,27 @@ export function newSessionId(): string {
   const a = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
   return a.replace(/[^a-zA-Z0-9-]/g, '')
 }
+
+/**
+ * One SaveQueue per key (a page's TITLE uses this: key = page id). Same promises as SaveQueue, per key: one save in
+ * flight at a time, typing meanwhile goes as a single newer save after it, so an older title can never land after a
+ * newer one and overwrite it. `flushAll()` is for leaving the page, hiding the tab or closing it.
+ */
+export class KeyedSaveQueues<V> {
+  private readonly qs = new Map<string, SaveQueue<V>>()
+  constructor(private readonly make: (key: string) => SaveQueueOptions<V>) {}
+
+  change(key: string, value: V): void {
+    let q = this.qs.get(key)
+    if (!q) { q = new SaveQueue<V>(this.make(key)); this.qs.set(key, q) }
+    q.change(value)
+  }
+
+  flush(key: string): Promise<void> { return this.qs.get(key)?.flush() ?? Promise.resolve() }
+
+  async flushAll(): Promise<void> { await Promise.all([...this.qs.values()].map(q => q.flush())) }
+
+  get dirty(): boolean { return [...this.qs.values()].some(q => q.dirty) }
+
+  dispose(): void { for (const q of this.qs.values()) q.dispose() }
+}

@@ -445,3 +445,25 @@ export function editedAgo(iso: string | null | undefined, now = Date.now()): str
   if (d < 7) return `${d} day${d === 1 ? '' : 's'} ago`
   return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+/**
+ * Where a floating menu goes: under its trigger (left edges lined up, or right edges for `align: 'right'`), flipped
+ * above when it would run off the bottom, and always kept 8px inside the window.
+ */
+export function placePopover(
+  anchor: { left: number; right: number; top: number; bottom: number },
+  size: { w: number; h: number },
+  view: { w: number; h: number },
+  align: 'left' | 'right' = 'left',
+  gap = 4,
+): { left: number; top: number } {
+  const m = 8
+  let left = align === 'right' ? anchor.right - size.w : anchor.left
+  left = Math.max(m, Math.min(left, view.w - size.w - m))
+  let top = anchor.bottom + gap
+  if (top + size.h > view.h - m) {
+    const above = anchor.top - gap - size.h
+    top = above >= m ? above : Math.max(m, view.h - m - size.h)
+  }
+  return { left, top }
+}

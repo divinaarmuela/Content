@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  keyBetween, isValidKey, keyForIndex, buildTree, descendantIds, canMoveUnder, breadcrumbs, trashList, restoreParent,
+  placePopover, keyBetween, isValidKey, keyForIndex, buildTree, descendantIds, canMoveUnder, breadcrumbs, trashList, restoreParent,
   planMove, blocksToPlainText, linkedPageIds, searchPages, cleanMetaPatch, uploadProblem, mayUseDocs, coverStyle,
   flattenVisible, lastChildKey, editedAgo, type DocMeta,
 } from '../app/lib/docs-core'
@@ -172,5 +172,20 @@ describe('cleaning input', () => {
     expect(editedAgo('2026-12-21T09:59:50Z', now)).toBe('just now')
     expect(editedAgo('2026-12-21T09:55:00Z', now)).toBe('5 minutes ago')
     expect(editedAgo('2026-12-21T07:00:00Z', now)).toBe('3 hours ago')
+  })
+})
+
+describe('placePopover — menus stay inside the window', () => {
+  const view = { w: 1400, h: 900 }
+  it('goes under the trigger, lined up left or right', () => {
+    expect(placePopover({ left: 100, right: 120, top: 50, bottom: 70 }, { w: 200, h: 100 }, view)).toEqual({ left: 100, top: 74 })
+    expect(placePopover({ left: 100, right: 320, top: 50, bottom: 70 }, { w: 200, h: 100 }, view, 'right')).toEqual({ left: 120, top: 74 })
+  })
+  it('slides in from the edges and flips above near the bottom', () => {
+    expect(placePopover({ left: 1350, right: 1370, top: 50, bottom: 70 }, { w: 200, h: 100 }, view).left).toBe(1192)
+    expect(placePopover({ left: 0, right: 20, top: 50, bottom: 70 }, { w: 200, h: 100 }, view, 'right').left).toBe(8)
+    expect(placePopover({ left: 10, right: 30, top: 850, bottom: 870 }, { w: 200, h: 300 }, view).top).toBe(546)
+    // too tall for either side: pinned inside
+    expect(placePopover({ left: 10, right: 30, top: 100, bottom: 120 }, { w: 200, h: 850 }, view).top).toBe(42)
   })
 })

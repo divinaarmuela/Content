@@ -103,7 +103,7 @@ function FlatRow({ page, icon, onPicked }: { page: DocMeta; icon: React.ReactNod
 let dragging: string | null = null
 
 const TreeRow = memo(function TreeRow({ node, depth, onPicked }: { node: DocNode; depth: number; onPicked?: () => void }) {
-  const { expanded, toggleExpanded, navigate, prefetch, currentId, createPage, movePage, patchPage } = useDocs()
+  const { expanded, toggleExpanded, navigate, prefetch, currentId, createPage, movePage, saveTitle, flushTitle } = useDocs()
   const open = expanded.has(node.id)
   const [drop, setDrop] = useState<DropPos | null>(null)
   const [menu, setMenu] = useState(false)
@@ -150,7 +150,7 @@ const TreeRow = memo(function TreeRow({ node, depth, onPicked }: { node: DocNode
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
               if (e.key === 'Escape') { setRenaming(false) }
             }}
-            onBlur={e => { setRenaming(false); if (e.target.value !== node.title) void patchPage(node.id, { title: e.target.value }) }}
+            onBlur={e => { setRenaming(false); if (e.target.value !== node.title) { saveTitle(node.id, e.target.value); void flushTitle(node.id) } }}
           />
         ) : (
           <span className="min-w-0 flex-1 truncate" onDoubleClick={e => { e.stopPropagation(); setRenaming(true) }}>{node.title || 'Untitled'}</span>

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, X, Plus, ExternalLink, Mail, Phone } from 'lucide-react'
+import { placePopover } from '@/app/lib/docs-core'
 import {
   cellValue, displayText, formatNumber, formatDay, newId, OPTION_COLORS, COMPUTED_TYPES, validateCell,
   type DbProperty, type DbRow, type Lookup, type OptionColor, type DateValue, type SelectOption,
@@ -105,11 +106,7 @@ export function Floating({ anchor, onClose, children, width }: { anchor: DOMRect
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || !anchor) return
-    const w = el.offsetWidth, h = el.offsetHeight
-    let left = Math.min(anchor.left, window.innerWidth - w - 8)
-    left = Math.max(8, left)
-    let top = anchor.bottom + 4
-    if (top + h > window.innerHeight - 8) top = Math.max(8, anchor.top - h - 4)
+    const { left, top } = placePopover(anchor, { w: el.offsetWidth, h: el.offsetHeight }, { w: window.innerWidth, h: window.innerHeight })
     setPos({ left, top })
   }, [anchor])
   useEffect(() => {
@@ -122,7 +119,7 @@ export function Floating({ anchor, onClose, children, width }: { anchor: DOMRect
   if (typeof document === 'undefined') return null
   return createPortal(
     <div ref={ref} className="dbx docs-root docs-floating fixed z-[70] overflow-hidden rounded-lg border border-neutral-200 bg-white text-[13px] text-neutral-800 shadow-[0_8px_30px_rgba(15,15,15,0.16)]"
-      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width, maxHeight: '70vh', overflowY: 'auto' }}
+      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width, maxHeight: '70vh', overflowY: 'auto', backgroundColor: '#fff' }}
       onMouseDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
       {children}
     </div>,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SaveQueue, acceptSave, type Timers } from '../app/lib/docs-autosave-core'
+import { SaveQueue, KeyedSaveQueues, acceptSave, type Timers } from '../app/lib/docs-autosave-core'
 
 function fakeTimers() {
   let now = 0
@@ -93,5 +93,47 @@ describe('acceptSave — an older save from the same tab never wins', () => {
     expect(acceptSave({ last_session: 's', last_seq: 5 }, { session: 's', seq: 5 })).toBe(false)
     expect(acceptSave({ last_session: 's', last_seq: 5 }, { session: 's', seq: 3 })).toBe(false)
     expect(acceptSave({ last_session: 'other', last_seq: 99 }, { session: 's', seq: 1 })).toBe(true)
+  })
+})
+
+describe('KeyedSaveQueues — page titles: a newer title is never overwritten by an older one', () => {
+  it('the bug: "ZZ Test " saved by the pause, "ZZ Test page" on blur while the first is still out → stored is the newest', async () => {
+    const { t, advance } = fakeTimers()
+    const stored: Record<string, string> = {}
+    const order: string[] = []
+    const first = deferred()
+    let calls = 0
+    const qs = new KeyedSaveQueues<string>(key => ({
+      delay: 400, timers: t,
+      send: async v => {
+        calls++
+        order.push(`start ${v}`)
+        if (calls === 1) await first.p // the first save is slow (a cold server)
+        stored[key] = v
+        order.push(`end ${v}`)
+      },
+    }))
+    qs.change('p1', 'ZZ Test ')
+    await advance(400) // the pause sends it
+    qs.change('p1', 'ZZ Test page')
+    const blur = qs.flush('p1') // clicking into the body
+    await advance(0)
+    expect(order).toEqual(['start ZZ Test ']) // the newer one waits; it is not sent alongside
+    expect(qs.dirty).toBe(true)
+    first.resolve()
+    await blur
+    expect(order).toEqual(['start ZZ Test ', 'end ZZ Test ', 'start ZZ Test page', 'end ZZ Test page'])
+    expect(stored.p1).toBe('ZZ Test page')
+    expect(qs.dirty).toBe(false)
+  })
+
+  it('keeps pages apart and flushAll sends every page at once', async () => {
+    const { t } = fakeTimers()
+    const stored: Record<string, string> = {}
+    const qs = new KeyedSaveQueues<string>(key => ({ delay: 400, timers: t, send: async v => { stored[key] = v } }))
+    qs.change('a', 'A1'); qs.change('b', 'B1'); qs.change('a', 'A2')
+    expect(stored).toEqual({})
+    await qs.flushAll()
+    expect(stored).toEqual({ a: 'A2', b: 'B1' })
   })
 })

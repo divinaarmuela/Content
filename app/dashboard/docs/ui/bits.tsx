@@ -1,12 +1,37 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { FileText } from 'lucide-react'
+import { placePopover } from '@/app/lib/docs-core'
 import { useDocs } from './store'
 
-/** A small floating panel under its trigger. Closes on a click outside or Escape. */
-export function Popover({ children, onClose, align = 'left', inline = false }: { children: ReactNode; onClose: () => void; align?: 'left' | 'right'; inline?: boolean }) {
+/**
+ * A small floating panel under its trigger (the element the Popover is rendered inside). Closes on a click outside or
+ * Escape. It is PORTALLED to <body> with a fixed position, so no sidebar, scroll box, stacking context or faded
+ * ancestor can clip it or show through it; it flips above / slides left to stay inside the window.
+ * (`inline` is kept for old call sites; the placement is the same.)
+ */
+export function Popover({ children, onClose, align = 'left' }: { children: ReactNode; onClose: () => void; align?: 'left' | 'right'; inline?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const marker = useRef<HTMLSpanElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  const place = useCallback(() => {
+    const el = ref.current, host = marker.current?.parentElement
+    if (!el || !host) return
+    setPos(placePopover(host.getBoundingClientRect(), { w: el.offsetWidth, h: el.offsetHeight }, { w: window.innerWidth, h: window.innerHeight }, align))
+  }, [align])
+  useLayoutEffect(() => { place() }, [place, mounted])
+  useEffect(() => {
+    if (!mounted || !ref.current) return
+    const ro = new ResizeObserver(place)
+    ro.observe(ref.current)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => { ro.disconnect(); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
+  }, [mounted, place])
   useEffect(() => {
     const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose() }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
@@ -16,9 +41,16 @@ export function Popover({ children, onClose, align = 'left', inline = false }: {
     return () => { clearTimeout(t); document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
   }, [onClose])
   return (
-    <div ref={ref} className={`${inline ? '' : `absolute top-full z-40 mt-1 ${align === 'right' ? 'right-0' : 'left-0'}`} overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-800 shadow-[0_8px_30px_rgba(15,15,15,0.12)]`}>
-      {children}
-    </div>
+    <>
+      <span ref={marker} hidden />
+      {mounted && createPortal(
+        <div ref={ref} role="menu" className="dbx docs-root docs-popover fixed z-[70] overflow-y-auto overflow-x-hidden rounded-lg border border-neutral-200 bg-white text-neutral-800 opacity-100 shadow-[0_8px_30px_rgba(15,15,15,0.18)]"
+          style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, maxHeight: 'calc(100dvh - 16px)', backgroundColor: '#fff' }}>
+          {children}
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }
 

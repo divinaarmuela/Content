@@ -310,32 +310,28 @@ function CoverPicker({ meta, onDone }: { meta: DocMeta; onDone: () => void }) {
 }
 
 function Header({ meta, readOnly }: { meta: DocMeta; readOnly: boolean }) {
-  const { patchPage, patchLocal } = useDocs()
+  const { patchPage, saveTitle, flushTitle, takeTitleFocus } = useDocs()
   const [iconOpen, setIconOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
   const [title, setTitle] = useState(meta.title)
   const ta = useRef<HTMLTextAreaElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastSent = useRef(meta.title)
   const editing = useRef(false)
 
   // another page opened, or the title changed elsewhere (sidebar rename) while not typing here
-  useEffect(() => { if (!editing.current) { setTitle(meta.title); lastSent.current = meta.title } }, [meta.id, meta.title])
+  useEffect(() => { if (!editing.current) setTitle(meta.title) }, [meta.id, meta.title])
+
+  // a page just made with "New page": the keyboard goes to its title, as Notion does
+  useEffect(() => {
+    if (!readOnly && takeTitleFocus(meta.id)) { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length) } }
+  }, [meta.id, readOnly, takeTitleFocus])
 
   useLayoutEffect(() => {
     const el = ta.current
     if (el) { el.style.height = '0px'; el.style.height = `${el.scrollHeight}px` }
   }, [title, meta.full_width])
 
-  const sendTitle = useCallback((v: string) => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = null
-    if (v === lastSent.current) return
-    lastSent.current = v
-    void patchPage(meta.id, { title: v })
-  }, [meta.id, patchPage])
-
-  useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); sendTitle(ta.current?.value ?? '') } }, [sendTitle])
+  // leaving this page: send a title still waiting (the store also flushes on navigation, hide and close)
+  useEffect(() => () => { void flushTitle(meta.id) }, [meta.id, flushTitle])
 
   return (
     <div className={`group/header relative px-6 sm:px-[54px] ${meta.cover ? '' : 'pt-12 sm:pt-20'}`}>
@@ -370,18 +366,16 @@ function Header({ meta, readOnly }: { meta: DocMeta; readOnly: boolean }) {
         aria-label="Page title"
         className="docs-title block w-full resize-none overflow-hidden bg-transparent text-[32px] font-bold leading-tight text-neutral-900 outline-none placeholder:text-neutral-300 sm:text-[40px]"
         onFocus={() => { editing.current = true }}
-        onBlur={e => { editing.current = false; sendTitle(e.target.value) }}
+        onBlur={() => { editing.current = false; void flushTitle(meta.id) }}
         onChange={e => {
           const v = e.target.value.replace(/[\r\n]+/g, ' ')
           setTitle(v)
-          patchLocal(meta.id, { title: v }) // the sidebar and the breadcrumbs follow every key
-          if (timer.current) clearTimeout(timer.current)
-          timer.current = setTimeout(() => sendTitle(v), 500)
+          saveTitle(meta.id, v) // the sidebar and the breadcrumbs follow every key; the save is queued, newest last
         }}
         onKeyDown={e => {
           if (e.key === 'Enter') {
             e.preventDefault()
-            sendTitle(title)
+            void flushTitle(meta.id)
             // into the first block, as Notion does
             const first = document.querySelector<HTMLElement>('.docs-editor [contenteditable="true"]')
             first?.focus()

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { buildTree, planMove, trashList, type DocMeta, type DocNode, type MetaPatch } from '@/app/lib/docs-core'
+import { KeyedSaveQueues } from '@/app/lib/docs-autosave-core'
 import type { DocsApi, Workspace } from './api'
 
 /**
@@ -40,6 +41,12 @@ type Ctx = {
   deleteForever: (id: string) => Promise<void>
   duplicatePage: (id: string) => Promise<void>
   toggleFavourite: (id: string) => Promise<void>
+  /** a title being typed: shown everywhere at once, saved after a short pause, one save at a time, newest last */
+  saveTitle: (id: string, title: string) => void
+  /** send a waiting title now (blur, Enter) */
+  flushTitle: (id: string) => Promise<void>
+  /** true once for the page just made with "New page": its title field takes the keyboard */
+  takeTitleFocus: (id: string) => boolean
   notice: string | null
   setNotice: (s: string | null) => void
 }
@@ -129,22 +136,34 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     if (b) bodies.current.set(id, { ...b, content })
   }, [])
 
+  // one page at a time: a double click, or Enter/Space on a still-focused button, must not make a pile of pages
+  const creating = useRef(false)
+  const focusTitle = useRef<string | null>(null)
+  const takeTitleFocus = useCallback((id: string) => { if (focusTitle.current !== id) return false; focusTitle.current = null; return true }, [])
   const createPage = useCallback(async (parent_id: string | null, opts?: { after_id?: string | null; open?: boolean; kind?: 'database' }) => {
+    if (creating.current) return null
+    creating.current = true
+    // let go of the button that was clicked, so a key pressed while the page is being made does not press it again
+    if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.()
     try {
       const row = await api.create({ parent_id, after_id: opts?.after_id ?? null, ...(opts?.kind ? { kind: opts.kind } : {}) })
       upsertLocal(row)
       bodies.current.set(row.id, { page: row, content: [] })
       if (parent_id) toggleExpanded(parent_id, true)
-      if (opts?.open !== false) navigate(row.id)
+      if (opts?.open !== false) { focusTitle.current = row.id; navigate(row.id) }
       return row
-    } catch (e) { fail(e); return null }
+    } catch (e) { fail(e); return null } finally { creating.current = false }
   }, [api, upsertLocal, toggleExpanded, navigate, fail])
 
   const patchPage = useCallback(async (id: string, patch: MetaPatch) => {
     const before = byId.get(id)
     patchLocal(id, patch as Partial<DocMeta>)
     try { const row = await api.patch(id, patch); patchLocal(id, { updated_at: row.updated_at, updated_by_name: row.updated_by_name, sort_key: row.sort_key, parent_id: row.parent_id }) }
-    catch (e) { if (before) patchLocal(id, before); fail(e) }
+    catch (e) {
+      // put back only what this change touched, never a title typed meanwhile
+      if (before) patchLocal(id, Object.fromEntries(Object.keys(patch).map(k => [k, before[k as keyof DocMeta]])) as Partial<DocMeta>)
+      fail(e)
+    }
   }, [api, byId, patchLocal, fail])
 
   const movePage = useCallback(async (dragId: string, targetId: string, pos: 'before' | 'after' | 'inside') => {
@@ -209,10 +228,37 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     }
   }, [api, ws?.favourites, fail])
 
+  // TITLES: their own queue per page (docs-autosave-core KeyedSaveQueues), kept here so it outlives the page view
+  const apiRef = useRef(api)
+  apiRef.current = api
+  const titles = useRef<KeyedSaveQueues<string> | null>(null)
+  if (!titles.current) {
+    titles.current = new KeyedSaveQueues<string>(id => ({
+      delay: 500,
+      send: async title => {
+        const row = await apiRef.current.patch(id, { title })
+        patchLocal(id, { updated_at: row.updated_at, updated_by_name: row.updated_by_name })
+      },
+      onStatus: (s, err) => { if (s === 'error') setNotice(err ? `The title did not save: ${err}. Trying again…` : 'The title did not save. Trying again…') },
+    }))
+  }
+  const saveTitle = useCallback((id: string, title: string) => { patchLocal(id, { title }); titles.current!.change(id, title) }, [patchLocal])
+  const flushTitle = useCallback((id: string) => titles.current!.flush(id), [])
+  // leaving a page (the address changes), hiding the tab or closing it: send what is waiting
+  useEffect(() => { void titles.current!.flushAll() }, [currentId])
+  useEffect(() => {
+    const q = titles.current!
+    const onHide = () => { if (document.visibilityState === 'hidden') void q.flushAll() }
+    const onUnload = (e: BeforeUnloadEvent) => { if (!q.dirty) return; void q.flushAll(); e.preventDefault() }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('beforeunload', onUnload)
+    return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('beforeunload', onUnload); void q.flushAll() }
+  }, [])
+
   const value: Ctx = {
     api, ws, loadError, tree, byId, trash, recent, expanded, toggleExpanded, touchRecent, navigate, currentId,
     getBody, cachedBody, prefetch, setCachedContent, createPage, patchPage, patchLocal, movePage, moveTo, trashPage,
-    restorePage, deleteForever, duplicatePage, toggleFavourite, notice, setNotice,
+    restorePage, deleteForever, duplicatePage, toggleFavourite, notice, setNotice, saveTitle, flushTitle, takeTitleFocus,
   }
   return <DocsCtx.Provider value={value}>{children}</DocsCtx.Provider>
 }
