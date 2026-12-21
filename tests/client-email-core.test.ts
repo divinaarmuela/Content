@@ -115,3 +115,41 @@ describe('idempotent send', () => {
     await expect(runSends('c', Array.from({ length: BATCH_CAP + 1 }, (_, i) => T(`${i}@x.invalid`)), fakeStore().deps)).rejects.toThrow()
   })
 })
+
+import { previewIndex, previewLabel, searchSends, stepPreview, type PlannedSend } from '@/app/lib/client-email-core'
+import { renderDesignHtml, BUILT_IN_TEMPLATES } from '@/app/lib/email-design-core'
+
+describe('Preview as — every ticked person', () => {
+  const list: PlannedSend[] = [
+    { clientId: 'a', clientName: 'Acme Cafe', email: 'sam@acme.invalid', firstName: 'Sam', name: 'Sam Smith' },
+    { clientId: 'b', clientName: 'TKBG', email: 'justin@tkbg.invalid', firstName: 'Justin', name: 'Justin Engelke' },
+    { clientId: 'c', clientName: 'Cafe C', email: 'info@c.invalid', firstName: '', name: '' },
+  ]
+  it('labels each person', () => {
+    expect(previewLabel(list[1])).toBe('TKBG · Justin Engelke · justin@tkbg.invalid')
+    expect(previewLabel(list[2])).toBe('Cafe C · info@c.invalid')
+  })
+  it('steps with wrap-around', () => {
+    expect(stepPreview(0, 1, 3)).toBe(1)
+    expect(stepPreview(2, 1, 3)).toBe(0)
+    expect(stepPreview(0, -1, 3)).toBe(2)
+    expect(stepPreview(0, 1, 0)).toBe(0)
+  })
+  it('defaults to the first ticked, and falls back when the chosen one is unticked', () => {
+    expect(previewIndex(list, null)).toBe(0)
+    expect(previewIndex(list, 'justin@tkbg.invalid')).toBe(1)
+    expect(previewIndex(list, 'gone@x.invalid')).toBe(0)
+  })
+  it('searches by client, name or address', () => {
+    expect(searchSends(list, 'engelke').map(s => s.email)).toEqual(['justin@tkbg.invalid'])
+    expect(searchSends(list, ' ')).toHaveLength(3)
+  })
+  it('each person gets their own name and business in the email', () => {
+    const d = BUILT_IN_TEMPLATES[2].design
+    const html = (s: PlannedSend) => renderDesignHtml(d, { subject: 's', preheader: 'p', firstName: s.firstName, business: s.clientName, unsubscribeUrl: 'https://u' })
+    expect(html(list[1])).toContain('Hi Justin,')
+    expect(html(list[1])).toContain('What it means for TKBG')
+    expect(html(list[2])).toContain('Hi there,')
+    expect(html(list[0])).not.toContain('Justin')
+  })
+})

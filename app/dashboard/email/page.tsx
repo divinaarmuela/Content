@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Monitor, Send, Smartphone, Sparkles, Eye, Shuffle, PenLine, Save, Pencil, Trash2, Undo2, Redo2, Wand2 } from 'lucide-react'
+import { Monitor, Send, Smartphone, Sparkles, Eye, Shuffle, PenLine, Save, Pencil, Trash2, Undo2, Redo2, Wand2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,7 +12,10 @@ import PageTitle from '../ui/PageTitle'
 import Chip from '../ui/Chip'
 import TickBox from '../ui/TickBox'
 import ConfirmAction from '../ConfirmAction'
-import { defaultSelection, selectedSends, summaryLine, type RecipientClient } from '../../lib/client-email-core'
+import {
+  SAMPLE_PERSON, defaultSelection, personalise, previewIndex, previewLabel, searchSends, selectedSends, stepPreview, summaryLine,
+  type RecipientClient,
+} from '../../lib/client-email-core'
 import {
   BUILT_IN_TEMPLATES, docProblem, renderDesignHtml, sanitizeDoc, type Design, type EmailDoc,
 } from '../../lib/email-design-core'
@@ -96,7 +99,14 @@ export default function ClientEmailsPage() {
   useEffect(() => { load().then(j => { if (j) setPicked(new Set(defaultSelection(j.recipients))) }) }, [load])
 
   const sends = useMemo(() => (data ? selectedSends(data.recipients, picked) : []), [data, picked])
-  const sample = sends[0] ?? { firstName: 'Sarah', clientName: 'Your Business' }
+  /** PREVIEW AS: every ticked person, one at a time (the owner, 21 Dec 2026: "where's the preview for each client") */
+  const [previewEmail, setPreviewEmail] = useState<string | null>(null)
+  const [previewQuery, setPreviewQuery] = useState('')
+  const previewAt = previewIndex(sends, previewEmail)
+  const previewed = sends[previewAt] ?? null
+  const sample = previewed ?? SAMPLE_PERSON
+  const stepTo = (delta: number) => { if (sends.length) setPreviewEmail(sends[stepPreview(previewAt, delta, sends.length)].email) }
+  const previewChoices = useMemo(() => searchSends(sends, previewQuery).slice(0, 200), [sends, previewQuery])
   const clean = useMemo(() => sanitizeDoc(doc), [doc])
   const preview = useMemo(
     () => renderDesignHtml(clean.design, { firstName: sample.firstName, business: sample.clientName, subject: clean.subject, preheader: clean.preheader, unsubscribeUrl: '#unsubscribe', preview: true }),
@@ -296,15 +306,36 @@ export default function ClientEmailsPage() {
         </section>
 
         <section className="min-w-0 rounded-card border border-border bg-surface p-3 min-[761px]:sticky min-[761px]:top-4">
-          <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <span className="truncate text-sm font-medium">Preview{sends[0] ? ` — as ${sends[0].firstName || 'there'} at ${sends[0].clientName} sees it` : ''}</span>
-            <div className="flex shrink-0 gap-1">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="text-sm font-medium">Preview</span>
+            <div className="flex flex-wrap gap-1">
               <Button size="sm" variant="outline" disabled={!hist.past.length || busy !== null} onClick={() => { setHist(undo); setChanges(null) }} aria-label="Undo" title="Undo"><Undo2 className="h-4 w-4" /></Button>
               <Button size="sm" variant="outline" disabled={!hist.future.length || busy !== null} onClick={() => { setHist(redo); setChanges(null) }} aria-label="Redo" title="Redo"><Redo2 className="h-4 w-4" /></Button>
               <span className="mx-1 w-px self-stretch bg-border" />
               <Button size="sm" variant={width === 'desktop' ? 'default' : 'outline'} onClick={() => setWidth('desktop')} aria-label="Desktop width"><Monitor className="h-4 w-4" /></Button>
               <Button size="sm" variant={width === 'phone' ? 'default' : 'outline'} onClick={() => setWidth('phone')} aria-label="Phone width"><Smartphone className="h-4 w-4" /></Button>
             </div>
+          </div>
+          <div className="mb-2 space-y-1.5 px-1">
+            {previewed ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Preview as</span>
+                <Button size="sm" variant="outline" aria-label="Previous person" disabled={sends.length < 2} onClick={() => stepTo(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                <select aria-label="Preview as" value={previewed.email} onChange={e => setPreviewEmail(e.target.value)}
+                  className="h-9 min-w-0 flex-1 basis-48 rounded-md border border-border bg-background px-2 text-sm">
+                  {!previewChoices.some(x => x.email === previewed.email) && <option value={previewed.email}>{previewLabel(previewed)}</option>}
+                  {previewChoices.map(x => <option key={x.email} value={x.email}>{previewLabel(x)}</option>)}
+                </select>
+                <Button size="sm" variant="outline" aria-label="Next person" disabled={sends.length < 2} onClick={() => stepTo(1)}><ChevronRight className="h-4 w-4" /></Button>
+                <span className="text-xs tabular-nums text-muted-foreground">{previewAt + 1} of {sends.length}</span>
+              </div>
+            ) : null}
+            {previewed && sends.length > 8 ? (
+              <Input value={previewQuery} onChange={e => setPreviewQuery(e.target.value)} placeholder={`Find one of the ${sends.length} people by name, client or email`} className="h-9" />
+            ) : !previewed ? (
+              <p className="text-xs text-amber-700 dark:text-amber-300">Tick someone below to preview their email — showing a sample for now.</p>
+            ) : null}
+            <p className="truncate text-xs"><span className="text-muted-foreground">Subject: </span>{personalise(clean.subject, { firstName: sample.firstName, business: sample.clientName }) || <span className="text-muted-foreground">(none yet)</span>}</p>
           </div>
           <div className="relative flex justify-center overflow-hidden rounded-inner bg-paper">
             <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[70vh] min-h-[520px] bg-white min-[761px]:h-[calc(100vh-17rem)]" style={{ width: width === 'phone' ? 390 : '100%', maxWidth: '100%' }} />
@@ -361,7 +392,7 @@ export default function ClientEmailsPage() {
         {problem && <p className="mt-1 text-sm text-amber-700">{problem}</p>}
         {notice && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{notice}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={test} disabled={!!problem || busy !== null}><Eye className="mr-2 h-4 w-4" />{busy === 'test' ? 'Sending test…' : 'Send me a test'}</Button>
+          <Button variant="outline" onClick={test} disabled={!!problem || busy !== null}><Eye className="mr-2 h-4 w-4" />{busy === 'test' ? 'Sending test…' : `Send me a test${previewed ? ` (as ${previewed.firstName || previewed.name || previewed.email})` : ''}`}</Button>
           <ConfirmAction destructive={false}
             title={`Send this email to ${sends.length} ${sends.length === 1 ? 'person' : 'people'}?`}
             body={`“${clean.subject}” goes to ${summaryLine(sends).replace(/^This goes to /, '')}, one email each. It cannot be taken back once sent.`}

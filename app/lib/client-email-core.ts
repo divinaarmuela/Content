@@ -142,15 +142,16 @@ export function defaultSelection(rows: RecipientClient[]): string[] {
 }
 
 /** What will actually be sent from a selection: only "ok" addresses, one per address across clients. */
-export function selectedSends(rows: RecipientClient[], keys: Iterable<string>): { clientId: string; clientName: string; email: string; firstName: string }[] {
+export interface PlannedSend { clientId: string; clientName: string; email: string; firstName: string; name: string }
+export function selectedSends(rows: RecipientClient[], keys: Iterable<string>): PlannedSend[] {
   const want = new Set(keys)
   const once = new Set<string>()
-  const out: { clientId: string; clientName: string; email: string; firstName: string }[] = []
+  const out: PlannedSend[] = []
   for (const r of rows) {
     for (const a of r.addresses) {
       if (!want.has(a.key) || a.flag !== 'ok' || once.has(a.email)) continue
       once.add(a.email)
-      out.push({ clientId: r.clientId, clientName: r.clientName, email: a.email, firstName: a.firstName })
+      out.push({ clientId: r.clientId, clientName: r.clientName, email: a.email, firstName: a.firstName, name: a.name })
     }
   }
   return out
@@ -168,4 +169,27 @@ export function emailKey(email: string): string {
 }
 export function sendId(campaignId: string, email: string): string {
   return `${campaignId}__${emailKey(email)}`
+}
+
+// ---- "Preview as": each person the email will go to ------------------------------------------------------------
+
+export const SAMPLE_PERSON = { firstName: 'Sarah', clientName: 'Your Business' }
+
+/** "Acme Cafe · Sam Smith · sam@acme.com.au" — the line in the Preview as list. */
+export function previewLabel(s: PlannedSend): string {
+  return [s.clientName, s.name || s.firstName, s.email].filter(Boolean).join(' · ')
+}
+/** Step through the ticked people with ‹ ›, wrapping round at either end. */
+export function stepPreview(i: number, delta: number, n: number): number {
+  if (n <= 0) return 0
+  return (((i + delta) % n) + n) % n
+}
+/** Who is previewed: the chosen address while it is still ticked, otherwise the first ticked person. */
+export function previewIndex(list: PlannedSend[], email: string | null): number {
+  const i = email ? list.findIndex(s => s.email === email) : -1
+  return i < 0 ? 0 : i
+}
+export function searchSends(list: PlannedSend[], q: string): PlannedSend[] {
+  const t = q.trim().toLowerCase()
+  return t ? list.filter(s => previewLabel(s).toLowerCase().includes(t)) : list
 }
