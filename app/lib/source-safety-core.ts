@@ -30,6 +30,8 @@ export type SourceFacts = {
   extraStreams?: number | null
   bytes?: number | null
   videoKbps?: number | null
+  /** duration — with bytes gives the bitrate when no probe ran */
+  seconds?: number | null
 }
 
 /** Networks a video is posted to as a file — every one of them gets the same safe shape. */
@@ -38,6 +40,13 @@ export const VIDEO_PLATFORMS: readonly Platform[] = [
 ] as Platform[]
 
 const MB = 1024 * 1024
+
+/**
+ * A .mov above this overall bitrate is treated as a master (ProRes / DNx) when its codec is unknown.
+ * ProRes 422 at 1080p is always well above it (Alia's 21 Dec master: ~88 Mbps); ordinary iPhone / export
+ * H.264 .movs run ~8–25 Mbps, so they go out as before.
+ */
+export const MASTER_MOV_KBPS = 40_000
 
 function extensionOf(url: string): string {
   try {
@@ -60,18 +69,8 @@ export function unsafeSourceReason(
   src: SourceFacts,
   limits: { maxMB?: number | null; maxKbps?: number | null } = {},
 ): string | null {
-  const ext = extensionOf(src.url)
-  const mime = String(src.mime ?? '').toLowerCase()
-  const container = String(src.container ?? '').toLowerCase()
-
-  if (mime && mime.startsWith('video/') && mime !== 'video/mp4') return `the file is ${mime}, not an MP4`
-  if (container) {
-    // ffprobe names mp4 and mov the same family ('mov,mp4,m4a,…'); only trust it when the name is plainly mp4
-    if (container.includes('quicktime') || container === 'mov') return 'the file is a QuickTime .mov, not an MP4'
-  }
-  if (ext && ext !== 'mp4' && ext !== 'm4v') return `the file is a .${ext}, not an .mp4`
-  if (!ext && !mime && !container) return 'the file type is unknown'
-
+  // REFINED 21 Dec 2026 (owner): a .mov is NOT unsafe by itself — Instagram published 84 of our 306 .mov jobs
+  // fine (ordinary H.264 iPhone/export files). Only the real masters fail, so judge the codec when we know it.
   const vc = String(src.videoCodec ?? '').toLowerCase()
   if (vc && vc !== 'h264') return `the video is ${vc}, not H.264`
   const pf = String(src.pixFmt ?? '').toLowerCase()
@@ -80,6 +79,16 @@ export function unsafeSourceReason(
   const ac = String(src.audioCodec ?? '').toLowerCase()
   if (ac && ac !== 'aac') return `the sound is ${ac}, not AAC`
   if (src.extraStreams != null && src.extraStreams > 0) return 'the file carries extra tracks (timecode or data)'
+
+  // Codec unknown (old upload, probe not run): only a .mov whose bitrate says "master" gets a copy.
+  if (!vc) {
+    const ext = extensionOf(src.url)
+    const mime = String(src.mime ?? '').toLowerCase()
+    const container = String(src.container ?? '').toLowerCase()
+    const isMov = ext === 'mov' || mime === 'video/quicktime' || container.includes('quicktime') || container === 'mov'
+    const kbps = src.videoKbps ?? (src.bytes != null && src.seconds ? (src.bytes * 8) / 1000 / src.seconds : null)
+    if (isMov && kbps != null && kbps > MASTER_MOV_KBPS) return `the .mov runs at ${Math.round(kbps / 1000)} Mbps — a master file (ProRes-like), not a phone/export video`
+  }
   if (limits.maxMB && src.bytes != null && src.bytes > limits.maxMB * MB) return `the file is over ${limits.maxMB} MB`
   if (limits.maxKbps && src.videoKbps != null && src.videoKbps > limits.maxKbps) return `the bitrate is over ${limits.maxKbps} kbps`
   return null

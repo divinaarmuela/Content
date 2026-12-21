@@ -12,7 +12,7 @@ const MB = 1024 * 1024
 describe('every platform gets a platform-safe MP4 (Alia, 21 Dec 2026)', () => {
   it('the ProRes 422 10-bit .mov with PCM and a timecode track is unsafe on every count', () => {
     const prores = { url: MOV, mime: 'video/quicktime', videoCodec: 'prores', pixFmt: 'yuv422p10le', bitDepth: 10, audioCodec: 'pcm_s16le', extraStreams: 1, bytes: 218 * MB }
-    expect(unsafeSourceReason(prores)).toMatch(/quicktime|mov/i)
+    expect(unsafeSourceReason(prores)).toMatch(/prores/)
     for (const p of ['instagram', 'facebook', 'tiktok'] as const) expect(needsSafeCopy(prores, p)).toBe(true)
     // each fact alone is enough, even on an .mp4
     expect(unsafeSourceReason({ url: MP4, videoCodec: 'prores' })).toMatch(/prores/)
@@ -41,6 +41,19 @@ describe('every platform gets a platform-safe MP4 (Alia, 21 Dec 2026)', () => {
   it('a small mp4 still goes as it is to Instagram and Facebook', () => {
     const probe = { url: MP4, type: 'video' as const, bytes: 40 * MB, seconds: 30 }
     expect(channelsNeedingCopy({ probes: [probe], platforms: ['instagram', 'facebook'] })).toEqual([])
+  })
+
+  it('an ordinary iPhone H.264 .mov goes as before (no copy for IG/FB)', () => {
+    const iphone = { url: MOV, mime: 'video/quicktime', videoCodec: 'h264', pixFmt: 'yuv420p', bitDepth: 8, audioCodec: 'aac', extraStreams: 0, bytes: 45 * MB, seconds: 30 }
+    expect(needsSafeCopy(iphone, 'instagram')).toBe(false)
+    expect(channelsNeedingCopy({ probes: [{ ...iphone, type: 'video' as const }], platforms: ['instagram', 'facebook'] })).toEqual([])
+  })
+
+  it('unknown codec: an 88 Mbps .mov is a master and gets a copy; a 12 Mbps .mov does not', () => {
+    const master = { url: MOV, type: 'video' as const, bytes: 330 * MB, seconds: 30 } // ~92 Mbps
+    expect(channelsNeedingCopy({ probes: [master], platforms: ['instagram', 'facebook'] }).sort()).toEqual(['facebook', 'instagram'])
+    const phone = { url: MOV, type: 'video' as const, bytes: 45 * MB, seconds: 30 } // ~12.6 Mbps
+    expect(channelsNeedingCopy({ probes: [phone], platforms: ['instagram', 'facebook'] })).toEqual([])
   })
 
   it('a channel with its own file is not asked for a copy', () => {
