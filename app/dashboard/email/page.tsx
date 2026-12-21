@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Monitor, Send, Smartphone, Sparkles, Eye, Shuffle, PenLine, Save, Pencil, Trash2 } from 'lucide-react'
+import { Monitor, Send, Smartphone, Sparkles, Eye, Shuffle, PenLine, Save, Pencil, Trash2, Undo2, Redo2, Wand2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,6 +19,7 @@ import {
 import DesignEditor from './DesignEditor'
 import StepLog from './StepLog'
 import { applyStep, ndjsonReader, type Step } from '../../lib/email-ai-core'
+import { record, redo, replace, startHistory, undo, type History } from '../../lib/email-edit-core'
 
 /**
  * CLIENT EMAILS (the owner, 21 Dec 2026). One page, three steps: design it (AI, a template, or by hand), check who it
@@ -34,6 +35,7 @@ type Loaded = { recipients: RecipientClient[]; campaigns: Campaign[]; templates:
 
 const START: EmailDoc = { subject: '', preheader: '', design: BUILT_IN_TEMPLATES[0].design }
 const CHUNK = 50
+const EDIT_TITLE = 'Changing it with AI'
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 async function api(body: unknown) {
@@ -47,7 +49,24 @@ export default function ClientEmailsPage() {
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [brief, setBrief] = useState('')
-  const [doc, setDoc] = useState<EmailDoc>(START)
+  /** the email, with undo/redo (10 steps) — every change, by hand or by the AI */
+  const [hist, setHist] = useState<History<EmailDoc>>(() => startHistory(START))
+  const doc = hist.present
+  const lastTyped = useRef(0)
+  /** a change; typing in quick succession is one undo step, an AI change or a template is always its own */
+  const setDoc = useCallback((f: EmailDoc | ((d: EmailDoc) => EmailDoc), opts: { step?: boolean } = {}) => setHist(h => {
+    const next = typeof f === 'function' ? f(h.present) : f
+    const now = Date.now()
+    const together = !opts.step && h.past.length > 0 && now - lastTyped.current < 1500
+    lastTyped.current = opts.step ? 0 : now
+    return together ? replace(h, next) : record(h, next)
+  }), [])
+  const [keepPhotos, setKeepPhotos] = useState(true)
+  const [keepWords, setKeepWords] = useState(true)
+  /** the brief the current AI design was made from: "Keep my words" only applies while it is unchanged */
+  const [designedFrom, setDesignedFrom] = useState('')
+  const [instruction, setInstruction] = useState('')
+  const [changes, setChanges] = useState<string[] | null>(null)
   const [from, setFrom] = useState<string>(BUILT_IN_TEMPLATES[0].id)
   const [aiDesigned, setAiDesigned] = useState(false)
   const [saveName, setSaveName] = useState<string | null>(null)
@@ -58,7 +77,7 @@ export default function ClientEmailsPage() {
   const logStep = (st: Step) => setLog(l => (l ? { ...l, steps: applyStep(l.steps, st) } : l))
   const [width, setWidth] = useState<'desktop' | 'phone'>('desktop')
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [busy, setBusy] = useState<null | 'design' | 'words' | 'test' | 'send' | 'save'>(null)
+  const [busy, setBusy] = useState<null | 'design' | 'edit' | 'words' | 'test' | 'send' | 'save'>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ subject: string; html: string; recipients: RecipientLine[] } | null>(null)
   /** a send the sending limit stopped: same campaign id, so Continue skips everyone already sent */
@@ -87,30 +106,56 @@ export default function ClientEmailsPage() {
   const setDesign = (design: Design) => setDoc(d => ({ ...d, design }))
   const templates = [...BUILT_IN_TEMPLATES.map(t => ({ ...t, builtIn: true })), ...(data?.templates ?? []).map(t => ({ ...t, builtIn: false }))]
 
-  async function design(different: boolean) {
-    setBusy('design')
-    setLog({ title: different ? 'Changing the design' : 'Designing with AI', steps: [], startedAt: Date.now(), running: true })
-    try {
-      const res = await fetch('/api/client-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'design', stream: true, brief, different: different ? clean.design : null }) })
-      if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? `Something went wrong (${res.status})`) }
-      const read = ndjsonReader()
-      const reader = res.body.getReader()
-      const dec = new TextDecoder()
-      let result: { doc: EmailDoc; sources?: string[]; notes?: string[] } | null = null
-      for (;;) {
-        const { value, done } = await reader.read()
-        for (const ev of read(done ? '\n' : dec.decode(value, { stream: true })) as { type: string; step?: Step; error?: string; doc?: EmailDoc; sources?: string[]; notes?: string[] }[]) {
-          if (ev.type === 'step' && ev.step) logStep(ev.step)
-          else if (ev.type === 'result' && ev.doc) result = { doc: ev.doc, sources: ev.sources, notes: ev.notes }
-          else if (ev.type === 'error') throw new Error(ev.error ?? 'The design stopped')
-        }
-        if (done) break
+  /** a streamed AI job: its steps go to the log as they come; the final answer comes back */
+  async function streamJob<T>(body: Record<string, unknown>, title: string): Promise<T> {
+    setLog({ title, steps: [], startedAt: Date.now(), running: true })
+    const res = await fetch('/api/client-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, stream: true }) })
+    if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? `Something went wrong (${res.status})`) }
+    const read = ndjsonReader()
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let result: T | null = null
+    for (;;) {
+      const { value, done } = await reader.read()
+      for (const ev of read(done ? '\n' : dec.decode(value, { stream: true })) as ({ type: string; step?: Step; error?: string } & Record<string, unknown>)[]) {
+        if (ev.type === 'step' && ev.step) logStep(ev.step)
+        else if (ev.type === 'result') result = ev as unknown as T
+        else if (ev.type === 'error') throw new Error(ev.error ?? 'It stopped')
       }
-      if (!result) throw new Error('The design stopped before it finished — try again')
-      setDoc(result.doc); setAiDesigned(true); setFrom(''); setAiInfo({ sources: result.sources ?? [], notes: result.notes ?? [] })
+      if (done) break
+    }
+    if (!result) throw new Error('It stopped before it finished — try again')
+    return result
+  }
+
+  async function design(different: boolean) {
+    setBusy('design'); setChanges(null)
+    const sameBrief = brief.trim() === designedFrom.trim()
+    try {
+      const r = await streamJob<{ doc: EmailDoc; sources?: string[]; notes?: string[] }>({
+        action: 'design', brief, different: different ? clean.design : null,
+        keepPhotos: different ? keepPhotos : false,
+        keepWords: different && keepWords && sameBrief ? { subject: clean.subject, preheader: clean.preheader } : null,
+      }, different ? 'Changing the design' : 'Designing with AI')
+      setDoc(r.doc, { step: true }); setAiDesigned(true); setFrom(''); setDesignedFrom(brief)
+      setAiInfo({ sources: r.sources ?? [], notes: r.notes ?? [] })
       logStep({ id: 'done', label: 'Done — change anything you like', state: 'done' })
     } catch (e) {
       const m = e instanceof Error ? e.message : 'The AI could not design it'
+      logStep({ id: 'done', label: 'Stopped', state: 'failed', detail: m })
+      toast.error(m)
+    } finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
+  }
+  async function edit() {
+    setBusy('edit'); setChanges(null)
+    try {
+      const r = await streamJob<{ doc: EmailDoc; changes: string[]; sources?: string[]; notes?: string[] }>({ action: 'edit', doc: clean, instruction }, EDIT_TITLE)
+      setDoc(r.doc, { step: true }); setChanges(r.changes)
+      setAiInfo({ sources: r.sources ?? [], notes: r.notes ?? [] })
+      logStep({ id: 'done', label: 'Done — Undo puts it back', state: 'done' })
+      setInstruction('')
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'The AI could not change it'
       logStep({ id: 'done', label: 'Stopped', state: 'failed', detail: m })
       toast.error(m)
     } finally { setBusy(null); setLog(l => (l ? { ...l, running: false } : l)) }
@@ -120,7 +165,7 @@ export default function ClientEmailsPage() {
     setLog({ title: 'Writing the words with AI', steps: [{ id: 'read', label: `Reading your layout — ${clean.design.blocks.length} blocks`, state: 'done' }, { id: 'write', label: 'Writing new words for the brief', state: 'running' }], startedAt: Date.now(), running: true })
     try {
       const j = await api({ action: 'words', brief, design: clean.design })
-      setDoc({ subject: j.subject, preheader: j.preheader, design: j.design })
+      setDoc({ subject: j.subject, preheader: j.preheader, design: j.design }, { step: true })
       logStep({ id: 'write', label: 'Writing new words for the brief', state: 'done' })
       logStep({ id: 'done', label: 'Done — same layout, new words', state: 'done' })
     } catch (e) {
@@ -133,7 +178,7 @@ export default function ClientEmailsPage() {
     const t = templates.find(x => x.id === id)
     if (!t) return
     setFrom(id); setAiDesigned(false)
-    setDoc(d => ({ ...d, design: t.design }))
+    setDoc(d => ({ ...d, design: t.design }), { step: true })
   }
   async function templateAction(body: Record<string, unknown>, done: string) {
     setBusy('save')
@@ -215,10 +260,16 @@ export default function ClientEmailsPage() {
               {aiDesigned && <Button variant="outline" onClick={() => design(true)} disabled={!brief.trim() || busy !== null}><Shuffle className="mr-2 h-4 w-4" />Change the design</Button>}
               <Button variant="outline" onClick={words} disabled={!brief.trim() || busy !== null} title="Keeps this layout and colours; writes new words for the brief"><PenLine className="mr-2 h-4 w-4" />{busy === 'words' ? 'Writing…' : 'Write the words with AI'}</Button>
             </div>
+            {aiDesigned && (
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+                <label className="inline-flex items-center gap-2"><TickBox checked={keepPhotos} onChange={setKeepPhotos} label="Keep my photos" />Keep my photos</label>
+                <label className="inline-flex items-center gap-2"><TickBox checked={keepWords} onChange={setKeepWords} label="Keep my words" />Keep my words{brief.trim() !== designedFrom.trim() && <span className="text-muted-foreground"> (not while the brief has changed)</span>}</label>
+              </div>
+            )}
             <p className="mt-1.5 text-xs text-muted-foreground">“Design with AI” makes a whole new layout and can take up to a minute. “Write the words with AI” keeps your layout and only changes the text.</p>
           </div>
 
-          {log && <StepLog title={log.title} steps={log.steps} startedAt={log.startedAt} running={log.running} />}
+          {log && log.title !== EDIT_TITLE && <StepLog title={log.title} steps={log.steps} startedAt={log.startedAt} running={log.running} />}
           {aiInfo && !log?.running && (aiInfo.sources.length > 0 || aiInfo.notes.length > 0) && (
             <div className="space-y-1 text-xs text-muted-foreground">
               {aiInfo.sources.length > 0 && <p>Looked at: {aiInfo.sources.join(', ')}</p>}
@@ -248,13 +299,32 @@ export default function ClientEmailsPage() {
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
             <span className="truncate text-sm font-medium">Preview{sends[0] ? ` — as ${sends[0].firstName || 'there'} at ${sends[0].clientName} sees it` : ''}</span>
             <div className="flex shrink-0 gap-1">
+              <Button size="sm" variant="outline" disabled={!hist.past.length || busy !== null} onClick={() => { setHist(undo); setChanges(null) }} aria-label="Undo" title="Undo"><Undo2 className="h-4 w-4" /></Button>
+              <Button size="sm" variant="outline" disabled={!hist.future.length || busy !== null} onClick={() => { setHist(redo); setChanges(null) }} aria-label="Redo" title="Redo"><Redo2 className="h-4 w-4" /></Button>
+              <span className="mx-1 w-px self-stretch bg-border" />
               <Button size="sm" variant={width === 'desktop' ? 'default' : 'outline'} onClick={() => setWidth('desktop')} aria-label="Desktop width"><Monitor className="h-4 w-4" /></Button>
               <Button size="sm" variant={width === 'phone' ? 'default' : 'outline'} onClick={() => setWidth('phone')} aria-label="Phone width"><Smartphone className="h-4 w-4" /></Button>
             </div>
           </div>
           <div className="relative flex justify-center overflow-hidden rounded-inner bg-paper">
-            <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[70vh] min-h-[520px] bg-white min-[761px]:h-[calc(100vh-8.5rem)]" style={{ width: width === 'phone' ? 390 : '100%', maxWidth: '100%' }} />
-            {busy === 'design' && <div className="absolute inset-0 grid place-items-center bg-background/60 text-sm font-medium backdrop-blur-[1px]">Designing…</div>}
+            <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[70vh] min-h-[520px] bg-white min-[761px]:h-[calc(100vh-17rem)]" style={{ width: width === 'phone' ? 390 : '100%', maxWidth: '100%' }} />
+            {(busy === 'design' || busy === 'edit') && <div className="absolute inset-0 grid place-items-center bg-background/60 text-sm font-medium backdrop-blur-[1px]">{busy === 'edit' ? 'Changing…' : 'Designing…'}</div>}
+          </div>
+          <div className="mt-3 space-y-2 px-1">
+            <p className="text-sm font-medium">Ask AI to change it</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input value={instruction} onChange={e => setInstruction(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && instruction.trim() && busy === null) void edit() }}
+                placeholder="e.g. make the heading bigger · add a section about our holiday hours · make the button red" />
+              <Button onClick={edit} disabled={!instruction.trim() || busy !== null} className="shrink-0"><Wand2 className="mr-2 h-4 w-4" />{busy === 'edit' ? 'Changing…' : 'Change it'}</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Only what you ask changes — your other words, colours and photos stay as they are. Undo puts it back.</p>
+            {log && log.title === EDIT_TITLE && <StepLog title={log.title} steps={log.steps} startedAt={log.startedAt} running={log.running} />}
+            {changes && (
+              <div className="rounded-inner bg-paper p-2.5 text-[13px]">
+                <span className="font-medium">What changed: </span>{changes.join(' · ')}
+                <button type="button" className="ml-2 text-[#1838E0] underline" onClick={() => { setHist(undo); setChanges(null) }}>Undo</button>
+              </div>
+            )}
           </div>
         </section>
       </div>

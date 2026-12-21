@@ -4,7 +4,7 @@ import { DbError, NULL_ETAG, table } from '@/lib/db'
 import type { Client, ClientContact, EmailCampaign, EmailOptout, EmailSend, EmailTemplate } from '@/lib/db-types'
 import Anthropic from '@anthropic-ai/sdk'
 import { aiClient, aiError, writerModel } from './ai-gateway'
-import { designEmail, type AnyBlock, type DesignAnswer, type OnStep } from './email-ai-core'
+import { designEmail, editEmail, type AnyBlock, type DesignAnswer, type EditAnswer, type OnStep, type RedesignOpts } from './email-ai-core'
 import { keepStockPhoto, searchStock, stockConfigured } from './email-photos'
 import { sendCampaignEmail } from './mailer'
 import { isTestClient } from './test-clients-core'
@@ -96,15 +96,24 @@ async function claudeWithSearch(client: Anthropic, system: string, user: string,
 }
 
 /** "Design with AI" and "Change the design": a whole design (JSON, never HTML), then licensed photos for its slots. */
-export async function designWithAi(brief: string, opts: { different?: Design | null } = {}, onStep?: OnStep): Promise<DesignAnswer> {
+function aiDeps() {
   const claude = directClaude()
+  return {
+    search: claude ? (system: string, user: string, on?: (b: AnyBlock) => void) => claudeWithSearch(claude, system, user, on) : null,
+    plain: askAi,
+    photos: stockConfigured() ? { search: searchStock, keep: keepStockPhoto } : null,
+  }
+}
+
+export async function designWithAi(brief: string, opts: { different?: Design | null } & RedesignOpts = {}, onStep?: OnStep): Promise<DesignAnswer> {
   try {
-    return await designEmail(brief, opts.different ?? null, {
-      search: claude ? (system, user, on) => claudeWithSearch(claude, system, user, on) : null,
-      plain: askAi,
-      photos: stockConfigured() ? { search: searchStock, keep: keepStockPhoto } : null,
-    }, onStep)
+    return await designEmail(brief, opts.different ?? null, aiDeps(), onStep, { keepPhotos: opts.keepPhotos, keepWords: opts.keepWords })
   } catch (e) { return { ok: false, error: aiError(e, 'design the email') } }
+}
+
+/** "Ask AI to change it": only what the instruction asks changes (email-edit-core holds it to that). */
+export async function editWithAi(current: EmailDoc, instruction: string, onStep?: OnStep): Promise<EditAnswer> {
+  try { return await editEmail(current, instruction, aiDeps(), onStep) } catch (e) { return { ok: false, error: aiError(e, 'change the email') } }
 }
 
 /** "Write the words with AI": the layout stays exactly as it is; only the words change. */

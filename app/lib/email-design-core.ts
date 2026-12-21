@@ -513,11 +513,12 @@ export function urlsIn(text: string): Set<string> {
   return new Set((String(text ?? '').match(/https:\/\/[^\s<>"')]+/g) ?? []).map(u => safeUrl(u)).filter((u): u is string => !!u))
 }
 
-export function parseAiDesign(text: string, brief: string): { ok: true; doc: EmailDoc } | { ok: false; error: string } {
+/** `alsoAllowed`: picture addresses already in the design being changed (an edit may keep them). */
+export function parseAiDesign(text: string, brief: string, alsoAllowed: Iterable<string> = []): { ok: true; doc: EmailDoc } | { ok: false; error: string } {
   const j = firstJson(text)
   if (!j) return { ok: false, error: 'The AI’s answer was cut off or garbled. Try again.' }
   const doc = sanitizeDoc(noTags({ subject: j.subject, preheader: j.preheader, design: { theme: j.theme, blocks: j.blocks } }))
-  doc.design = keepOnlyGivenImages(doc.design, urlsIn(brief))
+  doc.design = keepOnlyGivenImages(doc.design, new Set([...urlsIn(brief), ...alsoAllowed]))
   if (!doc.subject.trim() || doc.design.blocks.length < 2) return { ok: false, error: 'The AI left out the subject or the body. Try again.' }
   return { ok: true, doc }
 }

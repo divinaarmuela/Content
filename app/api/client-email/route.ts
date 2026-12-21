@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { requireRole, authzErrorResponse, type TeamUser } from '@/app/lib/authz'
 import {
-  addContact, asDoc, deleteTemplate, designWithAi, getCampaign, listCampaigns, listTemplates, loadRecipients,
+  addContact, asDoc, deleteTemplate, designWithAi, editWithAi, getCampaign, listCampaigns, listTemplates, loadRecipients,
   renameTemplate, saveTemplate, sendChunk, sendTest, wordsWithAi,
 } from '@/app/lib/client-email'
 import { BATCH_CAP } from '@/app/lib/client-email-send-core'
 import { sanitizeDesign } from '@/app/lib/email-design-core'
+import type { OnStep } from '@/app/lib/email-ai-core'
 
 /**
  * CLIENT EMAILS (the owner, 21 Dec 2026) — a super admin's only. GET: who it would go to, the emails already sent and
@@ -37,6 +38,23 @@ export async function GET(req: Request) {
   } catch (e) { return fail(e) }
 }
 
+/** LIVE PROGRESS: one JSON object per line — {type:'step'} as the work happens, then {type:'result'|'error'}. */
+function streamed(run: (on: OnStep) => Promise<{ ok: true } & Record<string, unknown> | { ok: false; error: string }>): Response {
+  const enc = new TextEncoder()
+  const stream = new ReadableStream({
+    async start(ctrl) {
+      const send = (o: unknown) => { try { ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n')) } catch { /* the page went away */ } }
+      try {
+        const r = await run(step => send({ type: 'step', step }))
+        send(r.ok ? { ...r, type: 'result' } : { type: 'error', error: r.error })
+      } catch (e) {
+        send({ type: 'error', error: e instanceof Error ? e.message : 'It stopped' })
+      } finally { ctrl.close() }
+    },
+  })
+  return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
+}
+
 export async function POST(req: Request) {
   const me = await gate()
   if (me instanceof NextResponse) return me
@@ -47,24 +65,25 @@ export async function POST(req: Request) {
       case 'design': {
         const brief = String(body.brief ?? '')
         const different = body.different ? sanitizeDesign(body.different) : null
+        const kw = body.keepWords as { subject?: unknown; preheader?: unknown } | null | undefined
+        const opts = {
+          different, keepPhotos: body.keepPhotos !== false,
+          keepWords: kw ? { subject: String(kw.subject ?? ''), preheader: String(kw.preheader ?? '') } : null,
+        }
         if (!body.stream) {
-          const r = await designWithAi(brief, { different })
+          const r = await designWithAi(brief, opts)
           return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
         }
-        // LIVE PROGRESS: one JSON object per line — {type:'step'} as the work happens, then {type:'result'|'error'}
-        const enc = new TextEncoder()
-        const stream = new ReadableStream({
-          async start(ctrl) {
-            const send = (o: unknown) => { try { ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n')) } catch { /* the page went away */ } }
-            try {
-              const r = await designWithAi(brief, { different }, step => send({ type: 'step', step }))
-              send(r.ok ? { type: 'result', ...r } : { type: 'error', error: r.error })
-            } catch (e) {
-              send({ type: 'error', error: e instanceof Error ? e.message : 'The design stopped' })
-            } finally { ctrl.close() }
-          },
-        })
-        return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
+        return streamed(on => designWithAi(brief, opts, on))
+      }
+      case 'edit': {
+        const current = asDoc(body.doc)
+        const instruction = String(body.instruction ?? '')
+        if (!body.stream) {
+          const r = await editWithAi(current, instruction)
+          return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
+        }
+        return streamed(on => editWithAi(current, instruction, on))
       }
       case 'words': {
         const r = await wordsWithAi(String(body.brief ?? ''), sanitizeDesign(body.design))

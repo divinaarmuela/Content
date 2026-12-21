@@ -1,4 +1,5 @@
-import { DESIGN_SYSTEM, parseAiDesign, type Design, type EmailDoc } from './email-design-core'
+import { DESIGN_SYSTEM, designWords, parseAiDesign, type Design, type EmailDoc } from './email-design-core'
+import { EDIT_SYSTEM, carryPhotos, describeChanges, guardEdit, imageUrlsOf, needsWeb, photosOf, wantsPhotos } from './email-edit-core'
 import { PHOTOS_NOT_SET_UP, fillPhotos, type StockDeps } from './email-photos-core'
 
 /**
@@ -104,56 +105,93 @@ export function searchStepper(onStep: OnStep) {
   }
 }
 
-/** "Design with AI": Claude with web search when it can, the plain AI when it cannot; then licensed photos for every
- *  slot the AI gave a search. Errors come back in words. */
-export async function designEmail(brief: string, different: Design | null, deps: DesignDeps, onStep: OnStep = () => {}): Promise<DesignAnswer> {
+/** One AI call, with web search when it is on and wanted, the plain AI when not (or when the search fails). */
+async function ask(system: string, user: string, deps: DesignDeps, useWeb: boolean, step: (id: string, label: string, state?: Step['state'], detail?: string) => void, onStep: OnStep, notes: string[], verb: string) {
+  let content: AnyBlock[] | null = null
+  if (deps.search && useWeb) {
+    step('ask', 'Asking Claude — it may search the web first', 'running')
+    try {
+      content = await deps.search(system, user, searchStepper(onStep))
+      step('ask', 'Asking Claude — it may search the web first')
+    } catch (e) {
+      step('ask', 'Asking Claude — it may search the web first', 'failed', 'it did not answer')
+      // no credit, refused tool, timeout…: the plain AI still does it, and the page says search was skipped
+      console.error('email AI web search failed, using the plain AI', e instanceof Error ? e.message : e)
+      notes.push(`Web search could not run this time, so the AI ${verb} this without looking online.`)
+      step('websearch', 'Web search', 'failed', `Web search couldn’t run — ${verb === 'designed' ? 'designing' : 'changing it'} without it`)
+    }
+  } else if (useWeb) {
+    notes.push(`Web search is off (no Anthropic key), so the AI ${verb} this without looking online.`)
+    step('websearch', 'Web search', 'failed', `Web search is off (no Anthropic key) — ${verb === 'designed' ? 'designing' : 'changing it'} without it`)
+  }
+  if (content) return { text: replyText(content), sources: replySources(content), searched: true }
+  return { text: await deps.plain(system, user), sources: [] as string[], searched: false }
+}
+
+async function photosFor(doc: EmailDoc, deps: DesignDeps, onStep: OnStep, notes: string[]): Promise<EmailDoc> {
+  if (!wantsPhotos(doc.design)) return doc
+  if (deps.photos) return { ...doc, design: (await fillPhotos(doc.design, deps.photos, onStep)).design }
+  notes.push(`${PHOTOS_NOT_SET_UP}. The picture slots are left for you to fill.`)
+  onStep({ id: 'photos', label: 'Finding photos', state: 'failed', detail: PHOTOS_NOT_SET_UP })
+  return doc
+}
+
+export interface RedesignOpts {
+  /** "Keep my photos": the photos already in the design go into the new layout's picture slots */
+  keepPhotos?: boolean
+  /** "Keep my words": the subject, preview line and words stay; only layout, colours and style change */
+  keepWords?: { subject: string; preheader: string } | null
+}
+
+/** "Design with AI" / "Change the design": Claude with web search when it can, the plain AI when it cannot; then
+ *  licensed photos for every slot still empty. Errors come back in words. */
+export async function designEmail(brief: string, different: Design | null, deps: DesignDeps, onStep: OnStep = () => {}, opts: RedesignOpts = {}): Promise<DesignAnswer> {
   const step = (id: string, label: string, state: Step['state'] = 'done', detail?: string) => onStep({ id, label, state, ...(detail ? { detail } : {}) })
   const b = brief.trim().slice(0, 4000)
   if (!b) return { ok: false, error: 'Say what the email is about first.' }
   step('brief', different ? 'Reading your brief and the current design' : 'Reading your brief')
-  const user = designPrompt(b, different)
+  const keepWords = different && opts.keepWords ? opts.keepWords : null
+  const user = designPrompt(b, different) + (keepWords && different
+    ? `\n\nKEEP THE WORDS: use exactly these words again (same subject, same sentences), only the layout, colours and style change:\n${JSON.stringify({ subject: keepWords.subject, preheader: keepWords.preheader, blocks: designWords(different) })}`
+    : '')
   const notes: string[] = []
-  let text: string
-  let sources: string[] = []
-  let searched = false
-  let content: AnyBlock[] | null = null
-  if (deps.search) {
-    step('ask', 'Asking Claude — it may search the web for ideas first', 'running')
-    try {
-      content = await deps.search(DESIGN_SYSTEM, user, searchStepper(onStep))
-      step('ask', 'Asking Claude — it may search the web for ideas first')
-    } catch (e) {
-      step('ask', 'Asking Claude — it may search the web for ideas first', 'failed', 'it did not answer')
-      // no credit, refused tool, timeout…: the plain AI still designs it, and the page says search was skipped
-      console.error('email design web search failed, using the plain AI', e instanceof Error ? e.message : e)
-      notes.push('Web search could not run this time, so the AI designed this without looking online.')
-      step('websearch', 'Web search', 'failed', 'Web search couldn’t run — designing without it')
-    }
-  } else {
-    step('websearch', 'Web search', 'failed', 'Web search is off (no Anthropic key) — designing without it')
-  }
-  if (!content) step('design', 'Designing the layout', 'running')
-  if (content) {
-    text = replyText(content)
-    sources = replySources(content)
-    searched = true
-  } else if (deps.search) {
-    text = await deps.plain(DESIGN_SYSTEM, user)
-  } else {
-    notes.push('Web search is off (no Anthropic key), so the AI designed this without looking online.')
-    text = await deps.plain(DESIGN_SYSTEM, user)
-  }
-  const parsed = parseAiDesign(text, b)
+  const r = await ask(DESIGN_SYSTEM, user, deps, true, step, onStep, notes, 'designed')
+  step('design', 'Designing the layout', 'running')
+  const parsed = parseAiDesign(r.text, b, different ? imageUrlsOf(different) : [])
   if (!parsed.ok) { step('design', 'Designing the layout', 'failed', parsed.error); return parsed }
   step('design', `Designing the layout — ${parsed.doc.design.blocks.length} blocks`)
   let doc = parsed.doc
-  const wanted = JSON.stringify(doc.design).includes('"query"')
-  if (wanted && deps.photos) {
-    const r = await fillPhotos(doc.design, deps.photos, onStep)
-    doc = { ...doc, design: r.design }
-  } else if (wanted) {
-    notes.push(`${PHOTOS_NOT_SET_UP}. The picture slots are left for you to fill.`)
-    step('photos', 'Finding photos', 'failed', PHOTOS_NOT_SET_UP)
+  if (keepWords) doc = { ...doc, subject: keepWords.subject || doc.subject, preheader: keepWords.preheader || doc.preheader }
+  if (different && opts.keepPhotos !== false && photosOf(different).length) {
+    doc = { ...doc, design: carryPhotos(different, doc.design) }
+    step('kept', `Kept your ${photosOf(different).length === 1 ? 'photo' : `${photosOf(different).length} photos`}`)
   }
-  return { ok: true, doc, sources, searched, notes }
+  doc = await photosFor(doc, deps, onStep, notes)
+  return { ok: true, doc, sources: r.sources, searched: r.searched, notes }
+}
+
+export type EditAnswer =
+  | { ok: true; doc: EmailDoc; changes: string[]; sources: string[]; notes: string[] }
+  | { ok: false; error: string }
+
+/** "Ask AI to change it": the current design + one instruction → the same design with only that changed (held to it
+ *  by guardEdit), new photos only where a new photo was asked for. */
+export async function editEmail(current: EmailDoc, instruction: string, deps: DesignDeps, onStep: OnStep = () => {}): Promise<EditAnswer> {
+  const step = (id: string, label: string, state: Step['state'] = 'done', detail?: string) => onStep({ id, label, state, ...(detail ? { detail } : {}) })
+  const ins = instruction.trim().slice(0, 1000)
+  if (!ins) return { ok: false, error: 'Say what should change.' }
+  step('read', `Reading your design — ${current.design.blocks.length} blocks`)
+  const notes: string[] = []
+  const user = `The current email:\n${JSON.stringify({ subject: current.subject, preheader: current.preheader, theme: current.design.theme, blocks: current.design.blocks })}\n\nThe instruction:\n${ins}`
+  const r = await ask(EDIT_SYSTEM, user, deps, needsWeb(ins), step, onStep, notes, 'changed')
+  const label = `Changing: ${ins.length > 80 ? `${ins.slice(0, 78)}…` : ins}`
+  step('change', label, 'running')
+  const parsed = parseAiDesign(r.text, ins, imageUrlsOf(current.design))
+  if (!parsed.ok) { step('change', label, 'failed', parsed.error); return parsed }
+  let doc: EmailDoc = { ...parsed.doc, design: guardEdit(current.design, parsed.doc.design, ins) }
+  step('change', label)
+  doc = await photosFor(doc, deps, onStep, notes)
+  const changes = describeChanges(current.design, doc.design)
+  if (doc.subject !== current.subject) changes.unshift('New subject line')
+  return { ok: true, doc, changes, sources: r.sources, notes }
 }
