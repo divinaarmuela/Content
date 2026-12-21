@@ -1140,6 +1140,18 @@ const GHOST_TABLES = {
     ['detail', col('string', true)],
     ['meta', col('unknown', true, true, false)],
   ],
+  // post_media_changes — WHAT HAPPENED TO A POST'S PICTURES AND VIDEOS, AND WHO (the owner, 21 Dec 2026: "the card's
+  // Log must mention if the media has been changed, and who changed it"). One row per move that changed the media,
+  // id `<post>__m<rev>`, written by the engine (post-stage.ts writeMediaChange); read by the post's Log.
+  post_media_changes: [
+    ['id', col('string', false)],
+    ['post_id', col('string', false)],
+    ['rev', col('number', false)],
+    ['actor_id', col('string', true)],
+    ['at', col('string', false)],
+    ['head', col('string', false)],
+    ['what', col('string', false)],
+  ],
   inbox_touches: [
     ['id', col('string', false)],
     ['account_id', col('string', false)],       // the provider's account id

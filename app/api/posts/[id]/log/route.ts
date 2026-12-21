@@ -3,7 +3,8 @@ import { table, withRequestCache } from '@/lib/db'
 import { authzErrorResponse, requireSignedIn } from '@/app/lib/authz'
 import { loadPostState, mayActOn } from '@/app/lib/post-stage'
 import { ACTION_LABEL, type PostEventRow } from '@/app/lib/post-stage-core'
-import { answerWhere, clientAnswerBy, logSummary } from '@/app/lib/post-log-core'
+import { answerWhere, clientAnswerBy, logSummary, mediaLogRows } from '@/app/lib/post-log-core'
+import type { MediaChangeRow } from '@/app/lib/post-media-change-core'
 import { isAgencyClient, onePortal } from '@/app/lib/one-portal-core'
 
 /**
@@ -26,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       const { row: postRow, post } = await loadPostState(id)
       if (!post) return NextResponse.json({ error: 'That post is not there any more.' }, { status: 404 })
       if (user.role === 'client' || !(await mayActOn(user, post))) return NextResponse.json({ error: 'Not one of your posts.' }, { status: 403 })
-      const [events, notices, team, client] = await Promise.all([
+      const [events, notices, team, client, mediaChanges] = await Promise.all([
         table<PostEventRow>('post_events').list({ where: e => e.post_id === id }).catch(() => [] as PostEventRow[]),
         // the post's own notices, and its card's (the editor's "Please acknowledge", a hand-over)
         table<Notice & { id: string }>('notification_log' as never).list({ where: n => {
@@ -35,6 +36,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         } }).catch(() => []),
         table<{ id: string; name?: string | null; email?: string | null }>('team_users').list().catch(() => []),
         table<{ id: string; portal_one?: boolean | null }>('clients').get(post.client_id).catch(() => null),
+        // what happened to the pictures and videos, and who did it (21 Dec 2026)
+        table<MediaChangeRow>('post_media_changes' as never).list({ where: m => m.post_id === id }).catch(() => [] as MediaChangeRow[]),
       ])
       const nameOf = (uid: string | null | undefined) => (uid ? team.find(t => t.id === uid)?.name ?? null : null)
       const byEmail = (email: string | null | undefined) => (email ? team.find(t => (t.email ?? '').toLowerCase() === email.toLowerCase())?.name ?? null : null)
@@ -58,7 +61,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         .filter(n => !matched.has(`${n.email}|${n.subject}|${n.at}`))
       // the top of the log: who made the post, and what happens if the client has not approved (7 Dec 2026)
       const summary = logSummary((postRow ?? {}) as Record<string, unknown>, { nameOf, asksClient: onePortal(client) && !isAgencyClient(post.client_id) })
-      return NextResponse.json({ rows, other, summary })
+      const media = mediaLogRows(mediaChanges, nameOf)
+      return NextResponse.json({ rows, other, summary, media })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

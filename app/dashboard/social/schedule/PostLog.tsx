@@ -11,6 +11,7 @@ import { Mail } from 'lucide-react'
 
 type Sent = { to: string; email: string | null; subject: string; status: string | null; at: string | null }
 type Row = { rev: number; at: string; what: string; by: string; note: string | null; where?: string | null; sent: Sent[] }
+type Media = { rev: number; at: string; head: string; what: string; by: string }
 type Summary = { made_by: string | null; made_at: string | null; if_no_answer: string | null }
 
 const when = (iso: string | null) => (iso
@@ -32,7 +33,7 @@ function SentLine({ s }: { s: Sent }) {
 }
 
 export default function PostLog({ postId }: { postId: string }) {
-  const [log, setLog] = useState<{ rows: Row[]; other: Sent[]; summary?: Summary | null } | null>(null)
+  const [log, setLog] = useState<{ rows: Row[]; other: Sent[]; summary?: Summary | null; media?: Media[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let live = true
@@ -69,6 +70,21 @@ export default function PostLog({ postId }: { postId: string }) {
             ? <ul className="mt-1.5 flex flex-col gap-0.5">{r.sent.map((s, i) => <SentLine key={i} s={s} />)}</ul>
             : null}
         </>
+      ),
+    })),
+    // a change to the pictures or videos: what changed, and who (21 Dec 2026) — after its move, so newest-first puts it on top
+    ...(log.media ?? []).map(m => ({
+      key: `media-${m.rev}-${m.at}`, at: m.at ?? '',
+      node: (
+        <div data-log-media>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+            <span className="font-semibold">{m.head}</span>
+            <span className="text-muted-foreground">by {m.by}</span>
+            <span className="ml-auto text-[12px] text-muted-foreground">{when(m.at)}</span>
+          </div>
+          {m.what && !m.head.startsWith('Cover changed') && m.head !== 'Video replaced'
+            ? <p className="mt-1 text-[13px]">{m.what[0].toUpperCase() + m.what.slice(1)}</p> : null}
+        </div>
       ),
     })),
     ...log.other.map((s, i) => ({

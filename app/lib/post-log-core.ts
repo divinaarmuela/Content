@@ -10,6 +10,7 @@
  * name that came with it.
  */
 
+import { mediaChangeLine, type MediaChangeRow } from './post-media-change-core'
 import { IF_NO_ANSWER_WORDS, ifNoAnswerOf } from './one-portal-core'
 
 /** every move that is the client's word on a post — given on their portal, or recorded for them by the team */
@@ -86,4 +87,19 @@ export function logSummary(
     made_at: typeof row.created_at === 'string' && row.created_at ? row.created_at : null,
     if_no_answer: opts.asksClient ? IF_NO_ANSWER_WORDS[ifNoAnswerOf(row)] : null,
   }
+}
+
+/**
+ * THE MEDIA CHANGES, AS LOG ROWS (21 Dec 2026): who (the team member's name, "The app" for an automatic one), when,
+ * and the words — oldest first by time, then by the move they rode on.
+ */
+export function mediaLogRows(
+  rows: readonly MediaChangeRow[], nameOf: (id: string | null | undefined) => string | null,
+): { rev: number; at: string; head: string; what: string; by: string; line: string }[] {
+  return [...rows]
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.rev - b.rev)
+    .map(r => {
+      const by = r.actor_id ? nameOf(r.actor_id) ?? 'Someone on the team' : 'The app'
+      return { rev: r.rev, at: r.at, head: r.head, what: r.what, by, line: mediaChangeLine(r.head, by, r.what) }
+    })
 }

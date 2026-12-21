@@ -1,4 +1,5 @@
 import 'server-only'
+import { describeMediaChange, type MediaChangeRow } from './post-media-change-core'
 import { randomUUID } from 'node:crypto'
 import { table } from '@/lib/db'
 import type {
@@ -64,6 +65,7 @@ import { ifNoAnswerOf, insideLastSlot, nextFreeSlot, onePortal, type ClientRevie
 const posts = () => table<SocialPost>('social_posts')
 const versionsT = () => table<PostVersion>('post_versions')
 const eventsT = () => table<PostEvent>('post_events')
+const mediaT = () => table<MediaChangeRow>('post_media_changes' as never)
 
 /**
  * One open post per piece with the same files — the claim-lock key `insertPost` takes. Defined here so
@@ -404,6 +406,22 @@ async function writeEvent(event: PostEventRow): Promise<void> {
     console.error('post event not written', event.id, e instanceof Error ? e.message : e))
 }
 
+/** One `post_media_changes` row when a landed move changed the post's media; nothing otherwise. Never throws. */
+async function writeMediaChange(before: PostState, after: PostState, event: PostEventRow, loaded: Loaded): Promise<void> {
+  const platformOf = (ch: string) => {
+    const a = loaded.accounts.find(x => x.id === ch)
+    return a ? String(a.platform) : null
+  }
+  const said = describeMediaChange(before, after, platformOf)
+  if (!said) return
+  const row: MediaChangeRow = {
+    id: `${event.post_id}__m${event.rev}`, post_id: event.post_id, rev: event.rev,
+    actor_id: event.actor_id, at: event.at, head: said.head, what: said.what,
+  }
+  await mediaT().claim(row.id, cur => (cur ? null : row)).catch(e =>
+    console.error('media change not written', row.id, e instanceof Error ? e.message : e))
+}
+
 /* ── context ────────────────────────────────────────────────────────────── */
 
 type Loaded = {
@@ -647,12 +665,13 @@ async function attemptMove(
   }
 
   // 5. the one claim
-  const box: { plan: Plan | null; refused: Refusal | null } = { plan: null, refused: null }
+  const box: { plan: Plan | null; refused: Refusal | null; before: PostState | null } = { plan: null, refused: null, before: null }
   const claimed = await posts().claim(postId, cur => {
     box.refused = null
     box.plan = null
     const cp = readPostState(cur as unknown as Record<string, unknown>)
     if (!cp) { box.refused = { ok: false, code: 'wrong_stage', reason: cur ? NOT_MIGRATED : NOT_FOUND }; return null }
+    box.before = cp
     if (heldByOtherSend(cur, now, null)) { box.refused = { ok: false, code: 'stale', reason: SENDING_NOW }; return null }
     const p = planPostTransition(cp, action, actor, input, ctx)
     if (!p.ok) { box.refused = p; return null }
@@ -677,7 +696,7 @@ async function attemptMove(
     return box.refused ? fromRefusal(box.refused, after) : refusal('stale', STALE, after)
   }
 
-  return afterLanded(box.plan, claimed.row, actor, input, loaded, at, null, post.scheduled_for)
+  return afterLanded(box.plan, claimed.row, actor, input, loaded, at, null, post.scheduled_for, box.before)
 }
 
 /** Every freeze a move plans, in order, before its claim. */
@@ -828,10 +847,12 @@ async function finishClientSend(prep: PreparedSend, delivered: readonly string[]
 /** The event, the after steps and the notices of a move that has landed; the answer the page draws from. */
 async function afterLanded(
   done: Plan, row: SocialPost, actor: EngineActor, input: MoveInput, loaded: Loaded, at: string, link: string | null,
-  timeBefore: string | null = null,
+  timeBefore: string | null = null, mediaBefore: PostState | null = null,
 ): Promise<PostActResult> {
   const landed = readPostState(row as unknown as Record<string, unknown>)!
   await writeEvent(done.event)
+  // THE MEDIA CHANGED ON THIS MOVE (21 Dec 2026): one line in the Log saying what, and who
+  if (mediaBefore && done.to !== 'deleted') await writeMediaChange(mediaBefore, landed, done.event, loaded)
 
   // A POST TAKEN OFF STOPS DMING PEOPLE (29 Sep 2026): cancelled, taken off the schedule, opened for an
   // edit, or moved to a new time (its old booking is pulled). Switched off, never deleted — its history

@@ -102,6 +102,7 @@ export type TableName =
   | 'post_analytics'
   | 'post_comments'
   | 'post_events'
+  | 'post_media_changes'
   | 'post_versions'
   | 'projects'
   | 'prospect_events'
@@ -1702,6 +1703,16 @@ export interface PostEvent {
   at: string
 }
 
+export interface PostMediaChange {
+  id: string
+  post_id: string
+  rev: number
+  actor_id: string | null
+  at: string
+  head: string
+  what: string
+}
+
 export interface PostVersion {
   id: string
   post_id: string
@@ -2459,6 +2470,7 @@ export const TABLE_COLUMNS = {
   post_analytics: ['id', 'item_id', 'publish_job_id', 'provider_post_id', 'platform', 'platform_post_url', 'views', 'reach', 'impressions', 'likes', 'comments', 'shares', 'saves', 'engagement_rate', 'sync_status', 'published_at', 'synced_at', 'raw', 'source', 'performance'],
   post_comments: ['id', 'post_id', 'client_id', 'version', 'file_url', 'slide_index', 'visibility', 'author_id', 'author_name', 'author_role', 'body', 'assigned_to', 'resolved_at', 'resolved_by', 'created_at', 'updated_at'],
   post_events: ['id', 'post_id', 'client_id', 'rev', 'from', 'to', 'action', 'actor_id', 'hat', 'on_behalf_of_client', 'version', 'note', 'at'],
+  post_media_changes: ['id', 'post_id', 'rev', 'actor_id', 'at', 'head', 'what'],
   post_versions: ['id', 'post_id', 'client_id', 'n', 'slides', 'per_channel', 'channels', 'caption', 'scheduled_for', 'timezone', 'frozen_for', 'frozen_by', 'frozen_at', 'from_migration', 'automation'],
   projects: ['gallery_urls', 'website_url', 'id', 'created_at', 'updated_at', 'client_id', 'slug', 'name', 'industry', 'tag', 'services', 'description', 'card_media_url', 'hero_media_url', 'result', 'challenge', 'approach', 'outcome', 'sort_order', 'published'],
   prospect_events: ['id', 'prospect_id', 'kind', 'at', 'by', 'source', 'detail', 'points', 'confirmed', 'evidence_id', 'confidence', 'dismissed_at', 'dismissed_by'],
@@ -2601,6 +2613,7 @@ export const NULLABLE_COLUMNS = {
   post_analytics: ['item_id', 'publish_job_id', 'platform', 'platform_post_url', 'views', 'reach', 'impressions', 'likes', 'comments', 'shares', 'saves', 'engagement_rate', 'sync_status', 'published_at', 'source', 'performance'],
   post_comments: ['version', 'file_url', 'slide_index', 'author_id', 'assigned_to', 'resolved_at', 'resolved_by'],
   post_events: ['from', 'to', 'actor_id', 'hat', 'on_behalf_of_client', 'version', 'note'],
+  post_media_changes: ['actor_id'],
   post_versions: ['caption', 'scheduled_for', 'frozen_by', 'from_migration', 'automation'],
   projects: ['gallery_urls', 'website_url', 'client_id', 'result'],
   prospect_events: ['by', 'source', 'detail', 'points', 'confirmed', 'evidence_id', 'confidence', 'dismissed_at', 'dismissed_by'],
@@ -2750,6 +2763,7 @@ export const JSON_COLUMNS = {
   post_analytics: ['raw', 'performance'],
   post_comments: [],
   post_events: [],
+  post_media_changes: [],
   post_versions: ['slides', 'per_channel', 'channels', 'automation'],
   projects: [],
   prospect_events: [],
@@ -2898,6 +2912,7 @@ export const JSON_ARRAY_COLUMNS = {
   post_analytics: [],
   post_comments: [],
   post_events: [],
+  post_media_changes: [],
   post_versions: ['slides', 'channels'],
   projects: [],
   prospect_events: [],
