@@ -398,7 +398,7 @@ const DISCOVERY: TemplateDefinition = {
         // page's own (app/services/page.tsx), so the form and the site never say two different things.
         {
           id: 'services_wanted', type: 'multi_select', label: 'Which services are you most interested in?', help: 'Tick all that apply.',
-          options: ['Content Production', 'Ongoing Marketing', 'Brand & Strategy', 'Personal Brand', 'Podcast Studio', 'Website Optimisation', 'Not sure yet', 'Other'],
+          options: ['Content Production', 'Ongoing Marketing', 'Brand & Strategy', 'Personal Brand', 'Podcast Studio', 'Custom Websites', 'Not sure yet', 'Other'],
         },
         { id: 'services_other', type: 'short_text', label: 'If you ticked Other, or have a specific need, tell us here' },
         { id: 'deliverables_in_mind', type: 'long_text', label: 'Are there any specific deliverables you already have in mind?' },

@@ -34,7 +34,7 @@ describe('the discovery form', () => {
   it('services are ticked from our own list, the Services page’s names, with Other and a line for specifics', () => {
     const services = asked.find(b => b.id === 'services_wanted')!
     expect(services.type).toBe('multi_select')
-    expect(services.options).toEqual(['Content Production', 'Ongoing Marketing', 'Brand & Strategy', 'Personal Brand', 'Podcast Studio', 'Website Optimisation', 'Not sure yet', 'Other'])
+    expect(services.options).toEqual(['Content Production', 'Ongoing Marketing', 'Brand & Strategy', 'Personal Brand', 'Podcast Studio', 'Custom Websites', 'Not sure yet', 'Other'])
     const page = readFileSync('app/services/page.tsx', 'utf8')
     for (const name of services.options!.slice(0, 6)) expect(page, name).toContain(`name: '${name}'`)
     expect(asked.find(b => b.id === 'services_other')?.type).toBe('short_text')
