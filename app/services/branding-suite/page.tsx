@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
@@ -17,8 +19,19 @@ export const metadata: Metadata = {
   },
 }
 
+// one list for the page and its FAQ structured data, so the two cannot drift apart
+const FAQS: [string, string][] = [
+  ['Do you just design logos?', 'No. We build the whole identity, because a logo on its own doesn’t change how you’re seen.'],
+  ['Can you refresh our brand rather than start again?', 'Yes. If there’s equity worth keeping, we evolve it rather than replace it.'],
+  ['Will it work across everything we use?', 'Yes. We design the system for every touchpoint, from your website and socials to signage, packaging and presentations.'],
+  ['What do you need from us?', 'Time for a discovery session, access to your current assets, and honest feedback at each stage. We handle the rest.'],
+  ['Who owns the brand once it’s finished?', 'You do. The full set of logo files, fonts, colours and guidelines are handed over to keep.'],
+]
+
 export default function BrandingSuitePage() {
   return (
+    <>
+    <JsonLd graph={serviceGraph({ path: '/services/branding-suite', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
     <ServicePage
       current="branding"
       hero={{ video: '/videos/branding-suite/hero', label: 'Señorita Debutante — the hero film from their website' }}
@@ -66,13 +79,8 @@ export default function BrandingSuitePage() {
         tags: ['Brand redesign', 'Launch strategy', 'Content production'],
       }}
       logosTitle="Brands we’ve worked with"
-      faqs={[
-        ['Do you just design logos?', 'No. We build the whole identity, because a logo on its own doesn’t change how you’re seen.'],
-        ['Can you refresh our brand rather than start again?', 'Yes. If there’s equity worth keeping, we evolve it rather than replace it.'],
-        ['Will it work across everything we use?', 'Yes. We design the system for every touchpoint, from your website and socials to signage, packaging and presentations.'],
-        ['What do you need from us?', 'Time for a discovery session, access to your current assets, and honest feedback at each stage. We handle the rest.'],
-        ['Who owns the brand once it’s finished?', 'You do. The full set of logo files, fonts, colours and guidelines are handed over to keep.'],
-      ]}
+      faqs={FAQS}
     />
+    </>
   )
 }

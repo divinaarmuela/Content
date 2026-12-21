@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { blogPostGraph } from '../../lib/schema-core'
 import { archivo, sometype } from '../../components/lama/fonts'
 import { Scramble } from '../../components/lama/Scramble'
 import Reveal from '../../components/lama/Reveal'
@@ -58,6 +60,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className={`${archivo.variable} ${sometype.variable} bg-ink min-h-screen`}>
+      <JsonLd graph={blogPostGraph({ slug: post.slug, title: post.title, standfirst: post.standfirst, coverUrl: post.coverUrl, category: post.category, publishedAt: post.publishedAt })} />
       <MdNav band />
       <main>
         {/* ── HEADER ── */}

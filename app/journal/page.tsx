@@ -5,6 +5,9 @@ import LamaContact from '../components/lama/LamaContact'
 import ScrollObserver from '../components/ScrollObserver'
 import JournalIndex from './JournalIndex'
 import { getJournalPosts } from '../lib/journalPosts'
+import JsonLd from '../components/json-ld/JsonLd'
+import { journalIndexGraph } from '../lib/schema-core'
+import { metadata } from './layout'
 
 // Posts refresh from the CMS at most every 5 minutes; publishing purges this
 // page immediately via revalidateJournal, so the window only matters when a
@@ -16,6 +19,7 @@ export default async function JournalPage() {
 
   return (
     <div className={`${archivo.variable} ${sometype.variable} bg-ink min-h-screen [&_section]:border-b-0`}>
+      <JsonLd graph={journalIndexGraph({ title: String(metadata.title), description: String(metadata.description), posts: posts.map(p => ({ path: `/journal/${p.slug}`, name: p.title })) })} />
       <MdNav band />
       <JournalIndex posts={posts} />
       <LamaContact gate={false} />

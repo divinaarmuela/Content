@@ -1,6 +1,7 @@
 import { table } from '@/lib/db'
 import type { JournalPost as JournalPostRow } from '@/lib/db-types'
 import { articles as fallbackArticles, type Article } from '../journal/journalData'
+import { recoveredWixPosts, type RecoveredPost } from '../journal/recoveredPosts'
 
 /**
  * Journal posts from the CMS, falling back to the hardcoded articles.
@@ -87,17 +88,35 @@ const fromFallback = (a: Article): JournalPost => ({
   sections: a.sections,
 })
 
+// the recovered Wix posts carry their real publish date; their cover stays empty here because the only copy is on
+// Wix, which the site does not hotlink — the import script moves it into our storage
+const fromRecovered = (r: RecoveredPost): JournalPost => ({
+  id: null,
+  slug: r.slug,
+  title: r.title,
+  standfirst: r.standfirst,
+  category: r.category,
+  coverUrl: '',
+  readMins: r.readMins,
+  publishedAt: r.publishedAt,
+  dateLabel: formatPostDate(r.publishedAt),
+  featured: false,
+  sections: r.sections,
+})
+
+const shippedFallback = (): JournalPost[] => [...fallbackArticles.map(fromFallback), ...recoveredWixPosts.map(fromRecovered)]
+
 export async function getJournalPosts(): Promise<JournalPost[]> {
-  if (!dbConfigured()) return fallbackArticles.map(fromFallback)
+  if (!dbConfigured()) return shippedFallback()
   try {
     const rows = await table<JournalPostRow>('journal_posts').list({
       by: { published: true },
       orderBy: [['published_at', 'desc'], ['sort_order', 'asc']],
     })
-    if (rows.length === 0) return fallbackArticles.map(fromFallback)
+    if (rows.length === 0) return shippedFallback()
     return (rows as unknown as PostRow[]).map(fromRow)
   } catch {
-    return fallbackArticles.map(fromFallback)
+    return shippedFallback()
   }
 }
 

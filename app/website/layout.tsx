@@ -1,5 +1,7 @@
 import SiteNav from '../components/SiteNav'
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Website Design & Optimisation · MD Media, Melbourne',
@@ -28,5 +30,11 @@ export const metadata: Metadata = {
 }
 
 export default function WebsiteLayout({ children }: { children: React.ReactNode }) {
-  return <><SiteNav />{children}</>
+  return (
+    <>
+      <JsonLd graph={simplePageGraph({ path: '/website', title: String(metadata.title), description: String(metadata.description), crumb: 'Website' })} />
+      <SiteNav />
+      {children}
+    </>
+  )
 }

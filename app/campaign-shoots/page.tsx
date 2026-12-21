@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../lib/schema-core'
 import { archivo, sometype } from '../components/lama/fonts'
 import LogoWall from '../components/logo-wall/LogoWall'
 import MdFooter from '../components/md-footer/MdFooter'
@@ -102,6 +104,10 @@ const faqs = [
   ['How much does it cost?', 'It’s priced by project. It depends on the number of products, models and deliverables. I’ll give you a straight number on the call.'],
 ]
 
+// Visible on the page but not finished: the answer names the topic without answering it, so it stays out of the
+// FAQ structured data until real usage terms are written (schema handover, 21 Dec 2026).
+const FAQ_UNFINISHED = ['Who owns the content, and can I run it in ads?']
+
 function BookButton({ dark = false }: { dark?: boolean }) {
   return (
     <a className={`cs-btn${dark ? ' cs-btn-dark' : ''}`} href={CALENDLY}>
@@ -117,6 +123,7 @@ function Label({ children }: { children: React.ReactNode }) {
 export default function CampaignShootsPage() {
   return (
     <div className={`cs ${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={serviceGraph({ path: '/campaign-shoots', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(faqs as [string, string][], FAQ_UNFINISHED) })} />
       <MdNav band />
 
       <main>

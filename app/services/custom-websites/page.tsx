@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
@@ -19,8 +21,19 @@ export const metadata: Metadata = {
 
 const V = '/videos/websites'
 
+// one list for the page and its FAQ structured data, so the two cannot drift apart
+const FAQS: [string, string][] = [
+  ['How long does it take?', 'Usually 4 to 8 weeks from kickoff to launch, depending on the number of pages and how quickly we get feedback.'],
+  ['Is it a template?', 'No. Every site is custom designed around your brand and how your customers use it, with the user experience planned before anything is built.'],
+  ['What does ongoing care include?', 'Hosting, security monitoring, regular backups, software updates, speed checks and small content changes each month. If something breaks, we fix it.'],
+  ['Do you offer SEO?', 'Every site launches with SEO foundations in place. Ongoing SEO is optional: keyword research, content updates and monthly reporting to grow your search traffic.'],
+  ['Who owns the website?', 'You do. The site, the domain and the content are yours, whether you stay with us or not.'],
+]
+
 export default function CustomWebsitesPage() {
   return (
+    <>
+    <JsonLd graph={serviceGraph({ path: '/services/custom-websites', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
     <ServicePage
       current="websites"
       workFirst
@@ -58,13 +71,8 @@ export default function CustomWebsitesPage() {
         // Cutter & Co (the owner, 22 Nov 2026): the laptop AND the phone are scroll recordings, each frame captured on its own so nothing skips
         { name: 'Cutter & Co', href: 'https://cutterandco.com.au', builtSite: true, media: { video: `${V}/p4-cutter`, laptop: `${V}/p4-cutter-laptop`, label: 'Cutter & Co — website by MD Media' }, desc: 'Melbourne mortgage brokers since 2014, with a site that leads with strategy. A page for every kind of borrower, from first home buyers to doctors and nurses, loan calculators built in, and an enquiry button on every screen.', stack: ['Next.js', 'React'] },
       ]}
-      faqs={[
-        ['How long does it take?', 'Usually 4 to 8 weeks from kickoff to launch, depending on the number of pages and how quickly we get feedback.'],
-        ['Is it a template?', 'No. Every site is custom designed around your brand and how your customers use it, with the user experience planned before anything is built.'],
-        ['What does ongoing care include?', 'Hosting, security monitoring, regular backups, software updates, speed checks and small content changes each month. If something breaks, we fix it.'],
-        ['Do you offer SEO?', 'Every site launches with SEO foundations in place. Ongoing SEO is optional: keyword research, content updates and monthly reporting to grow your search traffic.'],
-        ['Who owns the website?', 'You do. The site, the domain and the content are yours, whether you stay with us or not.'],
-      ]}
+      faqs={FAQS}
     />
+    </>
   )
 }

@@ -33,6 +33,19 @@ const nextConfig: NextConfig = {
         destination: 'https://www.mdmmarketing.com.au/:path*',
         permanent: true,
       },
+      // the old Wix blog (/post/<slug>) — recovered into the Journal (app/journal/recoveredPosts.ts, 21 Dec 2026);
+      // permanent so the rankings those URLs earned carry over. Pattons already has its case study under /work.
+      { source: '/post/pattons-award-winning-case-study', destination: '/work/pattons', permanent: true },
+      ...[
+        'build-personal-brand-attract-clients',
+        'content-strategies-visionary-content',
+        'founders-are-new-content-creators',
+        'how-to-build-a-brand-that-sells',
+        'personal-branding-strategy-creator-economy-influencer-creator',
+        'signal-vs-noise-in-personal-branding',
+        'top-personal-branding-agency-altona-north',
+        'bas-foods-mediterranean-grocery-case-study-melbourne',
+      ].map(slug => ({ source: `/post/${slug}`, destination: `/journal/${slug}`, permanent: true })),
       // the hospitality landing page moved under services (owner, 11 Nov 2026: "should be services/hospitality")
       { source: '/hospitality', destination: '/services/hospitality', permanent: true },
       // the studio pitch now lives with events

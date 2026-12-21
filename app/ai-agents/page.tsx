@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../lib/schema-core'
 import { archivo, sometype } from '../components/lama/fonts'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
@@ -65,6 +67,7 @@ const steps: [string, string][] = [
 export default function AiAgentsPage() {
   return (
     <div className={`hm aia ${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={serviceGraph({ path: '/ai-agents', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(faq) })} />
       <MdNav />
       <main>
         <section className="aia-herowrap">

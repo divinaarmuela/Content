@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
@@ -17,8 +19,16 @@ export const metadata: Metadata = {
   },
 }
 
+// one list for the page and its FAQ structured data, so the two cannot drift apart
+const FAQS: [string, string][] = [
+  ['Can you build it too, or just plan it?', 'Both. Most clients have us deliver it with them, but some take the playbook and run it in-house.'],
+  ['Is strategy a one-off?', 'It can be. Most clients start with a strategy project, then keep us on for advisory or delivery.'],
+]
+
 export default function StrategyPage() {
   return (
+    <>
+    <JsonLd graph={serviceGraph({ path: '/services/strategy', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
     <ServicePage
       current="strategy"
       hero={{ video: '/videos/strategy/hero-bts', label: 'Behind the scenes on a campaign shoot with the MD Media team' }}
@@ -58,10 +68,8 @@ export default function StrategyPage() {
         { name: 'Pattons', href: '/work/pattons', media: { image: '/images/strategy/intersign.jpg', label: 'Pattons at the Australian Open' } },
         { name: 'Real Deal', href: 'https://www.realdealproperty.com.au', media: { image: '/images/strategy/real-deal.jpg', label: 'Real Deal Property founders' } },
       ]}
-      faqs={[
-        ['Can you build it too, or just plan it?', 'Both. Most clients have us deliver it with them, but some take the playbook and run it in-house.'],
-        ['Is strategy a one-off?', 'It can be. Most clients start with a strategy project, then keep us on for advisory or delivery.'],
-      ]}
+      faqs={FAQS}
     />
+    </>
   )
 }

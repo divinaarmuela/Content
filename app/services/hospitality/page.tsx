@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import { archivo, sometype } from '../../components/lama/fonts'
 import LazyLoop from '../../components/lazy-loop/LazyLoop'
 import MdNav from '../../components/md-nav/MdNav'
@@ -115,6 +117,7 @@ const FAQS: [string, string][] = [
 export default function HospitalityPage() {
   return (
     <div className={`${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={serviceGraph({ path: '/services/hospitality', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
       <main className="cv hx">
         {/* the site's own navbar (owner, 11 Nov 2026: "where is the navbar button"): links, Services, the phone ☰ menu,
             Book a call. The dark band keeps its white logo and links readable on this light page. */}

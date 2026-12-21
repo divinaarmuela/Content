@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { caseStudyGraph } from '../../lib/schema-core'
 import { archivo, sometype } from '../../components/lama/fonts'
 import { Scramble } from '../../components/lama/Scramble'
 import Reveal from '../../components/lama/Reveal'
@@ -97,6 +99,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
 
   return (
     <div className={`${archivo.variable} ${sometype.variable} bg-ink min-h-screen`}>
+      <JsonLd graph={caseStudyGraph({ slug: project.slug, name: project.name, desc: project.desc, industry: project.industry, services: project.services, image: [project.heroMedia, project.cardMedia].find(u => u && !/\.(mp4|webm|mov)(\?|$)/i.test(u)) ?? null })} />
       <MdNav band />
       <main>
         {/* ── HERO ── */}

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from './components/json-ld/JsonLd'
+import { homeGraph } from './lib/schema-core'
 import { archivo, sometype } from './components/lama/fonts'
 import HomeServices from './components/home-v2/HomeServices'
 import MdNav from './components/md-nav/MdNav'
@@ -68,6 +70,7 @@ const expect = [
 export default function HomePage() {
   return (
     <div className={`hm ${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={homeGraph({ name: String(metadata.title), description: String(metadata.description) })} />
       <MdNav />
 
       <main>

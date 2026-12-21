@@ -1,0 +1,336 @@
+/**
+ * Structured data (JSON-LD) for the public marketing site — pure builders, no imports.
+ *
+ * WHY THIS EXISTS (21 Dec 2026): the root layout used to inject ONE graph on every page — a WebPage called
+ * "Content Production & Creative Assets" pointing at the homepage, a content-production Service and an FAQPage —
+ * so every route described itself as the same page. Each page now builds its own graph here:
+ *   - the homepage carries the full business entity (#organization) and the site (#website);
+ *   - every other page carries compact references to those two plus its own WebPage, Service and breadcrumb.
+ * FAQ markup is built only from the same arrays the page renders, and placeholder answers are dropped.
+ */
+
+export const SITE = 'https://www.mdmmarketing.com.au'
+export const ORG_ID = `${SITE}/#organization`
+export const WEBSITE_ID = `${SITE}/#website`
+
+export type Node = Record<string, unknown>
+export type Graph = { '@context': 'https://schema.org'; '@graph': Node[] }
+
+/** Absolute URL for a site path ('/' → 'https://www.mdmmarketing.com.au/'). */
+export const abs = (path: string) => (path === '/' || path === '' ? `${SITE}/` : `${SITE}${path.startsWith('/') ? path : `/${path}`}`)
+const ref = (id: string) => ({ '@id': id })
+
+// ── business facts: the same ones the old global graph published ──────────────────────────────────────
+const BUSINESS = {
+  name: 'MD Media Marketing',
+  alternateName: 'MD Media',
+  email: 'hello@mdmmarketing.com.au',
+  telephone: '+61447764477',
+  logo: `${SITE}/MDLogo-trim.png`,
+  foundingDate: '2024',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '56/21-25 Chambers Rd',
+    addressLocality: 'Altona North',
+    addressRegion: 'VIC',
+    postalCode: '3025',
+    addressCountry: 'AU',
+  },
+  sameAs: [
+    'https://www.instagram.com/mdmedia._',
+    'https://www.linkedin.com/company/mdmedia-marketing/',
+    'https://www.tiktok.com/@mdmedia._',
+    'https://youtube.com/@mdmediapodcast',
+  ],
+  founders: [
+    { '@type': 'Person', name: 'Divina Armuela', jobTitle: 'Co-Founder & Managing Director' },
+    { '@type': 'Person', name: 'Martin Kormushoski', jobTitle: 'Co-Founder & Creative Director' },
+  ],
+}
+
+/** The business in one sentence — the homepage entity and /llms.txt both use it. */
+export const ORG_DESCRIPTION =
+  'Melbourne-based content-led marketing and creative agency helping founders and local businesses with brand strategy, content production, website development and paid marketing.'
+
+const AREA_SERVED = [
+  { '@type': 'City', name: 'Melbourne', containedInPlace: { '@type': 'State', name: 'Victoria' } },
+  { '@type': 'Country', name: 'Australia' },
+]
+
+/** The service pages, in the order the homepage catalog lists them. */
+export const SERVICES = [
+  { path: '/services/strategy', name: 'Strategy & Consulting', serviceType: 'Marketing strategy and brand consulting' },
+  { path: '/services/branding-suite', name: 'Branding Suite', serviceType: 'Brand strategy and visual identity design' },
+  { path: '/services/custom-websites', name: 'Custom Websites', serviceType: 'Custom website design and development' },
+  { path: '/services/content-visibility', name: 'Content & Visibility', serviceType: 'Brand content production and creative direction' },
+  { path: '/campaign-shoots', name: 'Campaign Shoots', serviceType: 'Ecommerce campaign photography and video production' },
+  { path: '/services/hospitality', name: 'Hospitality', serviceType: 'Hospitality marketing and venue content production' },
+  { path: '/services/attribution-tracking', name: 'Attribution Tracking', serviceType: 'Marketing attribution and conversion tracking implementation' },
+  { path: '/ai-agents', name: 'AI Agents', serviceType: 'Custom website AI agents and customer enquiry automation' },
+] as const
+export type ServicePath = (typeof SERVICES)[number]['path']
+
+const serviceId = (path: string) => `${abs(path)}#service`
+
+/** Compact org + site nodes every non-home page repeats, so its references resolve inside its own graph. */
+function compactEntities(): Node[] {
+  return [
+    { '@type': 'Organization', '@id': ORG_ID, name: BUSINESS.name, url: abs('/'), logo: BUSINESS.logo },
+    {
+      '@type': 'WebSite', '@id': WEBSITE_ID, url: abs('/'), name: BUSINESS.name,
+      alternateName: BUSINESS.alternateName, inLanguage: 'en-AU', publisher: ref(ORG_ID),
+    },
+  ]
+}
+
+export type Crumb = { name: string; path: string }
+
+function breadcrumb(pageUrl: string, crumbs: Crumb[]): Node {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
+    itemListElement: [{ name: 'Home', path: '/' }, ...crumbs].map((c, i) => ({
+      '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path),
+    })),
+  }
+}
+
+// ── FAQ: only what the page shows, never a placeholder ────────────────────────────────────────────────
+export type Faq = readonly [question: string, answer: string]
+
+/** An answer that is a stand-in for copy nobody has written yet. */
+export function isPlaceholderAnswer(answer: string): boolean {
+  const a = answer.trim()
+  return a === '' || /^placeholder\b/i.test(a) || /\b(TBC|TBD|TODO|lorem ipsum)\b/i.test(a)
+}
+
+/** The questions safe to publish: drops placeholders and any question the page marks as unfinished. */
+export function publishableFaqs(faqs: readonly Faq[], unfinished: readonly string[] = []): Faq[] {
+  return faqs.filter(([q, a]) => !isPlaceholderAnswer(a) && !unfinished.includes(q))
+}
+
+const faqEntities = (faqs: readonly Faq[]) =>
+  faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }))
+
+// ── page graphs ───────────────────────────────────────────────────────────────────────────────────────
+const wrap = (nodes: Node[]): Graph => ({ '@context': 'https://schema.org', '@graph': nodes })
+
+export function homeGraph(opts: { name: string; description: string }): Graph {
+  const url = abs('/')
+  const pageId = `${SITE}/#webpage`
+  const contactPointId = `${SITE}/#contact-point`
+  const contactId = `${SITE}/#contact`
+  const catalogId = `${SITE}/#services-catalog`
+  return wrap([
+    {
+      '@type': ['Organization', 'LocalBusiness'],
+      '@id': ORG_ID,
+      name: BUSINESS.name,
+      alternateName: BUSINESS.alternateName,
+      url,
+      description: ORG_DESCRIPTION,
+      logo: BUSINESS.logo,
+      image: BUSINESS.logo,
+      email: BUSINESS.email,
+      telephone: BUSINESS.telephone,
+      address: BUSINESS.address,
+      areaServed: AREA_SERVED,
+      foundingDate: BUSINESS.foundingDate,
+      founder: BUSINESS.founders,
+      sameAs: BUSINESS.sameAs,
+      contactPoint: ref(contactPointId),
+      hasOfferCatalog: ref(catalogId),
+    },
+    {
+      '@type': 'ContactPoint', '@id': contactPointId, contactType: 'sales',
+      email: BUSINESS.email, telephone: BUSINESS.telephone, url: `${url}#contact`,
+      areaServed: 'AU', availableLanguage: 'en-AU',
+    },
+    {
+      '@type': 'WebSite', '@id': WEBSITE_ID, url, name: BUSINESS.name,
+      alternateName: BUSINESS.alternateName, inLanguage: 'en-AU', publisher: ref(ORG_ID),
+    },
+    {
+      '@type': 'WebPage', '@id': pageId, url, name: opts.name, description: opts.description, inLanguage: 'en-AU',
+      isPartOf: ref(WEBSITE_ID), publisher: ref(ORG_ID), about: ref(ORG_ID), mainEntity: ref(ORG_ID), hasPart: ref(contactId),
+    },
+    {
+      '@type': 'WebPageElement', '@id': contactId, url: `${url}#contact`, name: 'Contact MD Media',
+      isPartOf: ref(pageId), about: ref(contactPointId),
+    },
+    {
+      '@type': 'OfferCatalog', '@id': catalogId, name: 'MD Media services',
+      itemListElement: SERVICES.map(s => ({
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Service', '@id': serviceId(s.path), name: s.name, url: abs(s.path) },
+      })),
+    },
+  ])
+}
+
+type PageOpts = {
+  path: string
+  name: string
+  description: string
+  crumbs: Crumb[]
+  type?: 'WebPage' | 'CollectionPage' | 'AboutPage'
+  /** extra properties on the page node (e.g. mainEntity) */
+  page?: Node
+  extra?: Node[]
+}
+
+function pageGraph(o: PageOpts): Graph {
+  const url = abs(o.path)
+  return wrap([
+    ...compactEntities(),
+    {
+      '@type': o.type ?? 'WebPage', '@id': `${url}#webpage`, url, name: o.name, description: o.description,
+      inLanguage: 'en-AU', isPartOf: ref(WEBSITE_ID), publisher: ref(ORG_ID),
+      breadcrumb: ref(`${url}#breadcrumb`), ...o.page,
+    },
+    ...(o.extra ?? []),
+    breadcrumb(url, o.crumbs),
+  ])
+}
+
+/** A service page: WebPage + Service + breadcrumb, plus FAQPage when it has publishable answers. */
+export function serviceGraph(opts: { path: ServicePath; title: string; description: string; faqs?: readonly Faq[] }): Graph {
+  const svc = SERVICES.find(s => s.path === opts.path)!
+  const url = abs(opts.path)
+  const faqs = opts.faqs ?? []
+  const pageId = `${url}#webpage`
+  const extra: Node[] = [{
+    '@type': 'Service', '@id': serviceId(opts.path), url, name: svc.name, serviceType: svc.serviceType,
+    description: opts.description, provider: ref(ORG_ID), areaServed: AREA_SERVED, mainEntityOfPage: ref(pageId),
+  }]
+  if (faqs.length > 0) {
+    extra.push({ '@type': 'FAQPage', '@id': `${url}#faq`, url, isPartOf: ref(pageId), mainEntity: faqEntities(faqs) })
+  }
+  return pageGraph({
+    path: opts.path, name: opts.title, description: opts.description,
+    crumbs: [{ name: svc.name, path: opts.path }],
+    page: { about: ref(serviceId(opts.path)) },
+    extra,
+  })
+}
+
+/** A plain landing page (e.g. /content, /website). */
+export function simplePageGraph(opts: { path: string; title: string; description: string; crumb: string; type?: PageOpts['type'] }): Graph {
+  return pageGraph({
+    path: opts.path, name: opts.title, description: opts.description, type: opts.type,
+    crumbs: [{ name: opts.crumb, path: opts.path }],
+    page: opts.type === 'AboutPage' ? { about: ref(ORG_ID), mainEntity: ref(ORG_ID) } : undefined,
+  })
+}
+
+export type ListEntry = { path: string; name: string }
+
+function itemList(id: string, name: string, items: ListEntry[]): Node {
+  return {
+    '@type': 'ItemList', '@id': id, name, numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(it.path), name: it.name })),
+  }
+}
+
+export function workIndexGraph(opts: { title: string; description: string; studies: ListEntry[] }): Graph {
+  const url = abs('/work')
+  return pageGraph({
+    path: '/work', name: opts.title, description: opts.description, type: 'CollectionPage',
+    crumbs: [{ name: 'Work', path: '/work' }],
+    page: { mainEntity: ref(`${url}#case-studies`) },
+    extra: [itemList(`${url}#case-studies`, 'MD Media case studies', opts.studies)],
+  })
+}
+
+export function journalIndexGraph(opts: { title: string; description: string; posts: ListEntry[] }): Graph {
+  const url = abs('/journal')
+  return pageGraph({
+    path: '/journal', name: opts.title, description: opts.description, type: 'CollectionPage',
+    crumbs: [{ name: 'Journal', path: '/journal' }],
+    page: { mainEntity: ref(`${url}#blog`) },
+    extra: [
+      {
+        '@type': 'Blog', '@id': `${url}#blog`, url, name: 'MD Media Journal', publisher: ref(ORG_ID),
+        inLanguage: 'en-AU', mainEntityOfPage: ref(`${url}#webpage`),
+        blogPost: opts.posts.map(p => ({ '@type': 'BlogPosting', '@id': `${abs(p.path)}#article`, url: abs(p.path), headline: p.name })),
+      },
+      itemList(`${url}#posts`, 'MD Media Journal articles', opts.posts),
+    ],
+  })
+}
+
+/** Only an http(s) image URL is a usable schema image (case-study media can be a video). */
+const imageOrNull = (url: string | null | undefined) =>
+  url && /^https?:\/\//.test(url) && !/\.(mp4|webm|mov)(\?|$)/i.test(url) ? url : null
+
+export function caseStudyGraph(p: {
+  slug: string; name: string; desc: string; industry: string; services: string[]; image?: string | null
+}): Graph {
+  const path = `/work/${p.slug}`
+  const url = abs(path)
+  const image = imageOrNull(p.image)
+  return pageGraph({
+    path, name: `${p.name} — Case Study`, description: p.desc,
+    crumbs: [{ name: 'Work', path: '/work' }, { name: p.name, path }],
+    page: { mainEntity: ref(`${url}#case-study`) },
+    extra: [{
+      '@type': 'CreativeWork', '@id': `${url}#case-study`, url, name: `${p.name} — MD Media case study`,
+      headline: p.name, description: p.desc, inLanguage: 'en-AU',
+      ...(p.industry ? { genre: p.industry } : {}),
+      ...(p.services.length ? { keywords: p.services.join(', ') } : {}),
+      ...(image ? { image } : {}),
+      author: ref(ORG_ID), publisher: ref(ORG_ID), creator: ref(ORG_ID),
+      mainEntityOfPage: ref(`${url}#webpage`),
+    }],
+  })
+}
+
+export function blogPostGraph(p: {
+  slug: string; title: string; standfirst: string; coverUrl?: string | null; category?: string
+  /** ISO date from the CMS; null when the post only carries a display label */
+  publishedAt?: string | null
+}): Graph {
+  const path = `/journal/${p.slug}`
+  const url = abs(path)
+  const image = imageOrNull(p.coverUrl)
+  const date = p.publishedAt && /^\d{4}-\d{2}-\d{2}/.test(p.publishedAt) ? p.publishedAt : null
+  return pageGraph({
+    path, name: p.title, description: p.standfirst,
+    crumbs: [{ name: 'Journal', path: '/journal' }, { name: p.title, path }],
+    page: { mainEntity: ref(`${url}#article`) },
+    extra: [{
+      '@type': 'BlogPosting', '@id': `${url}#article`, url, headline: p.title, description: p.standfirst,
+      inLanguage: 'en-AU',
+      ...(p.category ? { articleSection: p.category } : {}),
+      ...(image ? { image } : {}),
+      ...(date ? { datePublished: date } : {}),
+      author: ref(ORG_ID), publisher: ref(ORG_ID),
+      mainEntityOfPage: ref(`${url}#webpage`),
+    }],
+  })
+}
+
+/** JSON for a <script type="application/ld+json">: `<` escaped so no string can close the tag. */
+export function serializeJsonLd(graph: Graph): string {
+  return JSON.stringify(graph).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+}
+
+/** Every @id a graph defines and every @id it points at — for the tests and the live check. */
+export function graphIds(graph: Graph): { defined: string[]; referenced: string[] } {
+  const defined: string[] = []
+  const referenced: string[] = []
+  const walk = (v: unknown, top: boolean) => {
+    if (Array.isArray(v)) { v.forEach(x => walk(x, false)); return }
+    if (!v || typeof v !== 'object') return
+    const o = v as Record<string, unknown>
+    const keys = Object.keys(o)
+    if (typeof o['@id'] === 'string') {
+      if (keys.length === 1) referenced.push(o['@id'])
+      else defined.push(o['@id'])
+    }
+    for (const k of keys) if (k !== '@id') walk(o[k], false)
+    void top
+  }
+  graph['@graph'].forEach(n => walk(n, true))
+  return { defined, referenced }
+}

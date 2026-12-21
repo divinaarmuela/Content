@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { workIndexGraph } from '../lib/schema-core'
 import { archivo, sometype } from '../components/lama/fonts'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
@@ -38,11 +40,13 @@ function Cover({ c }: { c: SectorClient }) {
 
 export default async function WorkPage() {
   // A "Case study" link only shows when that study is actually published in the CMS.
-  const published = new Set((await getSiteProjects()).map(p => p.slug))
+  const projects = await getSiteProjects()
+  const published = new Set(projects.map(p => p.slug))
   const total = SECTORS.reduce((n, s) => n + sectorCount(s), 0)
 
   return (
     <div className={`wk ${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={workIndexGraph({ title: String(metadata.title), description: String(metadata.description), studies: projects.map(p => ({ path: `/work/${p.slug}`, name: p.name })) })} />
       <MdNav band />
       <main className="wk-wrap">
         <header className="wk-head">

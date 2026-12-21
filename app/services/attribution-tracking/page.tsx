@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph } from '../../lib/schema-core'
 import { archivo, sometype } from '../../components/lama/fonts'
 import MdNav from '../../components/md-nav/MdNav'
 import MdFooter from '../../components/md-footer/MdFooter'
@@ -80,6 +82,7 @@ const why: [string, string][] = [
 export default function AttributionTrackingPage() {
   return (
     <div className={`hm aia at ${archivo.variable} ${sometype.variable}`}>
+      <JsonLd graph={serviceGraph({ path: '/services/attribution-tracking', title: String(metadata.title), description: String(metadata.description) })} />
       <MdNav />
       <main>
         <section className="aia-herowrap at-hero">

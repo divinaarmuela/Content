@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'About — MD Media Marketing, Melbourne',
@@ -17,5 +19,10 @@ export const metadata: Metadata = {
 }
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  return (
+    <>
+      <JsonLd graph={simplePageGraph({ path: '/about', title: String(metadata.title), description: String(metadata.description), crumb: 'About', type: 'AboutPage' })} />
+      {children}
+    </>
+  )
 }

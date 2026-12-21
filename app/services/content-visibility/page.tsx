@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
@@ -19,8 +21,17 @@ export const metadata: Metadata = {
 
 const V = '/videos/content-visibility'
 
+// one list for the page and its FAQ structured data, so the two cannot drift apart
+const FAQS: [string, string][] = [
+  ['Do I have to be on camera?', 'Not always, but founder-led content usually performs best. We make it easy and coach you on the day.'],
+  ['Do you post or manage our socials?', 'No. This service is content production only. We deliver the finished library ready for your team, or your social manager, to post.'],
+  ['Will it match our brand and campaigns?', 'Yes. Every shoot is planned from your brand guidelines and the campaign it’s for, and we lock the creative direction with you before shoot day.'],
+]
+
 export default function ContentVisibilityPage() {
   return (
+    <>
+    <JsonLd graph={serviceGraph({ path: '/services/content-visibility', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
     <ServicePage
       current="content"
       // Death & Co, not Quarterhouse (Divina, 2 Nov 2026: "please use this video not the quarterhouse"); the Quarterhouse
@@ -56,11 +67,8 @@ export default function ContentVisibilityPage() {
         { name: 'Park Noire', href: '/work/park-noire', media: { video: `${V}/park-noire`, label: 'Park Noire — content by MD Media' } },
       ]}
       logosTitle="Brands we’ve created content for"
-      faqs={[
-        ['Do I have to be on camera?', 'Not always, but founder-led content usually performs best. We make it easy and coach you on the day.'],
-        ['Do you post or manage our socials?', 'No. This service is content production only. We deliver the finished library ready for your team, or your social manager, to post.'],
-        ['Will it match our brand and campaigns?', 'Yes. Every shoot is planned from your brand guidelines and the campaign it’s for, and we lock the creative direction with you before shoot day.'],
-      ]}
+      faqs={FAQS}
     />
+    </>
   )
 }
