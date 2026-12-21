@@ -3,7 +3,7 @@ import {
   buildRecipients, contentProblem, defaultSelection, parseAiEmail, personalise, renderEmailHtml, selectedSends,
   sendId, summaryLine, type EmailContent,
 } from '@/app/lib/client-email-core'
-import { runSends, signUnsubscribe, unsubscribeUrl, verifyUnsubscribe, type SendDeps } from '@/app/lib/client-email-send-core'
+import { BATCH_CAP, isLimitError, runSends, signUnsubscribe, unsubscribeUrl, verifyUnsubscribe, type SendDeps } from '@/app/lib/client-email-send-core'
 
 const content: EmailContent = {
   subject: 'Hello {first_name}', preheader: 'Our Christmas hours', heading: 'Thanks, {business}',
@@ -82,10 +82,14 @@ describe('the cross-check', () => {
     { client_id: 'b', name: 'Gone', email: 'gone@bravo.com' },
     { client_id: 'b', name: 'Typo', email: 'typo@bravo' },
   ]
-  const rows = buildRecipients(clients, contacts, new Set(['gone@bravo.com']), id => id === 't')
+  const rows = buildRecipients(clients, contacts, new Map([['gone@bravo.com', 'link']]), id => id === 't')
   it('excludes archived and test clients, and flags missing email', () => {
     expect(rows.map(r => r.clientName)).toEqual(['Alpha', 'Bravo', 'Delta'])
     expect(rows.find(r => r.clientId === 'd')!.noEmail).toBe(true)
+  })
+  it('shows bounced and spam opt-outs by name', () => {
+    const r = buildRecipients([{ id: 'x', name: 'X', email: 'b@x.com' }, { id: 'y', name: 'Y', email: 's@y.com' }], [], new Map([['b@x.com', 'bounce'], ['s@y.com', 'spam']]), () => false)
+    expect(r.map(c => c.addresses[0].flag)).toEqual(['bounced', 'spam'])
   })
   it('flags duplicate, unsubscribed and invalid', () => {
     const a = rows.find(r => r.clientId === 'a')!.addresses
@@ -121,6 +125,7 @@ describe('idempotent send', () => {
     const deps: SendDeps = {
       async claim(id, row) { if (rows.has(id)) return false; rows.set(id, { ...row }); return true },
       async mark(id, patch) { rows.set(id, { ...rows.get(id), ...patch }) },
+      async release(id) { rows.delete(id) },
       async isOptedOut(e) { return opted.includes(e) },
       async send(t) { if (t.email === failFor) throw new Error('boom'); sent.push(t.email) },
       async pause() {},
@@ -132,8 +137,8 @@ describe('idempotent send', () => {
     const s = fakeStore()
     const first = await runSends('camp1', [T('a@x.invalid'), T('b@x.invalid')], s.deps)
     const second = await runSends('camp1', [T('A@x.invalid'), T('b@x.invalid')], s.deps)
-    expect(first.map(r => r.status)).toEqual(['sent', 'sent'])
-    expect(second.map(r => r.status)).toEqual(['skipped', 'skipped'])
+    expect(first.results.map(r => r.status)).toEqual(['sent', 'sent'])
+    expect(second.results.map(r => r.status)).toEqual(['skipped', 'skipped'])
     expect(s.sent).toEqual(['a@x.invalid', 'b@x.invalid'])
     expect(s.rows.get(sendId('camp1', 'a@x.invalid'))!.status).toBe('sent')
   })
@@ -145,10 +150,26 @@ describe('idempotent send', () => {
   it('skips the unsubscribed and records a failure', async () => {
     const s = fakeStore(['o@x.invalid'], 'f@x.invalid')
     const r = await runSends('c', [T('o@x.invalid'), T('f@x.invalid')], s.deps)
-    expect(r).toEqual([{ email: 'o@x.invalid', status: 'skipped', error: 'Unsubscribed' }, { email: 'f@x.invalid', status: 'failed', error: 'boom' }])
+    expect(r.results).toEqual([{ email: 'o@x.invalid', status: 'skipped', error: 'Unsubscribed' }, { email: 'f@x.invalid', status: 'failed', error: 'boom' }])
     expect(s.sent).toEqual([])
   })
+  it('stops the chunk at a sending limit and leaves the rest for Continue', async () => {
+    const s = fakeStore()
+    let n = 0
+    s.deps.send = async t => { if (++n === 2) throw new Error('SMTP2GO: ["Hourly sending limit exceeded"]'); s.sent.push(t.email); return 'id' + n }
+    const r = await runSends('c', [T('a@x.invalid'), T('b@x.invalid'), T('c@x.invalid')], s.deps)
+    expect(r).toMatchObject({ limitHit: true, unsent: 2 })
+    expect(r.results.map(x => x.status)).toEqual(['sent'])
+    expect(s.rows.has(sendId('c', 'b@x.invalid'))).toBe(false) // released, not marked failed
+    expect(s.rows.get(sendId('c', 'a@x.invalid'))!.provider_id).toBe('id1')
+    s.deps.send = async t => { s.sent.push(t.email); return null }
+    const again = await runSends('c', [T('a@x.invalid'), T('b@x.invalid'), T('c@x.invalid')], s.deps)
+    expect(again.results.map(x => x.status)).toEqual(['skipped', 'sent', 'sent'])
+    expect(s.sent).toEqual(['a@x.invalid', 'b@x.invalid', 'c@x.invalid'])
+    expect(isLimitError('Invalid recipient')).toBe(false)
+  })
+  it('caps a request at 50', () => { expect(BATCH_CAP).toBe(50) })
   it('refuses more than the cap in one request', async () => {
-    await expect(runSends('c', Array.from({ length: 201 }, (_, i) => T(`${i}@x.invalid`)), fakeStore().deps)).rejects.toThrow()
+    await expect(runSends('c', Array.from({ length: BATCH_CAP + 1 }, (_, i) => T(`${i}@x.invalid`)), fakeStore().deps)).rejects.toThrow()
   })
 })

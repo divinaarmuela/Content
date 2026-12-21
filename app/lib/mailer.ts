@@ -85,7 +85,7 @@ async function smtp2goSend(input: {
   idempotencyKey?: string
   /** extra headers (List-Unsubscribe and the like); Reply-To is added from replyTo */
   headers?: { header: string; value: string }[]
-}): Promise<void> {
+}): Promise<string | null> {
   // `.invalid` is the test accounts' domain: it can never receive mail, so
   // handing it to SMTP2GO only earns a bounce (the owner, 4 Nov 2026: 205
   // bounces, 13% bounce rate, nearly all test-*@mdmedia-test.invalid).
@@ -93,7 +93,7 @@ async function smtp2goSend(input: {
   // Under EMAIL_TEST_ONLY (the test suite, the E2E harness) they are the ONLY
   // allowed recipients and the provider is faked, so they pass through.
   if (process.env.EMAIL_TEST_ONLY !== '1') input = { ...input, to: deliverable(input.to), cc: input.cc && deliverable(input.cc) }
-  if (input.to.length === 0) return
+  if (input.to.length === 0) return null
   const apiKey = process.env.SMTP2GO_API_KEY
   if (!apiKey) throw new Error('SMTP2GO_API_KEY is not set — email is not configured')
   const res = await fetch('https://api.smtp2go.com/v3/email/send', {
@@ -123,19 +123,21 @@ async function smtp2goSend(input: {
         : {}),
     }),
   })
-  const json = await res.json().catch(() => null) as { data?: { succeeded?: number; failures?: string[]; error?: string } } | null
+  const json = await res.json().catch(() => null) as { data?: { succeeded?: number; failures?: string[]; error?: string; email_id?: string } } | null
   if (!res.ok || !json?.data?.succeeded) {
     throw new Error(`SMTP2GO: ${JSON.stringify(json?.data?.failures ?? json?.data?.error ?? `HTTP ${res.status}`)}`)
   }
+  // SMTP2GO's id for the message — its webhooks carry it back (client emails match delivered/opened on it)
+  return typeof json.data.email_id === 'string' ? json.data.email_id : null
 }
 
 /** CLIENT EMAILS (client-email-core.ts): one email to one person, from hello@ with Reply-To hello@, carrying the
  *  one-click unsubscribe headers (RFC 8058) that Gmail and Yahoo ask of bulk senders. Same transport, same
  *  EMAIL_TEST_ONLY kill-switch as every other send. The caller owns its dedupe (email_sends). */
-export async function sendCampaignEmail(input: { to: string; subject: string; html: string; unsubscribeUrl: string }): Promise<void> {
+export async function sendCampaignEmail(input: { to: string; subject: string; html: string; unsubscribeUrl: string }): Promise<string | null> {
   assertTestSafeRecipients(input.to)
   const from = process.env.GMAIL_USER?.trim() || `hello@${FROM_DOMAIN()}`
-  await smtp2goSend({
+  return smtp2goSend({
     from: `MD Media <${from}>`,
     to: [input.to],
     subject: input.subject,

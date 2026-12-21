@@ -28,27 +28,40 @@ export function unsubscribeUrl(base: string, secret: string, email: string): str
 
 export interface SendTarget { clientId: string; clientName: string; email: string; firstName: string }
 export type SendOutcome = { email: string; status: 'sent' | 'failed' | 'skipped'; error?: string }
+/** the chunk's answer; `limitHit` means SMTP2GO refused for a sending limit and `unsent` addresses were left for later */
+export interface ChunkResult { results: SendOutcome[]; limitHit: boolean; unsent: number }
 
 export interface SendDeps {
   /** atomically create the send row if absent; false when it already exists (someone already sent or is sending) */
   claim(id: string, row: { campaign_id: string; client_id: string; client_name: string; email: string; status: 'sending' }): Promise<boolean>
-  mark(id: string, patch: { status: 'sent' | 'failed' | 'skipped'; error?: string | null; sent_at?: string | null }): Promise<void>
+  mark(id: string, patch: { status: 'sent' | 'failed' | 'skipped'; error?: string | null; sent_at?: string | null; provider_id?: string | null }): Promise<void>
+  /** undo a claim, so a later Continue can send to this address */
+  release(id: string): Promise<void>
   isOptedOut(email: string): Promise<boolean>
-  send(target: SendTarget): Promise<void>
+  /** resolves to the provider's message id (null when it gave none) */
+  send(target: SendTarget): Promise<string | null | void>
   pause(ms: number): Promise<void>
 }
 
-export const BATCH_CAP = 200
+/** per request — small enough to finish well inside the function time limit (Martin's blast uses 40–60) */
+export const BATCH_CAP = 50
 export const PAUSE_EVERY = 10
 export const PAUSE_MS = 1000
 
+/** A refusal for volume, not for this address: SMTP2GO's plan/hourly limits, a 429. Sending more now only fails more. */
+export function isLimitError(message: string): boolean {
+  return /\blimit|quota|rate.?limit|too many|throttl|\b429\b|exceeded/i.test(message)
+}
+
 /** One email per address, never twice: each address is claimed before the send; an address already claimed (by a
- *  double-click, a retry, an earlier chunk) is reported skipped and not touched. */
-export async function runSends(campaignId: string, targets: SendTarget[], deps: SendDeps): Promise<SendOutcome[]> {
+ *  double-click, a retry, an earlier chunk) is reported skipped and not touched. A sending-limit refusal stops the
+ *  chunk at once: that address's claim is released and the rest are left untouched, so Continue picks them all up. */
+export async function runSends(campaignId: string, targets: SendTarget[], deps: SendDeps): Promise<ChunkResult> {
   if (targets.length > BATCH_CAP) throw new Error(`At most ${BATCH_CAP} emails per request`)
   const out: SendOutcome[] = []
   let sentSincePause = 0
-  for (const t of targets) {
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i]
     const email = normEmail(t.email)
     const id = sendId(campaignId, email)
     const mine = await deps.claim(id, { campaign_id: campaignId, client_id: t.clientId, client_name: t.clientName, email, status: 'sending' })
@@ -59,15 +72,19 @@ export async function runSends(campaignId: string, targets: SendTarget[], deps: 
       continue
     }
     try {
-      await deps.send({ ...t, email })
-      await deps.mark(id, { status: 'sent', sent_at: new Date().toISOString(), error: null })
+      const providerId = await deps.send({ ...t, email })
+      await deps.mark(id, { status: 'sent', sent_at: new Date().toISOString(), error: null, provider_id: providerId || null })
       out.push({ email, status: 'sent' })
     } catch (e) {
       const error = (e instanceof Error ? e.message : String(e)).slice(0, 300)
+      if (isLimitError(error)) {
+        await deps.release(id)
+        return { results: out, limitHit: true, unsent: targets.length - i }
+      }
       await deps.mark(id, { status: 'failed', error })
       out.push({ email, status: 'failed', error })
     }
     if (++sentSincePause >= PAUSE_EVERY) { sentSincePause = 0; await deps.pause(PAUSE_MS) }
   }
-  return out
+  return { results: out, limitHit: false, unsent: 0 }
 }

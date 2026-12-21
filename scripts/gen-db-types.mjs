@@ -123,12 +123,24 @@ const GHOST_TABLES = {
     ['status', col('string', false)],
     ['error', col('string', true)],
     ['sent_at', col('string', true)],
+    // SMTP2GO's id for the message, and what its webhook later reported (client-email-events-core.ts)
+    ['provider_id', col('string', true)],
+    ['delivered_at', col('string', true)],
+    ['opened_at', col('string', true)],
+    ['open_count', col('number', true)],
+    ['clicked_at', col('string', true)],
+    ['click_count', col('number', true)],
+    ['bounce', col('string', true)],
+    ['bounce_reason', col('string', true)],
+    ['spam_at', col('string', true)],
   ],
   email_optouts: [
     ['id', col('string', false)],
     ['created_at', col('string', false)],
     ['email', col('string', false)],
+    // link | bounce | spam | unsubscribe — why the address is never sent to again
     ['source', col('string', true)],
+    ['reason', col('string', true)],
   ],
   // CLIENT DELIVERABLES (the owner, 17 Dec 2026, app/lib/deliverables-core.ts): what each client gets a month, one row
   // per client, id = client_id. The Clients page's Deliverables tab; everyone on the team reads, a super admin or the

@@ -8,7 +8,7 @@ import { BATCH_CAP } from '@/app/lib/client-email-send-core'
 /**
  * CLIENT EMAILS (the owner, 21 Dec 2026) — a super admin's only. GET: who it would go to, the emails already sent and
  * (with ?campaign=) one sent email. POST { action }: write (AI), contact (add an address to a client), test (to the
- * signed-in person only), send (one chunk of at most 200; the page drives the chunks).
+ * signed-in person only), send (one chunk of at most 50; the page drives the chunks).
  */
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       }
       case 'send': {
         const targets = Array.isArray(body.targets) ? body.targets.slice(0, BATCH_CAP + 1) : []
-        const results = await sendChunk({
+        const chunk = await sendChunk({
           campaignId: String(body.campaignId ?? ''), content: asContent(body.content), look: asLook(body.look),
           totalPlanned: Number(body.totalPlanned) || targets.length,
           targets: targets.map((t: Record<string, unknown>) => ({
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
           })),
           by: { id: me.id, name: me.name ?? null },
         })
-        return NextResponse.json({ results })
+        return NextResponse.json(chunk)
       }
       default: return fail(new Error('Unknown action'), 400)
     }

@@ -234,7 +234,7 @@ export function looksLikeEmail(e: string): boolean {
   return /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i.test(e.trim())
 }
 
-export type AddressFlag = 'ok' | 'unsubscribed' | 'duplicate' | 'invalid'
+export type AddressFlag = 'ok' | 'unsubscribed' | 'bounced' | 'spam' | 'duplicate' | 'invalid'
 export interface RecipientAddress {
   /** stable key for the checkbox: client id + address */
   key: string
@@ -265,7 +265,8 @@ export interface ContactLike { client_id: string; name?: string | null; email?: 
 export function buildRecipients(
   clients: ClientLike[],
   contacts: ContactLike[],
-  optedOut: Set<string>,
+  /** address → why it is opted out (link | unsubscribe | bounce | spam); a plain Set means "unsubscribed" */
+  optedOut: Map<string, string> | Set<string>,
   isTestClient: (id: string) => boolean,
 ): RecipientClient[] {
   const active = clients
@@ -289,7 +290,10 @@ export function buildRecipients(
       let flag: AddressFlag = 'ok'
       let duplicateOf: string | undefined
       if (!looksLikeEmail(n)) flag = 'invalid'
-      else if (optedOut.has(n)) flag = 'unsubscribed'
+      else if (optedOut.has(n)) {
+        const why = optedOut instanceof Map ? optedOut.get(n) : 'link'
+        flag = why === 'bounce' ? 'bounced' : why === 'spam' ? 'spam' : 'unsubscribed'
+      }
       else if (seen.has(n)) { flag = 'duplicate'; duplicateOf = seen.get(n) }
       if (flag === 'ok') seen.set(n, c.name)
       addresses.push({ key: `${c.id}|${n}`, email: n, name: r.name, firstName: firstNameOf(r.name), source: r.source, flag, duplicateOf })

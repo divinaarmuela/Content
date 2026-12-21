@@ -22,11 +22,13 @@ import {
  * The rules — rendering, the cross-check, dedupe — are client-email-core's; the routes enforce them again server-side.
  */
 
-type Campaign = { id: string; subject: string; sent_at: string; sent_by_name: string | null; total: number; sent_count: number; failed_count: number; skipped_count: number }
+type Stats = { sent: number; delivered: number; opened: number; clicked: number; bounced: number; failed: number; openRate: number | null }
+type Campaign = { id: string; subject: string; sent_at: string; sent_by_name: string | null; total: number; stats: Stats }
+type RecipientLine = { clientName: string; email: string; stage: string; error: string | null; sentAt: string | null; deliveredAt: string | null; openedAt: string | null; openCount: number; clickedAt: string | null; bounceReason: string | null }
 type Loaded = { recipients: RecipientClient[]; campaigns: Campaign[]; me: { email: string; name: string } }
 
 const EMPTY: EmailContent = { subject: '', preheader: '', heading: '', paragraphs: [''], ctaLabel: '', ctaUrl: '', signoff: 'Warm regards,\nThe MD Media team' }
-const CHUNK = 200
+const CHUNK = 50
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 async function api(body: unknown) {
@@ -46,7 +48,10 @@ export default function ClientEmailsPage() {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<null | 'write' | 'test' | 'send'>(null)
   const [progress, setProgress] = useState<string | null>(null)
-  const [viewing, setViewing] = useState<{ subject: string; html: string } | null>(null)
+  const [viewing, setViewing] = useState<{ subject: string; html: string; recipients: RecipientLine[] } | null>(null)
+  /** a send the sending limit stopped: same campaign id, so Continue skips everyone already sent */
+  const [paused, setPaused] = useState<{ campaignId: string; list: typeof sends; left: number } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -80,26 +85,33 @@ export default function ClientEmailsPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : 'The test did not send') }
     finally { setBusy(null) }
   }
-  async function sendAll() {
-    const campaignId = crypto.randomUUID()
-    const list = sends
+  async function sendAll(resume?: { campaignId: string; list: typeof sends }) {
+    const campaignId = resume?.campaignId ?? crypto.randomUUID()
+    const list = resume?.list ?? sends
     let sent = 0, failed = 0, skipped = 0
-    setBusy('send')
+    setBusy('send'); setNotice(null); setPaused(null)
     try {
       for (let i = 0; i < list.length; i += CHUNK) {
         setProgress(`Sending… ${i} of ${list.length}`)
         const j = await api({ action: 'send', campaignId, content, look, totalPlanned: list.length, targets: list.slice(i, i + CHUNK) })
         for (const r of j.results as { status: string }[]) r.status === 'sent' ? sent++ : r.status === 'failed' ? failed++ : skipped++
+        if (j.limitHit) {
+          const left = list.length - i - (j.results as unknown[]).length
+          setPaused({ campaignId, list, left })
+          setNotice(`SMTP2GO’s sending limit was hit — ${sent} sent, ${left} still to go. Press Continue later.`)
+          return
+        }
       }
       toast.success(`Sent to ${sent} ${sent === 1 ? 'person' : 'people'}${failed ? `, ${failed} failed` : ''}${skipped ? `, ${skipped} skipped` : ''}`)
     } catch (e) {
-      toast.error(`${e instanceof Error ? e.message : 'Sending stopped'} — ${sent} sent before it stopped. Nobody gets it twice if you press Send again.`)
+      setPaused({ campaignId, list, left: list.length - sent - failed - skipped })
+      setNotice(`${e instanceof Error ? e.message : 'Sending stopped'} — ${sent} sent before it stopped. Press Continue; nobody gets it twice.`)
     } finally { setBusy(null); setProgress(null); load() }
   }
   async function view(id: string) {
     const res = await fetch(`/api/client-email?campaign=${encodeURIComponent(id)}`)
     const j = await res.json()
-    if (res.ok) setViewing({ subject: j.campaign.subject, html: j.campaign.html }); else toast.error(j.error ?? 'Could not open it')
+    if (res.ok) setViewing({ subject: j.campaign.subject, html: j.campaign.html, recipients: j.campaign.recipients ?? [] }); else toast.error(j.error ?? 'Could not open it')
   }
 
   return (
@@ -192,14 +204,16 @@ export default function ClientEmailsPage() {
       <section className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
         <h2 className="text-lg font-semibold">3. Send</h2>
         {problem && <p className="mt-1 text-sm text-amber-700">{problem}</p>}
+        {notice && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{notice}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={test} disabled={!!problem || busy !== null}><Eye className="mr-2 h-4 w-4" />{busy === 'test' ? 'Sending test…' : 'Send me a test'}</Button>
           <ConfirmAction destructive={false}
             title={`Send this email to ${sends.length} ${sends.length === 1 ? 'person' : 'people'}?`}
             body={`“${content.subject}” goes to ${summaryLine(sends).replace(/^This goes to /, '')}, one email each. It cannot be taken back once sent.`}
-            confirmLabel={`Send to ${sends.length}`} onConfirm={sendAll}>
+            confirmLabel={`Send to ${sends.length}`} onConfirm={() => sendAll()}>
             <Button disabled={!!problem || sends.length === 0 || busy !== null}><Send className="mr-2 h-4 w-4" />{progress ?? `Send to ${sends.length} ${sends.length === 1 ? 'person' : 'people'}`}</Button>
           </ConfirmAction>
+          {paused && <Button variant="outline" disabled={busy !== null} onClick={() => sendAll(paused)}>Continue sending ({paused.left} to go)</Button>}
           {data?.me.email && <span className="text-xs text-muted-foreground">The test goes only to {data.me.email}.</span>}
         </div>
       </section>
@@ -207,6 +221,7 @@ export default function ClientEmailsPage() {
       {/* SENT */}
       <section className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Sent</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Opens are approximate: Apple Mail opens every email for privacy (counts too many), and people who block images are never counted (too few). Clicks and bounces are exact.</p>
         {data && data.campaigns.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nothing sent yet.</p>}
         {data && data.campaigns.length > 0 && (
           <ul className="mt-3 divide-y">
@@ -217,9 +232,12 @@ export default function ClientEmailsPage() {
                   <p className="text-xs text-muted-foreground">{when(c.sent_at)}{c.sent_by_name ? ` · ${c.sent_by_name}` : ''}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Chip tone="green">{c.sent_count} sent</Chip>
-                  {c.failed_count > 0 && <Chip tone="red">{c.failed_count} failed</Chip>}
-                  {c.skipped_count > 0 && <Chip tone="muted">{c.skipped_count} skipped</Chip>}
+                  <Chip tone="muted">{c.stats.sent} sent</Chip>
+                  <Chip tone="blue">{c.stats.delivered} delivered</Chip>
+                  <Chip tone="green">{c.stats.opened} opened{c.stats.openRate != null ? ` (${c.stats.openRate}%)` : ''}</Chip>
+                  <Chip tone="green">{c.stats.clicked} clicked</Chip>
+                  {c.stats.bounced > 0 && <Chip tone="red">{c.stats.bounced} bounced</Chip>}
+                  {c.stats.failed > 0 && <Chip tone="red">{c.stats.failed} failed</Chip>}
                   <Button size="sm" variant="outline" onClick={() => view(c.id)}>View email</Button>
                 </div>
               </li>
@@ -231,7 +249,33 @@ export default function ClientEmailsPage() {
       <Dialog open={!!viewing} onOpenChange={o => { if (!o) setViewing(null) }}>
         <DialogContent className="max-w-3xl bg-popover">
           <DialogHeader><DialogTitle>{viewing?.subject}</DialogTitle></DialogHeader>
-          {viewing && <iframe title="Sent email" srcDoc={viewing.html} sandbox="" className="h-[70vh] w-full rounded bg-white" />}
+          {viewing && (
+            <div className="max-h-[75vh] space-y-4 overflow-y-auto">
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                    <tr><th className="p-2">Client</th><th className="p-2">Email</th><th className="p-2">Status</th><th className="p-2">When (Melbourne)</th></tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {viewing.recipients.map(r => (
+                      <tr key={r.email}>
+                        <td className="p-2">{r.clientName}</td>
+                        <td className="p-2">{r.email}</td>
+                        <td className="p-2"><Chip tone={STAGE_TONE[r.stage] ?? 'muted'}>{r.stage}{r.openCount > 1 ? ` ×${r.openCount}` : ''}</Chip>{(r.bounceReason || r.error) && <p className="mt-1 text-xs text-muted-foreground">{r.bounceReason || r.error}</p>}</td>
+                        <td className="p-2 text-xs text-muted-foreground">
+                          {r.sentAt && <div>Sent {when(r.sentAt)}</div>}
+                          {r.deliveredAt && <div>Delivered {when(r.deliveredAt)}</div>}
+                          {r.openedAt && <div>First opened {when(r.openedAt)}</div>}
+                          {r.clickedAt && <div>Clicked {when(r.clickedAt)}</div>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <iframe title="Sent email" srcDoc={viewing.html} sandbox="" className="h-[60vh] w-full rounded bg-white" />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -242,8 +286,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>
 }
 
+const STAGE_TONE: Record<string, 'red' | 'amber' | 'muted' | 'blue' | 'green'> = {
+  Sent: 'muted', Delivered: 'blue', Opened: 'green', Clicked: 'green', Bounced: 'red', Rejected: 'red',
+  'Marked as spam': 'red', 'Soft bounce': 'amber', Failed: 'red', Skipped: 'muted', Sending: 'amber',
+}
+
 const FLAG: Record<string, { tone: 'red' | 'amber' | 'muted'; text: string }> = {
   unsubscribed: { tone: 'muted', text: 'Unsubscribed' },
+  bounced: { tone: 'red', text: 'Bounced' },
+  spam: { tone: 'red', text: 'Marked as spam' },
   duplicate: { tone: 'amber', text: 'Duplicate' },
   invalid: { tone: 'red', text: 'Looks invalid' },
 }
