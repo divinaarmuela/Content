@@ -1,69 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import {
-  buildRecipients, contentProblem, defaultSelection, parseAiEmail, personalise, renderEmailHtml, selectedSends,
-  sendId, summaryLine, type EmailContent,
-} from '@/app/lib/client-email-core'
+import { buildRecipients, defaultSelection, personalise, selectedSends, sendId, summaryLine } from '@/app/lib/client-email-core'
 import { BATCH_CAP, isLimitError, runSends, signUnsubscribe, unsubscribeUrl, verifyUnsubscribe, type SendDeps } from '@/app/lib/client-email-send-core'
 
-const content: EmailContent = {
-  subject: 'Hello {first_name}', preheader: 'Our Christmas hours', heading: 'Thanks, {business}',
-  paragraphs: ['Hi {first_name},', 'We close 24 Dec.'], ctaLabel: 'See dates', ctaUrl: 'https://www.mdmmarketing.com.au/x', signoff: 'Cheers',
-}
-const U = 'https://app.example/api/email-unsubscribe?e=a%40b.com&t=xyz'
-
-describe('rendering', () => {
-  it('personalises with a fallback', () => {
+describe('personalisation', () => {
+  it('fills first name and business, with fallbacks', () => {
     expect(personalise('Hi {first_name} at {business}', { firstName: 'Sam', business: 'Acme' })).toBe('Hi Sam at Acme')
     expect(personalise('Hi {first_name}', {})).toBe('Hi there')
-  })
-  it('renders preheader, personalisation, button, footer and unsubscribe', () => {
-    const h = renderEmailHtml(content, 'clean', { firstName: 'Sam', business: 'Acme', unsubscribeUrl: U })
-    expect(h).toContain('Our Christmas hours')
-    expect(h).toMatch(/display:none[^>]*>Our Christmas hours/)
-    expect(h).toContain('Hi Sam,')
-    expect(h).toContain('Thanks, Acme')
-    expect(h).toContain('href="https://www.mdmmarketing.com.au/x"')
-    expect(h).toContain(U.replace(/&/g, '&amp;'))
-    expect(h).toContain('Unsubscribe')
-    expect(h).toContain('ABN 75 681 730 512')
-    expect(h).toContain('alt="MD Media"')
-    expect(h).toContain('https://www.mdmmarketing.com.au/MDLogo-trim.png')
-    for (const look of ['bold', 'announcement'] as const) expect(renderEmailHtml(content, look, { unsubscribeUrl: U })).toContain('Unsubscribe')
-  })
-  it('escapes every piece of text — no HTML injection from the AI, the user or a contact name', () => {
-    const evil: EmailContent = {
-      ...content, heading: '<script>alert(1)</script>', paragraphs: ['<img src=x onerror=alert(1)>'],
-      ctaLabel: 'Go', ctaUrl: 'javascript:alert(1)',
-    }
-    const h = renderEmailHtml(evil, 'bold', { firstName: '<b>x</b>', business: '"><svg onload=1>', unsubscribeUrl: U })
-    expect(h).not.toContain('<script>')
-    expect(h).not.toContain('<img src=x')
-    expect(h).not.toContain('<svg')
-    expect(h).not.toContain('javascript:')
-    expect(h).toContain('&lt;script&gt;')
-  })
-  it('says what is missing before sending', () => {
-    expect(contentProblem({ ...content, subject: ' ' })).toMatch(/subject/)
-    expect(contentProblem({ ...content, ctaUrl: 'nope' })).toMatch(/https/)
-    expect(contentProblem(content)).toBeNull()
-  })
-})
-
-describe('the AI answer', () => {
-  it('reads JSON inside prose or fences and strips tags', () => {
-    const r = parseAiEmail('Here:\n```json\n{"subject":"Hi","preheader":"p","heading":"<b>H</b>","paragraphs":["a","b"],"ctaLabel":"","ctaUrl":"","signoff":"S"}\n```')
-    expect(r.ok).toBe(true)
-    if (r.ok) { expect(r.content.heading).toBe('H'); expect(r.content.paragraphs).toEqual(['a', 'b']); expect(r.content.ctaUrl).toBeUndefined() }
-  })
-  it('refuses garbage, truncated JSON and missing fields', () => {
-    expect(parseAiEmail('sorry, I cannot').ok).toBe(false)
-    expect(parseAiEmail('{"subject": "Hi", "heading": ').ok).toBe(false)
-    expect(parseAiEmail('{"subject":"Hi","heading":"H","paragraphs":[]}').ok).toBe(false)
-    expect(parseAiEmail('[1,2]').ok).toBe(false)
-  })
-  it('drops an unsafe button link', () => {
-    const r = parseAiEmail('{"subject":"s","heading":"h","paragraphs":["p"],"ctaLabel":"Go","ctaUrl":"javascript:x"}')
-    expect(r.ok && r.content.ctaLabel).toBeFalsy()
   })
 })
 

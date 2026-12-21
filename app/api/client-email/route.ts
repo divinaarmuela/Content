@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { requireRole, authzErrorResponse, type TeamUser } from '@/app/lib/authz'
 import {
-  addContact, asContent, asLook, getCampaign, listCampaigns, loadRecipients, sendChunk, sendTest, writeWithAi,
+  addContact, asDoc, deleteTemplate, designWithAi, getCampaign, listCampaigns, listTemplates, loadRecipients,
+  renameTemplate, saveTemplate, sendChunk, sendTest, wordsWithAi,
 } from '@/app/lib/client-email'
 import { BATCH_CAP } from '@/app/lib/client-email-send-core'
+import { sanitizeDesign } from '@/app/lib/email-design-core'
 
 /**
  * CLIENT EMAILS (the owner, 21 Dec 2026) — a super admin's only. GET: who it would go to, the emails already sent and
@@ -30,8 +32,8 @@ export async function GET(req: Request) {
       const c = await getCampaign(id)
       return c ? NextResponse.json({ campaign: c }) : NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
-    const [recipients, campaigns] = await Promise.all([loadRecipients(), listCampaigns()])
-    return NextResponse.json({ recipients, campaigns, me: { email: me.email, name: me.name } })
+    const [recipients, campaigns, templates] = await Promise.all([loadRecipients(), listCampaigns(), listTemplates()])
+    return NextResponse.json({ recipients, campaigns, templates, me: { email: me.email, name: me.name } })
   } catch (e) { return fail(e) }
 }
 
@@ -42,9 +44,25 @@ export async function POST(req: Request) {
   try { body = await req.json() } catch { return fail(new Error('Bad request'), 400) }
   try {
     switch (body.action) {
-      case 'write': {
-        const r = await writeWithAi(String(body.brief ?? ''))
+      case 'design': {
+        const r = await designWithAi(String(body.brief ?? ''), { different: body.different ? sanitizeDesign(body.different) : null })
         return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
+      }
+      case 'words': {
+        const r = await wordsWithAi(String(body.brief ?? ''), sanitizeDesign(body.design))
+        return r.ok ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: 502 })
+      }
+      case 'template-save': {
+        await saveTemplate(String(body.name ?? ''), sanitizeDesign(body.design), { id: me.id, name: me.name ?? null })
+        return NextResponse.json({ templates: await listTemplates() })
+      }
+      case 'template-rename': {
+        await renameTemplate(String(body.id ?? ''), String(body.name ?? ''))
+        return NextResponse.json({ templates: await listTemplates() })
+      }
+      case 'template-delete': {
+        await deleteTemplate(String(body.id ?? ''))
+        return NextResponse.json({ templates: await listTemplates() })
       }
       case 'contact': {
         const r = await addContact(String(body.clientId ?? ''), String(body.name ?? ''), String(body.email ?? ''))
@@ -53,7 +71,7 @@ export async function POST(req: Request) {
       case 'test': {
         if (!me.email) return fail(new Error('Your account has no email address'), 400)
         const s = (body.sample ?? {}) as Record<string, unknown>
-        await sendTest(me.email, asContent(body.content), asLook(body.look), {
+        await sendTest(me.email, asDoc(body.doc), {
           firstName: String(s.firstName ?? ''), clientName: String(s.clientName ?? ''),
         })
         return NextResponse.json({ ok: true, to: me.email })
@@ -61,7 +79,7 @@ export async function POST(req: Request) {
       case 'send': {
         const targets = Array.isArray(body.targets) ? body.targets.slice(0, BATCH_CAP + 1) : []
         const chunk = await sendChunk({
-          campaignId: String(body.campaignId ?? ''), content: asContent(body.content), look: asLook(body.look),
+          campaignId: String(body.campaignId ?? ''), doc: asDoc(body.doc),
           totalPlanned: Number(body.totalPlanned) || targets.length,
           targets: targets.map((t: Record<string, unknown>) => ({
             clientId: String(t.clientId ?? ''), clientName: String(t.clientName ?? ''), email: String(t.email ?? ''), firstName: String(t.firstName ?? ''),

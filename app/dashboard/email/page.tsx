@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Monitor, Plus, Send, Smartphone, Sparkles, Trash2, Eye } from 'lucide-react'
+import { Monitor, Send, Smartphone, Sparkles, Eye, Shuffle, PenLine, Save, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,22 +12,25 @@ import PageTitle from '../ui/PageTitle'
 import Chip from '../ui/Chip'
 import TickBox from '../ui/TickBox'
 import ConfirmAction from '../ConfirmAction'
+import { defaultSelection, selectedSends, summaryLine, type RecipientClient } from '../../lib/client-email-core'
 import {
-  LOOKS, contentProblem, defaultSelection, renderEmailHtml, selectedSends, summaryLine,
-  type EmailContent, type EmailLook, type RecipientClient,
-} from '../../lib/client-email-core'
+  BUILT_IN_TEMPLATES, docProblem, renderDesignHtml, sanitizeDoc, type Design, type EmailDoc,
+} from '../../lib/email-design-core'
+import DesignEditor from './DesignEditor'
 
 /**
- * CLIENT EMAILS (the owner, 21 Dec 2026). One page, three steps: write it (AI or by hand), check who it goes to, send.
+ * CLIENT EMAILS (the owner, 21 Dec 2026). One page, three steps: design it (AI, a template, or by hand), check who it
+ * goes to, send.
  * The rules — rendering, the cross-check, dedupe — are client-email-core's; the routes enforce them again server-side.
  */
 
 type Stats = { sent: number; delivered: number; opened: number; clicked: number; bounced: number; failed: number; openRate: number | null }
 type Campaign = { id: string; subject: string; sent_at: string; sent_by_name: string | null; total: number; stats: Stats }
 type RecipientLine = { clientName: string; email: string; stage: string; error: string | null; sentAt: string | null; deliveredAt: string | null; openedAt: string | null; openCount: number; clickedAt: string | null; bounceReason: string | null }
-type Loaded = { recipients: RecipientClient[]; campaigns: Campaign[]; me: { email: string; name: string } }
+type Template = { id: string; name: string; design: Design; created_by_name?: string | null }
+type Loaded = { recipients: RecipientClient[]; campaigns: Campaign[]; templates: Template[]; me: { email: string; name: string } }
 
-const EMPTY: EmailContent = { subject: '', preheader: '', heading: '', paragraphs: [''], ctaLabel: '', ctaUrl: '', signoff: 'Warm regards,\nThe MD Media team' }
+const START: EmailDoc = { subject: '', preheader: '', design: BUILT_IN_TEMPLATES[0].design }
 const CHUNK = 50
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
@@ -42,11 +45,13 @@ export default function ClientEmailsPage() {
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [brief, setBrief] = useState('')
-  const [content, setContent] = useState<EmailContent>(EMPTY)
-  const [look, setLook] = useState<EmailLook>('clean')
+  const [doc, setDoc] = useState<EmailDoc>(START)
+  const [from, setFrom] = useState<string>(BUILT_IN_TEMPLATES[0].id)
+  const [aiDesigned, setAiDesigned] = useState(false)
+  const [saveName, setSaveName] = useState<string | null>(null)
   const [width, setWidth] = useState<'desktop' | 'phone'>('desktop')
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [busy, setBusy] = useState<null | 'write' | 'test' | 'send'>(null)
+  const [busy, setBusy] = useState<null | 'design' | 'words' | 'test' | 'send' | 'save'>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ subject: string; html: string; recipients: RecipientLine[] } | null>(null)
   /** a send the sending limit stopped: same campaign id, so Continue skips everyone already sent */
@@ -66,22 +71,49 @@ export default function ClientEmailsPage() {
 
   const sends = useMemo(() => (data ? selectedSends(data.recipients, picked) : []), [data, picked])
   const sample = sends[0] ?? { firstName: 'Sarah', clientName: 'Your Business' }
+  const clean = useMemo(() => sanitizeDoc(doc), [doc])
   const preview = useMemo(
-    () => renderEmailHtml(content, look, { firstName: sample.firstName, business: sample.clientName, unsubscribeUrl: '#unsubscribe' }),
-    [content, look, sample.firstName, sample.clientName],
+    () => renderDesignHtml(clean.design, { firstName: sample.firstName, business: sample.clientName, subject: clean.subject, preheader: clean.preheader, unsubscribeUrl: '#unsubscribe', preview: true }),
+    [clean, sample.firstName, sample.clientName],
   )
-  const problem = contentProblem(content)
-  const set = (patch: Partial<EmailContent>) => setContent(c => ({ ...c, ...patch }))
+  const problem = docProblem(clean)
+  const setDesign = (design: Design) => setDoc(d => ({ ...d, design }))
+  const templates = [...BUILT_IN_TEMPLATES.map(t => ({ ...t, builtIn: true })), ...(data?.templates ?? []).map(t => ({ ...t, builtIn: false }))]
 
-  async function write() {
-    setBusy('write')
-    try { const j = await api({ action: 'write', brief }); setContent({ ...EMPTY, ...j.content }); toast.success('Written. Read it through and change anything.') }
-    catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not write it') }
+  async function design(different: boolean) {
+    setBusy('design')
+    try {
+      const j = await api({ action: 'design', brief, different: different ? clean.design : null })
+      setDoc(j.doc); setAiDesigned(true); setFrom('')
+      toast.success(different ? 'Here is a different design.' : 'Designed. Change anything you like.')
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not design it') }
     finally { setBusy(null) }
   }
+  async function words() {
+    setBusy('words')
+    try {
+      const j = await api({ action: 'words', brief, design: clean.design })
+      setDoc({ subject: j.subject, preheader: j.preheader, design: j.design })
+      toast.success('New words, same layout.')
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'The AI could not write it') }
+    finally { setBusy(null) }
+  }
+  function pickTemplate(id: string) {
+    const t = templates.find(x => x.id === id)
+    if (!t) return
+    setFrom(id); setAiDesigned(false)
+    setDoc(d => ({ ...d, design: t.design }))
+  }
+  async function templateAction(body: Record<string, unknown>, done: string) {
+    setBusy('save')
+    try { const j = await api(body); setData(d => (d ? { ...d, templates: j.templates } : d)); toast.success(done); return true }
+    catch (e) { toast.error(e instanceof Error ? e.message : 'That did not save'); return false }
+    finally { setBusy(null) }
+  }
+
   async function test() {
     setBusy('test')
-    try { const j = await api({ action: 'test', content, look, sample }); toast.success(`Test sent to ${j.to}`) }
+    try { const j = await api({ action: 'test', doc: clean, sample }); toast.success(`Test sent to ${j.to}`) }
     catch (e) { toast.error(e instanceof Error ? e.message : 'The test did not send') }
     finally { setBusy(null) }
   }
@@ -93,7 +125,7 @@ export default function ClientEmailsPage() {
     try {
       for (let i = 0; i < list.length; i += CHUNK) {
         setProgress(`Sending… ${i} of ${list.length}`)
-        const j = await api({ action: 'send', campaignId, content, look, totalPlanned: list.length, targets: list.slice(i, i + CHUNK) })
+        const j = await api({ action: 'send', campaignId, doc: clean, totalPlanned: list.length, targets: list.slice(i, i + CHUNK) })
         for (const r of j.results as { status: string }[]) r.status === 'sent' ? sent++ : r.status === 'failed' ? failed++ : skipped++
         if (j.limitHit) {
           const left = list.length - i - (j.results as unknown[]).length
@@ -118,48 +150,61 @@ export default function ClientEmailsPage() {
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       <PageTitle title="Client emails" summary="Write one email, check exactly who it goes to, and send it to your clients — one email each, from hello@mdmmarketing.com.au." />
 
-      {/* 1. WRITE */}
+      {/* 1. DESIGN */}
       <section className="rounded-xl border bg-card p-4 sm:p-6">
-        <h2 className="text-lg font-semibold">1. Write the email</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Say what it is about. The AI writes it; you can change every word after.</p>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <Textarea value={brief} onChange={e => setBrief(e.target.value)} rows={2} placeholder="e.g. Christmas closure dates 24 Dec – 5 Jan, thank clients for the year" className="flex-1" />
-          <Button onClick={write} disabled={!brief.trim() || busy !== null} className="sm:self-start"><Sparkles className="mr-2 h-4 w-4" />{busy === 'write' ? 'Writing…' : 'Write with AI'}</Button>
+        <h2 className="text-lg font-semibold">1. Design the email</h2>
+
+        <div className="mt-3">
+          <p className="mb-2 text-sm font-medium">Start from a template</p>
+          <div className="flex flex-wrap gap-2">
+            {templates.map(t => (
+              <span key={t.id} className={`inline-flex items-center rounded-lg border ${from === t.id ? 'border-[#1838E0] bg-[#1838E0]/10' : ''}`}>
+                <button type="button" onClick={() => pickTemplate(t.id)} className={`px-3 py-2 text-sm ${from === t.id ? 'font-medium text-[#1838E0]' : 'hover:bg-muted'}`}>{t.name}</button>
+                {!t.builtIn && (
+                  <>
+                    <button type="button" aria-label={`Rename ${t.name}`} className="px-1 text-muted-foreground hover:text-foreground"
+                      onClick={() => { const n = window.prompt('New name for this template', t.name); if (n && n.trim()) templateAction({ action: 'template-rename', id: t.id, name: n }, 'Renamed') }}><Pencil className="h-3.5 w-3.5" /></button>
+                    <ConfirmAction title={`Delete the template “${t.name}”?`} body="It is gone for everyone. Emails already sent with it are not affected." confirmLabel="Delete template"
+                      onConfirm={() => templateAction({ action: 'template-delete', id: t.id }, 'Template deleted')}>
+                      <button type="button" aria-label={`Delete ${t.name}`} className="px-2 text-muted-foreground hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+                    </ConfirmAction>
+                  </>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-medium">What is it about?</p>
+          <Textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3} placeholder="e.g. Christmas closure dates 24 Dec – 5 Jan, thank clients for the year. Paste any picture or page links you want used." />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button onClick={() => design(false)} disabled={!brief.trim() || busy !== null}><Sparkles className="mr-2 h-4 w-4" />{busy === 'design' ? 'Designing…' : 'Design with AI'}</Button>
+            {aiDesigned && <Button variant="outline" onClick={() => design(true)} disabled={!brief.trim() || busy !== null}><Shuffle className="mr-2 h-4 w-4" />Change the design</Button>}
+            <Button variant="outline" onClick={words} disabled={!brief.trim() || busy !== null} title="Keeps this layout and colours; writes new words for the brief"><PenLine className="mr-2 h-4 w-4" />{busy === 'words' ? 'Writing…' : 'Write the words with AI'}</Button>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">“Design with AI” makes a whole new layout. “Write the words with AI” keeps the layout you have and only changes the text.</p>
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <div className="space-y-3">
-            <Field label="Subject"><Input value={content.subject} onChange={e => set({ subject: e.target.value })} /></Field>
-            <Field label="Preview line (shown after the subject in the inbox)"><Input value={content.preheader} onChange={e => set({ preheader: e.target.value })} /></Field>
-            <Field label="Heading"><Input value={content.heading} onChange={e => set({ heading: e.target.value })} /></Field>
-            <Field label="Body">
-              <div className="space-y-2">
-                {content.paragraphs.map((p, i) => (
-                  <div key={i} className="flex gap-2">
-                    <Textarea value={p} rows={3} onChange={e => set({ paragraphs: content.paragraphs.map((x, j) => (j === i ? e.target.value : x)) })} />
-                    <Button variant="ghost" size="icon" aria-label="Remove paragraph" disabled={content.paragraphs.length === 1} onClick={() => set({ paragraphs: content.paragraphs.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>
-                  </div>
-                ))}
-                <Button variant="outline" size="sm" onClick={() => set({ paragraphs: [...content.paragraphs, ''] })}><Plus className="mr-1 h-4 w-4" />Add paragraph</Button>
+            <Field label="Subject"><Input value={doc.subject} onChange={e => setDoc(d => ({ ...d, subject: e.target.value }))} /></Field>
+            <Field label="Preview line (shown after the subject in the inbox)"><Input value={doc.preheader} onChange={e => setDoc(d => ({ ...d, preheader: e.target.value }))} /></Field>
+            <p className="text-xs text-muted-foreground">Type {'{first_name}'} for the person’s first name and {'{business}'} for their business. The footer with our details and the unsubscribe link is always added.</p>
+            <DesignEditor design={doc.design} onChange={setDesign} />
+            {saveName === null ? (
+              <Button variant="outline" size="sm" onClick={() => setSaveName('')}><Save className="mr-2 h-4 w-4" />Save as template</Button>
+            ) : (
+              <div className="flex gap-2">
+                <Input autoFocus placeholder="Template name, e.g. Monthly newsletter" value={saveName} onChange={e => setSaveName(e.target.value)} />
+                <Button size="sm" disabled={!saveName.trim() || busy !== null}
+                  onClick={async () => { if (await templateAction({ action: 'template-save', name: saveName, design: clean.design }, 'Saved as a template')) setSaveName(null) }}>Save</Button>
+                <Button size="sm" variant="ghost" onClick={() => setSaveName(null)}>Cancel</Button>
               </div>
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Button text (optional)"><Input value={content.ctaLabel ?? ''} onChange={e => set({ ctaLabel: e.target.value })} /></Field>
-              <Field label="Button link"><Input value={content.ctaUrl ?? ''} placeholder="https://" onChange={e => set({ ctaUrl: e.target.value })} /></Field>
-            </div>
-            <Field label="Sign-off"><Textarea rows={2} value={content.signoff} onChange={e => set({ signoff: e.target.value })} /></Field>
-            <p className="text-xs text-muted-foreground">Type {'{first_name}'} for the person’s first name and {'{business}'} for their business.</p>
-            <Field label="Look">
-              <div className="flex flex-wrap gap-2">
-                {LOOKS.map(l => (
-                  <button key={l.id} type="button" onClick={() => setLook(l.id)} title={l.hint}
-                    className={`rounded-lg border px-3 py-2 text-sm ${look === l.id ? 'border-[#1838E0] bg-[#1838E0]/10 font-medium text-[#1838E0]' : 'hover:bg-muted'}`}>{l.label}</button>
-                ))}
-              </div>
-            </Field>
+            )}
           </div>
 
-          <div>
+          <div className="lg:sticky lg:top-4 lg:self-start">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-medium">Preview{sends[0] ? ` — as ${sends[0].firstName || 'there'} at ${sends[0].clientName} sees it` : ''}</span>
               <div className="flex gap-1">
@@ -168,7 +213,7 @@ export default function ClientEmailsPage() {
               </div>
             </div>
             <div className="flex justify-center rounded-lg border bg-muted/40 p-2">
-              <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[640px] rounded bg-white" style={{ width: width === 'phone' ? 375 : '100%' }} />
+              <iframe title="Email preview" srcDoc={preview} sandbox="" className="h-[720px] rounded bg-white" style={{ width: width === 'phone' ? 375 : '100%' }} />
             </div>
           </div>
         </div>
@@ -209,7 +254,7 @@ export default function ClientEmailsPage() {
           <Button variant="outline" onClick={test} disabled={!!problem || busy !== null}><Eye className="mr-2 h-4 w-4" />{busy === 'test' ? 'Sending test…' : 'Send me a test'}</Button>
           <ConfirmAction destructive={false}
             title={`Send this email to ${sends.length} ${sends.length === 1 ? 'person' : 'people'}?`}
-            body={`“${content.subject}” goes to ${summaryLine(sends).replace(/^This goes to /, '')}, one email each. It cannot be taken back once sent.`}
+            body={`“${clean.subject}” goes to ${summaryLine(sends).replace(/^This goes to /, '')}, one email each. It cannot be taken back once sent.`}
             confirmLabel={`Send to ${sends.length}`} onConfirm={() => sendAll()}>
             <Button disabled={!!problem || sends.length === 0 || busy !== null}><Send className="mr-2 h-4 w-4" />{progress ?? `Send to ${sends.length} ${sends.length === 1 ? 'person' : 'people'}`}</Button>
           </ConfirmAction>

@@ -60,6 +60,7 @@ export type TableName =
   | 'email_ingest_log'
   | 'email_optouts'
   | 'email_sends'
+  | 'email_templates'
   | 'encode_jobs'
   | 'follower_months'
   | 'inbox_account_sync'
@@ -1132,6 +1133,16 @@ export interface EmailSend {
   bounce: string | null
   bounce_reason: string | null
   spam_at: string | null
+}
+
+export interface EmailTemplate {
+  id: string
+  created_at: string
+  updated_at: string
+  name: string
+  design: unknown
+  created_by: string
+  created_by_name: string | null
 }
 
 export interface EncodeJob {
@@ -2406,6 +2417,7 @@ export const TABLE_COLUMNS = {
   email_ingest_log: ['id', 'created_at', 'gmail_message_id', 'mailbox', 'from_email', 'subject', 'received_at', 'status', 'is_lead', 'confidence', 'reasoning', 'lead_id', 'error'],
   email_optouts: ['id', 'created_at', 'email', 'source', 'reason'],
   email_sends: ['id', 'created_at', 'campaign_id', 'client_id', 'client_name', 'email', 'status', 'error', 'sent_at', 'provider_id', 'delivered_at', 'opened_at', 'open_count', 'clicked_at', 'click_count', 'bounce', 'bounce_reason', 'spam_at'],
+  email_templates: ['id', 'created_at', 'updated_at', 'name', 'design', 'created_by', 'created_by_name'],
   encode_jobs: ['id', 'source_url', 'platform', 'kind', 'asset_id', 'version_id', 'slide_index', 'status', 'attempts', 'output_key', 'target_source', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error', 'created_at', 'updated_at'],
   follower_months: ['id', 'account_id', 'provider_account_id', 'client_id', 'platform', 'month', 'days', 'sources', 'created_at', 'updated_at'],
   inbox_account_sync: ['id', 'cursor', 'fetched_at'],
@@ -2547,6 +2559,7 @@ export const NULLABLE_COLUMNS = {
   email_ingest_log: ['from_email', 'subject', 'received_at', 'is_lead', 'confidence', 'reasoning', 'lead_id', 'error'],
   email_optouts: ['source', 'reason'],
   email_sends: ['error', 'sent_at', 'provider_id', 'delivered_at', 'opened_at', 'open_count', 'clicked_at', 'click_count', 'bounce', 'bounce_reason', 'spam_at'],
+  email_templates: ['created_by_name'],
   encode_jobs: ['kind', 'asset_id', 'version_id', 'slide_index', 'output_key', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error'],
   follower_months: ['provider_account_id', 'client_id', 'sources'],
   inbox_account_sync: ['cursor', 'fetched_at'],
@@ -2695,6 +2708,7 @@ export const JSON_COLUMNS = {
   email_ingest_log: [],
   email_optouts: [],
   email_sends: [],
+  email_templates: ['design'],
   encode_jobs: [],
   follower_months: ['days', 'sources'],
   inbox_account_sync: [],
@@ -2842,6 +2856,7 @@ export const JSON_ARRAY_COLUMNS = {
   email_ingest_log: [],
   email_optouts: [],
   email_sends: [],
+  email_templates: [],
   encode_jobs: [],
   follower_months: [],
   inbox_account_sync: [],
@@ -2925,7 +2940,7 @@ export const JSON_ARRAY_COLUMNS = {
   workflow_activity: [],
 } as const satisfies Record<TableName, readonly string[]>
 
-export const UPDATED_AT_TABLES: ReadonlySet<TableName> = new Set<TableName>(['agency_credentials', 'audience_snapshots', 'automation_sends', 'batches', 'board_items', 'boards', 'campaign_creators', 'client_agreements', 'client_contacts', 'client_credentials', 'client_notes', 'client_reports', 'comment_automations', 'content_items', 'creator_campaigns', 'creators', 'data_deletion_requests', 'drive_pulls', 'drive_seen', 'drive_sources', 'drive_uploads', 'encode_jobs', 'follower_months', 'inbox_touches', 'instagram_videos', 'journal_posts', 'post_comments', 'projects', 'report_settings', 'schedule_notes', 'site_chats', 'social_posts', 'team_users', 'todo_comments', 'todo_sections', 'todos', 'upsells', 'video_frames'])
+export const UPDATED_AT_TABLES: ReadonlySet<TableName> = new Set<TableName>(['agency_credentials', 'audience_snapshots', 'automation_sends', 'batches', 'board_items', 'boards', 'campaign_creators', 'client_agreements', 'client_contacts', 'client_credentials', 'client_notes', 'client_reports', 'comment_automations', 'content_items', 'creator_campaigns', 'creators', 'data_deletion_requests', 'drive_pulls', 'drive_seen', 'drive_sources', 'drive_uploads', 'email_templates', 'encode_jobs', 'follower_months', 'inbox_touches', 'instagram_videos', 'journal_posts', 'post_comments', 'projects', 'report_settings', 'schedule_notes', 'site_chats', 'social_posts', 'team_users', 'todo_comments', 'todo_sections', 'todos', 'upsells', 'video_frames'])
 
 export function encodeKey(s: string): string {
   return s.replace(/[.#$\[\]\/%]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))

@@ -134,6 +134,16 @@ const GHOST_TABLES = {
     ['bounce_reason', col('string', true)],
     ['spam_at', col('string', true)],
   ],
+  // email_templates — a design kept for reuse (email-design-core.ts): theme + blocks, never HTML
+  email_templates: [
+    ['id', col('string', false)],
+    ['created_at', col('string', false)],
+    ['updated_at', col('string', false)],
+    ['name', col('string', false)],
+    ['design', col('unknown', false, true)],
+    ['created_by', col('string', false)],
+    ['created_by_name', col('string', true)],
+  ],
   email_optouts: [
     ['id', col('string', false)],
     ['created_at', col('string', false)],
@@ -1558,7 +1568,7 @@ for (const [ghost, cols] of Object.entries(GHOST_TABLES)) {
 }
 // Ghost tables have no `create trigger` line to be read from, so the ones that
 // carry updated_at say so here — lib/db.ts stamps the column from this set.
-for (const ghost of ['social_posts', 'post_comments', 'todos', 'todo_comments', 'todo_sections', 'schedule_notes', 'drive_uploads', 'drive_pulls', 'encode_jobs', 'drive_sources', 'drive_seen', 'video_frames', 'boards', 'board_items', 'instagram_videos', 'inbox_touches', 'comment_automations', 'automation_sends', 'data_deletion_requests', 'client_reports', 'audience_snapshots', 'site_chats', 'follower_months', 'upsells', 'creator_campaigns', 'creators', 'campaign_creators']) updatedAt.add(ghost)
+for (const ghost of ['social_posts', 'post_comments', 'todos', 'todo_comments', 'todo_sections', 'schedule_notes', 'drive_uploads', 'drive_pulls', 'encode_jobs', 'drive_sources', 'drive_seen', 'video_frames', 'boards', 'board_items', 'instagram_videos', 'inbox_touches', 'comment_automations', 'automation_sends', 'data_deletion_requests', 'client_reports', 'audience_snapshots', 'site_chats', 'follower_months', 'upsells', 'creator_campaigns', 'creators', 'campaign_creators', 'email_templates']) updatedAt.add(ghost)
 
 // Columns the code writes but no SQL ever created.
 //   notification_log.claimed_at — when a retrier last took the row. The stale

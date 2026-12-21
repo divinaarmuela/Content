@@ -1,14 +1,17 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { DbError, NULL_ETAG, table } from '@/lib/db'
-import type { Client, ClientContact, EmailCampaign, EmailOptout, EmailSend } from '@/lib/db-types'
+import type { Client, ClientContact, EmailCampaign, EmailOptout, EmailSend, EmailTemplate } from '@/lib/db-types'
 import { aiClient, aiError, writerModel } from './ai-gateway'
 import { sendCampaignEmail } from './mailer'
 import { isTestClient } from './test-clients-core'
 import {
-  buildRecipients, contentProblem, emailKey, looksLikeEmail, normEmail, parseAiEmail, personalise, renderEmailHtml,
-  WRITER_SYSTEM, type EmailContent, type EmailLook, type RecipientClient,
+  buildRecipients, emailKey, looksLikeEmail, normEmail, personalise, type RecipientClient,
 } from './client-email-core'
+import {
+  DESIGN_SYSTEM, WORDS_SYSTEM, designWords, docProblem, fromTemplate, parseAiDesign, parseAiWords, renderDesignHtml,
+  sanitizeDoc, toTemplate, type Design, type EmailDoc,
+} from './email-design-core'
 import { BATCH_CAP, runSends, unsubscribeUrl, type ChunkResult, type SendTarget } from './client-email-send-core'
 import { campaignStats, sendStage, type CampaignStats, type ParsedEvent, type SendPatch, type TrackedSend } from './client-email-events-core'
 
@@ -57,22 +60,44 @@ export async function getCampaign(id: string) {
   return { ...c, recipients }
 }
 
-export async function writeWithAi(brief: string): Promise<{ ok: true; content: EmailContent } | { ok: false; error: string }> {
+async function askAi(system: string, user: string): Promise<string> {
+  const msg = await aiClient().messages.create({ model: writerModel(), max_tokens: 6000, system, messages: [{ role: 'user', content: user }] })
+  return msg.content.map(c => (c.type === 'text' ? c.text : '')).join('')
+}
+
+/** "Design with AI" and "Change the design": the AI returns a whole design (JSON, never HTML). */
+export async function designWithAi(brief: string, opts: { different?: Design | null } = {}): Promise<{ ok: true; doc: EmailDoc } | { ok: false; error: string }> {
   const b = brief.trim().slice(0, 4000)
   if (!b) return { ok: false, error: 'Say what the email is about first.' }
-  try {
-    const msg = await aiClient().messages.create({
-      model: writerModel(),
-      max_tokens: 2000,
-      system: WRITER_SYSTEM,
-      messages: [{ role: 'user', content: `What this email is about:\n${b}` }],
-    })
-    const text = msg.content.map(c => (c.type === 'text' ? c.text : '')).join('')
-    return parseAiEmail(text)
-  } catch (e) {
-    return { ok: false, error: aiError(e, 'write the email') }
-  }
+  const user = `What this email is about:\n${b}` + (opts.different
+    ? `\n\nMake it look clearly different from this earlier design (different layout and blocks, and a different feel), still on brand:\n${JSON.stringify(opts.different).slice(0, 6000)}`
+    : '')
+  try { return parseAiDesign(await askAi(DESIGN_SYSTEM, user), b) } catch (e) { return { ok: false, error: aiError(e, 'design the email') } }
 }
+
+/** "Write the words with AI": the layout stays exactly as it is; only the words change. */
+export async function wordsWithAi(brief: string, design: Design) {
+  const b = brief.trim().slice(0, 4000)
+  if (!b) return { ok: false as const, error: 'Say what the email is about first.' }
+  const user = `New brief:\n${b}\n\nThe layout (keep every block, same order, same type):\n${JSON.stringify(designWords(design))}`
+  try { return parseAiWords(await askAi(WORDS_SYSTEM, user), design) } catch (e) { return { ok: false as const, error: aiError(e, 'write the words') } }
+}
+
+// ---- templates ----
+export async function listTemplates() {
+  const rows = await table<EmailTemplate>('email_templates').list({ fresh: true })
+  return rows.sort((a, b) => a.name.localeCompare(b.name)).map(r => ({ id: r.id, name: r.name, design: fromTemplate(r), created_by_name: r.created_by_name }))
+}
+export async function saveTemplate(name: string, design: unknown, by: { id: string; name: string | null }) {
+  const t = toTemplate(name, design as Design)
+  return table<EmailTemplate>('email_templates').insert({ id: randomUUID(), name: t.name, design: t.design, created_by: by.id, created_by_name: by.name } as EmailTemplate)
+}
+export async function renameTemplate(id: string, name: string) {
+  const n = name.trim().slice(0, 80)
+  if (!n) throw new Error('Give the template a name.')
+  if (!(await table<EmailTemplate>('email_templates').update(id, { name: n }))) throw new Error('Template not found.')
+}
+export async function deleteTemplate(id: string) { await table('email_templates').remove(id) }
 
 /** Saves a contact onto the client record, so it is there next time. */
 export async function addContact(clientId: string, name: string, email: string): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -89,41 +114,31 @@ export async function addContact(clientId: string, name: string, email: string):
   return { ok: true }
 }
 
-const LOOKS: EmailLook[] = ['clean', 'bold', 'announcement']
-export const asLook = (v: unknown): EmailLook => (LOOKS.includes(v as EmailLook) ? (v as EmailLook) : 'clean')
+export const asDoc = (v: unknown): EmailDoc => sanitizeDoc(v)
 
-export function asContent(v: unknown): EmailContent {
-  const o = (v ?? {}) as Record<string, unknown>
-  const s = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '')
-  return {
-    subject: s(o.subject, 200), preheader: s(o.preheader, 250), heading: s(o.heading, 200),
-    paragraphs: Array.isArray(o.paragraphs) ? o.paragraphs.slice(0, 20).map(p => s(p, 4000)) : [],
-    ctaLabel: s(o.ctaLabel, 80) || undefined, ctaUrl: s(o.ctaUrl, 600) || undefined, signoff: s(o.signoff, 400),
-  }
-}
-
-function renderFor(content: EmailContent, look: EmailLook, t: { email: string; firstName: string; clientName: string }) {
+function renderFor(doc: EmailDoc, t: { email: string; firstName: string; clientName: string }) {
   const p = { firstName: t.firstName, business: t.clientName }
+  const unsub = unsubscribeUrl(appBase(), secret(), t.email)
   return {
-    subject: personalise(content.subject, p).replace(/[\r\n]+/g, ' ').trim(),
-    html: renderEmailHtml(content, look, { ...p, unsubscribeUrl: unsubscribeUrl(appBase(), secret(), t.email) }),
-    unsub: unsubscribeUrl(appBase(), secret(), t.email),
+    subject: personalise(doc.subject, p).replace(/[\r\n]+/g, ' ').trim(),
+    html: renderDesignHtml(doc.design, { ...p, subject: doc.subject, preheader: doc.preheader, unsubscribeUrl: unsub }),
+    unsub,
   }
 }
 
-export async function sendTest(to: string, content: EmailContent, look: EmailLook, sample: { firstName: string; clientName: string }) {
-  const problem = contentProblem(content)
+export async function sendTest(to: string, doc: EmailDoc, sample: { firstName: string; clientName: string }) {
+  const problem = docProblem(doc)
   if (problem) throw new Error(problem)
-  const r = renderFor(content, look, { email: to, ...sample })
+  const r = renderFor(doc, { email: to, ...sample })
   await sendCampaignEmail({ to, subject: `[TEST] ${r.subject}`, html: r.html, unsubscribeUrl: r.unsub })
 }
 
 /** Creates the campaign row once (the id is the page's, so a retry lands on the same row). */
-async function ensureCampaign(id: string, content: EmailContent, look: EmailLook, by: { id: string; name: string | null }, total: number) {
+async function ensureCampaign(id: string, doc: EmailDoc, by: { id: string; name: string | null }, total: number) {
   await table<EmailCampaign>('email_campaigns').claim(id, cur => cur ? null : {
-    id, created_at: new Date().toISOString(), subject: content.subject, look, content, sent_by: by.id,
+    id, created_at: new Date().toISOString(), subject: doc.subject, look: 'design', content: doc, sent_by: by.id,
     sent_by_name: by.name, sent_at: new Date().toISOString(), total, sent_count: 0, failed_count: 0, skipped_count: 0,
-    html: renderEmailHtml(content, look, { firstName: '', business: '', unsubscribeUrl: `${appBase()}/api/email-unsubscribe` }),
+    html: renderDesignHtml(doc.design, { firstName: '', business: '', subject: doc.subject, preheader: doc.preheader, unsubscribeUrl: `${appBase()}/api/email-unsubscribe` }),
   } as EmailCampaign)
 }
 
@@ -134,10 +149,10 @@ async function recount(id: string) {
 }
 
 export async function sendChunk(input: {
-  campaignId: string; content: EmailContent; look: EmailLook; totalPlanned: number
+  campaignId: string; doc: EmailDoc; totalPlanned: number
   targets: SendTarget[]; by: { id: string; name: string | null }
 }): Promise<ChunkResult & { dropped: number }> {
-  const problem = contentProblem(input.content)
+  const problem = docProblem(input.doc)
   if (problem) throw new Error(problem)
   if (!/^[a-z0-9-]{8,64}$/i.test(input.campaignId)) throw new Error('Bad campaign id')
   if (input.targets.length > BATCH_CAP) throw new Error(`At most ${BATCH_CAP} at a time`)
@@ -149,7 +164,7 @@ export async function sendChunk(input: {
     .filter(t => allowed.has(`${t.clientId}|${t.email}`))
     .map(t => ({ ...t, clientName: allowed.get(`${t.clientId}|${t.email}`)! }))
 
-  await ensureCampaign(input.campaignId, input.content, input.look, input.by, input.totalPlanned)
+  await ensureCampaign(input.campaignId, input.doc, input.by, input.totalPlanned)
   const sends = table<EmailSend>('email_sends')
   const out = await runSends(input.campaignId, targets, {
     async claim(id, row) {
@@ -165,7 +180,7 @@ export async function sendChunk(input: {
     async release(id) { await sends.remove(id) },
     async isOptedOut(email) { return !!(await table<EmailOptout>('email_optouts').get(emailKey(email), { fresh: true })) },
     async send(t) {
-      const r = renderFor(input.content, input.look, t)
+      const r = renderFor(input.doc, t)
       return sendCampaignEmail({ to: t.email, subject: r.subject, html: r.html, unsubscribeUrl: r.unsub })
     },
     pause: ms => new Promise(res => setTimeout(res, ms)),
