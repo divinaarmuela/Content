@@ -33,7 +33,7 @@ function routeFiles(dir: string, out: string[] = []): string[] {
 const pathOf = (file: string) =>
   '/' + relative(join(root, 'app'), file).replace(/\\/g, '/').replace(/\/route\.ts$/, '')
 
-const CALLS_AUTH = /\b(requireRole|requireSignedIn|guard|resolveTeamUser|requireFilesAccess)\s*\(/
+const CALLS_AUTH = /\b(requireRole|requireSignedIn|guard|resolveTeamUser|requireFilesAccess|requireDocsUser)\s*\(/
 
 describe('the middleware matcher covers every route that calls auth()', () => {
   const middleware = readFileSync(join(root, 'middleware.ts'), 'utf8')

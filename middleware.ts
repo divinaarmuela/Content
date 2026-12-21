@@ -226,6 +226,8 @@ export const config = {
     '/api/upsells/:path*',
     '/api/client-email',
     '/api/client-email/:path*',
+    '/api/docs',
+    '/api/docs/:path*',
     '/api/creators/:path*',
     '/api/todo-comments/:path*',
     '/api/todo-sections/:path*',
