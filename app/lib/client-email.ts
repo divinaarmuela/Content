@@ -72,7 +72,7 @@ async function askAi(system: string, user: string): Promise<string> {
  *  directly on ANTHROPIC_API_KEY, never the gateway's other models. Without that key: the usual AI, no search. */
 export const EMAIL_DESIGN_MODEL = 'claude-opus-5-5'
 function directClaude(): Anthropic | null {
-  const k = process.env.ANTHROPIC_API_KEY?.trim()
+  const k = (process.env.ANT_API_KEY || process.env.ANTHROPIC_API_KEY)?.trim()
   return k ? new Anthropic({ apiKey: k }) : null
 }
 
