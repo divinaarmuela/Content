@@ -26,7 +26,7 @@ export const STATIC_ROUTES = [
   // self-canonical landing pages that may duplicate /services/content-visibility and /services/custom-websites —
   // the owner decides whether they stay (see the report of 21 Dec 2026)
   '/content',
-  '/website',
+
 ] as const
 
 export type SitemapEntry = { url: string; lastModified?: string }

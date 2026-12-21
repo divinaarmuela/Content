@@ -20,7 +20,7 @@ import './ai-agents.css'
  * the messenger widget the site's own agent is — a welcome screen first, the chat behind it.
  */
 export const metadata: Metadata = {
-  title: 'AI agents for your business — MD Media, Melbourne',
+  title: 'Custom AI Agents & Website Chatbots Melbourne | MD Media',
   description: 'Custom-built AI agents that pair with your website to take bookings and answer enquiries, day and night. Try five examples.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/ai-agents' },

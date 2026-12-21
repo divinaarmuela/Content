@@ -3,7 +3,7 @@ import JsonLd from '../components/json-ld/JsonLd'
 import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'The Room — Events by MD Media, Melbourne',
+  title: 'The Room | Founder & Marketing Networking Events Melbourne | MD Media',
   description:
     'Small, invite-first rooms for Melbourne business owners and operators. No pitches, no panels reading slides — real conversations about growing a business.',
   robots: 'index, follow',

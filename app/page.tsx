@@ -11,7 +11,7 @@ import LazyLoop from './components/lazy-loop/LazyLoop'
 import HeroSync from './components/home-v2/HeroSync'
 
 export const metadata: Metadata = {
-  title: 'MD Media | Content-Led Marketing for Founders & Local Businesses',
+  title: 'Digital Marketing & Creative Agency Melbourne | MD Media',
   description: 'MD Media helps founders and local businesses get seen, known, and booked. Content-led marketing, plus paid ads, branding, and strategy. Book a strategy call.',
   keywords: 'Melbourne marketing agency, content marketing, personal brand, local business marketing, MD Media',
   robots: 'index, follow, max-image-preview:large',

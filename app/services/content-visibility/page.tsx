@@ -4,7 +4,7 @@ import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
-  title: 'Content & Visibility — MD Media, Melbourne',
+  title: 'Content Production Agency Melbourne | Photo & Video | MD Media',
   description:
     'Photo and video content that makes you look established, shot to your brand and built around your promotional campaigns. From one-off shoots to full campaign production, concept to delivery.',
   robots: 'index, follow',

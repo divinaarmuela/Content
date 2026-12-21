@@ -4,7 +4,7 @@ import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
-  title: 'Custom Websites — MD Media, Melbourne',
+  title: 'Custom Web Design & Development Melbourne | MD Media',
   description:
     'Fast, custom sites that look like your brand and are built to convert. Then we keep them running so they never go stale.',
   robots: 'index, follow',

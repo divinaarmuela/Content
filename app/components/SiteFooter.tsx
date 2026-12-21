@@ -21,7 +21,7 @@ export default function SiteFooter({ vol, tagline }: { vol: string; tagline?: Re
             <h4>&raquo; Services</h4>
             <a href="/content">Content Production</a>
             <a href="/marketing">Ongoing Marketing</a>
-            <a href="/website">Website Optimisation</a>
+            <a href="/services/custom-websites">Custom Websites</a>
             <a href="/branding">Brand &amp; Strategy</a>
           </div>
           <div className="footer-col">

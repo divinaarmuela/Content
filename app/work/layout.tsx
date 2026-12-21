@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Our Work — MD Media Marketing, Melbourne',
+  title: 'Marketing & Creative Agency Case Studies | MD Media Melbourne',
   description:
     'Client work across hospitality, finance, fashion, automotive, and personal brands. Real results from real campaigns.',
   robots: 'index, follow',

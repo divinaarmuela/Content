@@ -84,8 +84,8 @@ const services = [
   {
     text: "My website\nisn't performing",
     desc: 'Website design, SEO, conversion optimisation, and copy that turns visitors into customers. WordPress, Shopify, Squarespace, and more.',
-    cta: 'Website Optimisation',
-    href: '/website',
+    cta: 'Custom Websites',
+    href: '/services/custom-websites',
     icon: (
       <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true">
         <circle cx="14" cy="14" r="11" stroke="white" strokeWidth="1.8" />

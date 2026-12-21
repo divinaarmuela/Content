@@ -19,7 +19,7 @@ export default function MdFooter({ bar }: { bar?: React.ReactNode }) {
           </div>
           <div>
             <p className="mdfoot-mono mdfoot-label">Services</p>
-            <a href="/content">Content</a><a href="/marketing">Marketing</a><a href="/website">Website</a><a href="/campaign-shoots">Campaign shoots</a><a href="/podcast-bookings">Podcast bookings</a><a href="/services/attribution-tracking">Attribution tracking</a><a href="/ai-agents">AI agents</a>
+            <a href="/content">Content</a><a href="/marketing">Marketing</a><a href="/services/custom-websites">Websites</a><a href="/campaign-shoots">Campaign shoots</a><a href="/podcast-bookings">Podcast bookings</a><a href="/services/attribution-tracking">Attribution tracking</a><a href="/ai-agents">AI agents</a>
           </div>
           <div>
             <p className="mdfoot-mono mdfoot-label">Contact</p>

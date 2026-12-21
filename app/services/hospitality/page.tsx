@@ -21,7 +21,7 @@ import { bookCallHref } from '../../lib/book-call-core'
  * Still placeholders: the result NUMBERS (real figures only), the owner quote, the ad's exact headline.
  */
 export const metadata: Metadata = {
-  title: 'Hospitality marketing — MD Media, Melbourne',
+  title: 'Hospitality & Restaurant Marketing Agency Melbourne | MD Media',
   description: 'Content, social and ads that fill Melbourne venues. Explore your options in a free 10-minute call.',
   robots: 'index, follow', // in the site's Services menu since 11 Nov 2026, so searchable too
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services/hospitality' },

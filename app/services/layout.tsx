@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Services — MD Media Marketing, Melbourne',
   description:
-    'Content production, ongoing marketing, branding, personal brand, podcast studio, and website optimisation. One team, one system, built in-house in Melbourne.',
+    'Content production, ongoing marketing, branding, personal brand, podcast studio, and custom websites. One team, one system, built in-house in Melbourne.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services' },
   openGraph: {

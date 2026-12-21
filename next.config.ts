@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
       // the old Wix blog (/post/<slug>) — recovered into the Journal (app/journal/recoveredPosts.ts, 21 Dec 2026);
       // permanent so the rankings those URLs earned carry over. Pattons already has its case study under /work.
       { source: '/post/pattons-award-winning-case-study', destination: '/work/pattons', permanent: true },
+      { source: '/website', destination: '/services/custom-websites', permanent: true },
       ...[
         'build-personal-brand-attract-clients',
         'content-strategies-visionary-content',

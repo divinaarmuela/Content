@@ -4,7 +4,7 @@ import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
-  title: 'Strategy & Consulting — MD Media, Melbourne',
+  title: 'Marketing Strategy & Consulting Melbourne | MD Media',
   description:
     'Positioning, offers and a marketing roadmap. We work out what you should be known for, then decide what to build first.',
   robots: 'index, follow',

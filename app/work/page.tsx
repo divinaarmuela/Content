@@ -15,7 +15,7 @@ import './work.css'
 import LazyLoop from '../components/lazy-loop/LazyLoop'
 
 export const metadata: Metadata = {
-  title: 'Our Work — MD Media Marketing',
+  title: 'Marketing & Creative Agency Case Studies | MD Media Melbourne',
   description:
     'The businesses we made impossible to ignore. Finance, trades, clinics, hospitality and retail — the content, campaigns and brands we’ve built.',
   robots: 'index, follow',

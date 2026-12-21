@@ -4,7 +4,7 @@ import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
 
 export const metadata: Metadata = {
-  title: 'Branding Suite — MD Media, Melbourne',
+  title: 'Branding Agency Melbourne | Brand Identity & Strategy | MD Media',
   description:
     'The full identity: how you look, how you sound, and how you’re remembered. Brand strategy, visual identity, tone of voice, guidelines and templates.',
   robots: 'index, follow',

@@ -44,10 +44,10 @@ const services = [
   },
   {
     idx: '06',
-    name: 'Website Optimisation',
+    name: 'Custom Websites',
     sub: 'Conversion · speed · SEO',
     desc: 'The place your content sends people. Built to convert the attention everything else earns.',
-    href: '/website',
+    href: '/services/custom-websites',
   },
 ]
 

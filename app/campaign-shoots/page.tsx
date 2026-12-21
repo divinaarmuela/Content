@@ -10,7 +10,7 @@ import LazyLoop from '../components/lazy-loop/LazyLoop'
 import ProductSlider, { type ProductShot } from '../components/product-slider/ProductSlider'
 
 export const metadata: Metadata = {
-  title: 'Campaign Shoots for Ecommerce Brands — MD Media, Melbourne',
+  title: 'Ecommerce Campaign Shoots & Product Photography Melbourne | MD Media',
   description:
     'Campaign shoots for ecommerce brands. We cast the models, run the full production and deliver evergreen content that lasts until your next drop. You don’t need to be there.',
   robots: 'index, follow',
