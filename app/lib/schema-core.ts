@@ -30,7 +30,7 @@ const BUSINESS = {
   foundingDate: '2024',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: '56/21-25 Chambers Rd',
+    streetAddress: '56/23 Chambers Rd',
     addressLocality: 'Altona North',
     addressRegion: 'VIC',
     postalCode: '3025',
