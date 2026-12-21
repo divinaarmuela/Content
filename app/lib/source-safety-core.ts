@@ -81,7 +81,8 @@ export function unsafeSourceReason(
   if (src.bitDepth != null && src.bitDepth > 8) return `the video is ${src.bitDepth}-bit, not 8-bit`
   const ac = String(src.audioCodec ?? '').toLowerCase()
   if (ac && ac !== 'aac') return `the sound is ${ac}, not AAC`
-  if (src.extraStreams != null && src.extraStreams > 0) return 'the file carries extra tracks (timecode or data)'
+  // Extra (timecode/data) tracks alone are NOT a reason (21 Dec 2026, owner: keep normal files as they are) — ordinary
+  // H.264/AAC .movs with a timecode track have published to Instagram fine; the failures were ProRes/HEVC/PCM.
 
   // Codec unknown (old upload, probe not run): only a .mov whose bitrate says "master" gets a copy.
   if (!vc) {

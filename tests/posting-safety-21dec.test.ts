@@ -22,7 +22,7 @@ describe('every platform gets a platform-safe MP4 (Alia, 21 Dec 2026)', () => {
     expect(unsafeSourceReason({ url: MP4, pixFmt: 'yuv422p10le' })).toMatch(/yuv422p10le/)
     expect(unsafeSourceReason({ url: MP4, bitDepth: 10 })).toMatch(/10-bit/)
     expect(unsafeSourceReason({ url: MP4, audioCodec: 'pcm_s16le' })).toMatch(/pcm/)
-    expect(unsafeSourceReason({ url: MP4, extraStreams: 1 })).toMatch(/extra tracks/)
+    expect(unsafeSourceReason({ url: MP4, videoCodec: 'h264', pixFmt: 'yuv420p', bitDepth: 8, audioCodec: 'aac', extraStreams: 1 })).toBeNull() // timecode track alone is fine (owner, 21 Dec)
     expect(unsafeSourceReason({ url: MP4, bytes: 400 * MB }, { maxMB: 300 })).toMatch(/300 MB/)
     expect(unsafeSourceReason({ url: MP4, videoKbps: 50_000 }, { maxKbps: 25_000 })).toMatch(/bitrate/)
   })
