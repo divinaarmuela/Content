@@ -64,10 +64,18 @@ export function ourPostKeys(jobs: readonly JobLinks[]): Set<string> {
   const keys = new Set<string>()
   const add = (url: unknown) => { const k = canonicalPostKey(url); if (k) keys.add(k) }
   for (const j of jobs) {
-    if (!WENT_OUT.has(String(j.status ?? ''))) continue
-    add(j.permalink)
     const results = Array.isArray(j.platform_results) ? j.platform_results : j.platform_results && typeof j.platform_results === 'object' ? Object.values(j.platform_results as object) : []
-    for (const r of results) if (r && typeof r === 'object') add((r as { url?: unknown }).url)
+    // A JOB MARKED FAILED CAN STILL HAVE GONE OUT ON SOME NETWORKS (22 Dec 2026, Justin's 19 Dec carousel: TikTok
+    // refused it, so the job read "failed", and its Instagram, Facebook and LinkedIn posts were tagged "Not MD Media").
+    // Each network's own published result counts on its own.
+    const went = WENT_OUT.has(String(j.status ?? ''))
+    if (went) add(j.permalink)
+    for (const r of results) {
+      if (!r || typeof r !== 'object') continue
+      const st = String((r as { status?: unknown }).status ?? '')
+      if (went || st === 'published') add((r as { url?: unknown }).url)
+    }
+    if (!went && results.some(r => r && typeof r === 'object' && String((r as { status?: unknown }).status ?? '') === 'published')) add(j.permalink)
   }
   return keys
 }
