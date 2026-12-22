@@ -13,13 +13,20 @@ export function runChecks(platforms: readonly V2Platform[], gaps: readonly strin
     const L = platformLabel(p.platform)
     const f = p.followers
     // followers gained = end − start (daily count) / = follows − unfollows (Instagram's own)
-    if (f.follows != null && f.unfollows != null && hasValue(f.gained)) {
+    // the gain shown is the DAILY COUNT (from OWN_FOLLOWERS_FROM): it is checked against the daily count's own sum, not
+    // against Instagram's follows − unfollows (22 Dec 2026: -25 daily vs 27 − 53 = -26 blocked a report over one follower;
+    // the two sources disagreeing is the 'followers_sources' warning below, not a fail)
+    const gainIsDaily = hasValue(f.gained) && hasValue(f.dailyGained) && f.gained.value === f.dailyGained.value && f.start != null && f.end != null
+    if (gainIsDaily) {
+      push('followers_math', p.platform, f.end! - f.start! === f.dailyGained.value, `${L}: followers gained ${f.dailyGained.value} = ${f.end} − ${f.start}`)
+    } else if (f.follows != null && f.unfollows != null && hasValue(f.gained)) {
       push('followers_math', p.platform, f.follows - f.unfollows === f.gained.value, `${L}: followers gained ${f.gained.value} = ${f.follows} follows − ${f.unfollows} unfollows`)
     } else if (hasValue(f.dailyGained) && f.start != null && f.end != null) {
       push('followers_math', p.platform, f.end - f.start === f.dailyGained.value, `${L}: followers gained ${f.dailyGained.value} = ${f.end} − ${f.start}`)
     }
-    if (f.follows != null && hasValue(f.dailyGained) && hasValue(f.gained) && Math.abs(f.gained.value - f.dailyGained.value) > Math.max(3, Math.abs(f.gained.value) * 0.2)) {
-      push('followers_sources', p.platform, false, `${L}: Instagram's own net (${f.gained.value}) and Zernio's daily count (${f.dailyGained.value}) disagree`, 'warn')
+    const igNet = f.follows != null && f.unfollows != null ? f.follows - f.unfollows : null
+    if (igNet != null && hasValue(f.dailyGained) && Math.abs(igNet - f.dailyGained.value) > Math.max(3, Math.abs(igNet) * 0.2)) {
+      push('followers_sources', p.platform, false, `${L}: Instagram's own net (${igNet}) and Zernio's daily count (${f.dailyGained.value}) disagree`, 'warn')
     }
     // last month = that month's own report
     const before = previous?.platforms.find(x => x.platform === p.platform && x.accountId === p.accountId)
