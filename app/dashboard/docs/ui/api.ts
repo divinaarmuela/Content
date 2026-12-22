@@ -12,7 +12,7 @@ export type Workspace = {
   favourites: string[]
   me: { id: string; name: string }
   people: { id: string; name: string }[]
-  clients: { id: string; name: string }[]
+  clients: { id: string; name: string; share_token?: string | null }[]
 }
 
 export interface DocsApi {

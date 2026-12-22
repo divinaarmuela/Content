@@ -1,5 +1,6 @@
 'use client'
 
+import { publicUrl } from '@/app/lib/public-url'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2, Globe2, Loader2, MessageSquare } from 'lucide-react'
 import { openCount, type CommentRow } from '@/app/lib/docs-share-core'
@@ -97,6 +98,13 @@ export function ShareButton({ pageId, clientId, onPickClient }: { pageId: string
                 </label>
                 {viaParent && state.access === 'off' && <p className="text-[12px] text-neutral-500">Already shared through “{viaParent.title || 'Untitled'}”.</p>}
                 {state.access !== 'off' && state.shared_by_name && <p className="text-[12px] text-neutral-400">Shared by {state.shared_by_name}</p>}
+                {(state.access !== 'off' || viaParent) && client.share_token && (
+                  <button type="button"
+                    onClick={() => { void navigator.clipboard.writeText(publicUrl(`/portal/${client.share_token}/docs/${pageId}`)).then(() => setNotice('Portal link copied')) }}
+                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] font-medium text-neutral-800 hover:bg-neutral-50">
+                    Copy portal link
+                  </button>
+                )}
               </div>
             )}
           </div>

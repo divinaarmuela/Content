@@ -44,7 +44,7 @@ export type Workspace = {
   favourites: string[]
   me: { id: string; name: string }
   people: { id: string; name: string }[]
-  clients: { id: string; name: string }[]
+  clients: { id: string; name: string; share_token?: string | null }[]
 }
 
 export async function workspace(user: TeamUser): Promise<Workspace> {
@@ -60,7 +60,7 @@ export async function workspace(user: TeamUser): Promise<Workspace> {
     me: { id: user.id, name: user.name },
     people: team.filter(t => t.active_status && t.role !== 'client').map(t => ({ id: t.id, name: t.name || 'Someone' }))
       .sort((a, b) => a.name.localeCompare(b.name)),
-    clients: clients.filter(c => c.status !== 'archived').map(c => ({ id: c.id, name: c.name || 'Client' }))
+    clients: clients.filter(c => c.status !== 'archived').map(c => ({ id: c.id, name: c.name || 'Client', share_token: c.share_token ?? null }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }
 }
