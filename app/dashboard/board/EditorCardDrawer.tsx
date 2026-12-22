@@ -22,6 +22,7 @@ import CardTabs, { tabPanel, useCardTab } from './CardTabs'
 import FilesToWorkFrom from './FilesToWorkFrom'
 import DriveFolderFiles from './DriveFolderFiles'
 import Link from 'next/link'
+import { readRawAssets } from '../../lib/raw-assets-core'
 import { reviewPath } from '../../lib/video-review-core'
 import { driveTargetOf, finishedEditOf, linkKindOf } from '../../lib/card-link-core'
 import { assetHistory, assetIdOf, currentFiles, finalFilesForRound, finalFilesOf, handsInFiles, hasFinishedWork, mayReplaceAsset, needsAdoption, stillToReplace, withFinalFiles, withReplacement, withRetired, withoutFinalFile, withAssetMoved } from '../../lib/final-files-core'
@@ -433,6 +434,30 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
       setWorking(null)
     }
   }
+  // FILES TO WORK FROM → VERSION 1 (22 Dec 2026, the owner: "use folder to work from to be submitted as version one",
+  // designers and editors): when the files handed over ARE the finished work, one press hands them in
+  const useWorkFiles = async () => {
+    if (!item) return
+    const raw = readRawAssets((item as { raw_assets?: unknown }).raw_assets)
+    const folder = (item as { raw_assets_url?: string | null }).raw_assets_url ?? null
+    const mimeOf = (n: string) => {
+      const e = n.split('.').pop()?.toLowerCase() ?? ''
+      return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4' } as Record<string, string>)[e] ?? 'application/octet-stream'
+    }
+    if (raw.length > 0) {
+      const files = withFinalFiles(finalFilesOf(item as never), raw.map(r => ({ name: r.name || r.url.split('/').pop() || 'File', url: r.url, mime: mimeOf(r.name || r.url), size: null })), handInRound(item as never), me?.id ?? null, new Date().toISOString())
+      await post(`/api/production/items/${id}`, { final_files: files }, `Handed in as ${roundLabel(handInRound(item as never))}`, 'Handing them in', 'PATCH')
+      return
+    }
+    if (folder) {
+      setWorking('Handing it in')
+      try {
+        const res = await fetch(`/api/production/items/${id}/link`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: folder, final: true }) })
+        if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error ?? 'Could not hand it in')
+        toast.success(`Handed in as ${roundLabel(handInRound(item as never))}`)
+      } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not hand it in') } finally { setWorking(null) }
+    }
+  }
   const saveSource = async () => {
     const url = source.trim()
     setWorking('Saving the link')
@@ -799,7 +824,17 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
               </p>
             )}
             {currentFiles(item as never).length === 0
-              ? (driveCopying ? null : <p className="text-[13px] text-muted-foreground">{frozen ? 'Booked in or posted — the files are the channel’s now.' : `Nothing on the card for ${roundLabel(handInRound(item as never))} yet.`}</p>)
+              ? (driveCopying ? null : (
+                <div className="flex flex-col gap-2">
+                  <p className="text-[13px] text-muted-foreground">{frozen ? 'Booked in or posted — the files are the channel’s now.' : `Nothing on the card for ${roundLabel(handInRound(item as never))} yet.`}</p>
+                  {!frozen && mayFile && (readRawAssets((item as { raw_assets?: unknown }).raw_assets).length > 0 || !!(item as { raw_assets_url?: string | null }).raw_assets_url) && !(item as { link_url?: string | null }).link_url && (
+                    <button type="button" disabled={busy || uploading !== null} onClick={() => void useWorkFiles()}
+                      className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold hover:bg-muted disabled:opacity-50">
+                      Use the files to work from as {roundLabel(handInRound(item as never))}
+                    </button>
+                  )}
+                </div>
+              ))
               : (
                 <>
                 {postPick === null ? (
