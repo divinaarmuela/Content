@@ -23,6 +23,8 @@ const isProtectedRoute = createRouteMatcher([
   '/api/creators(.*)',
   // Docs (21 Dec 2026): the team's own pages — every route then refuses a client (app/lib/docs.ts requireDocsUser)
   '/api/docs(.*)',
+  // Forms (22 Dec 2026): the team's builder and answers; the public link is /api/f/<token>, not listed
+  '/api/forms(.*)',
   '/api/todo-comments(.*)',
   '/api/todo-sections(.*)',
   '/api/todo-fields(.*)',
@@ -228,6 +230,8 @@ export const config = {
     '/api/client-email/:path*',
     '/api/docs',
     '/api/docs/:path*',
+    '/api/forms',
+    '/api/forms/:path*',
     '/api/creators/:path*',
     '/api/todo-comments/:path*',
     '/api/todo-sections/:path*',

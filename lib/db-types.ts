@@ -72,6 +72,8 @@ export type TableName =
   | 'email_templates'
   | 'encode_jobs'
   | 'follower_months'
+  | 'form_responses'
+  | 'forms'
   | 'inbox_account_sync'
   | 'inbox_client_sync'
   | 'inbox_comment_cache'
@@ -703,6 +705,7 @@ export interface ClientReport {
   written_v: number | null
   included_platforms: unknown | null
   shared_by: string | null
+  saved_pdfs: unknown | null
   posts_explained: unknown | null
   explained_by: string | null
   history: unknown | null
@@ -1059,7 +1062,6 @@ export interface DocsShare {
   access: string
   include_subpages: boolean
   shared_by: string | null
-  saved_pdfs: unknown | null
   shared_by_name: string | null
   updated_at: string
 }
@@ -1305,6 +1307,26 @@ export interface FollowerMonth {
   month: string
   days: unknown
   sources: unknown | null
+  created_at: string
+  updated_at: string
+}
+
+export interface FormResponse {
+  id: string
+  form_id: string
+  answers: unknown | null
+  submitted_at: string
+}
+
+export interface Form {
+  id: string
+  title: string
+  description: string | null
+  questions: unknown | null
+  token: string
+  status: string
+  created_by: string | null
+  created_by_name: string | null
   created_at: string
   updated_at: string
 }
@@ -2551,7 +2573,7 @@ export const TABLE_COLUMNS = {
   client_deliverables: ['id', 'client_id', 'ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['id', 'created_at', 'updated_at', 'client_id', 'body', 'author_id', 'author_name', 'visibility'],
   client_onboarding: ['id', 'client_id', 'draft', 'updated_by', 'updated_by_name', 'updated_at'],
-  client_reports: ['id', 'client_id', 'month', 'data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by', 'created_at', 'updated_at'],
+  client_reports: ['id', 'client_id', 'month', 'data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'saved_pdfs', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by', 'created_at', 'updated_at'],
   clients: ['brand_profile', 'brand_profile_updated_at', 'brand_profile_updated_by', 'upload_folder_id', 'timezone', 'posts_own_content', 'website', 'source', 'default_scheduler_ids', 'share_token', 'social_profile_id', 'id', 'created_at', 'name', 'slug', 'industry', 'contact_name', 'email', 'phone', 'clerk_user_id', 'status', 'notes', 'portal_one', 'hide_from_social', 'instagram_locations', 'instagram_via_meta', 'facebook_via_meta', 'client_approval_required', 'drive_folder_id', 'drive_folder_origin'],
   comment_automations: ['id', 'client_id', 'social_account_id', 'provider_account_id', 'platform', 'zernio_automation_id', 'runner', 'social_post_id', 'platform_post_id', 'zernio_post_id', 'post_title', 'post_thumb', 'post_date', 'name', 'keywords', 'match_mode', 'dm_message', 'button_title', 'link', 'comment_reply', 'dm_variations', 'reply_variations', 'active', 'paused_reason', 'created_by', 'created_at', 'updated_at'],
   content_applications: ['id', 'created_at', 'first_name', 'last_name', 'email', 'phone', 'business', 'industry', 'model_interest', 'content_needed', 'budget', 'timeline'],
@@ -2569,7 +2591,7 @@ export const TABLE_COLUMNS = {
   docs_favourites: ['id', 'team_user_id', 'page_id', 'created_at'],
   docs_pages: ['id', 'parent_id', 'sort_key', 'title', 'icon', 'cover', 'cover_y', 'client_id', 'full_width', 'small_text', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at', 'kind'],
   docs_rows: ['id', 'database_id', 'sort_key', 'title', 'icon', 'values_json', 'cover', 'cell_seqs_json', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at'],
-  docs_shares: ['id', 'page_id', 'client_id', 'access', 'include_subpages', 'shared_by', 'saved_pdfs', 'shared_by_name', 'updated_at'],
+  docs_shares: ['id', 'page_id', 'client_id', 'access', 'include_subpages', 'shared_by', 'shared_by_name', 'updated_at'],
   docs_versions: ['id', 'page_id', 'at', 'started_at', 'actor_id', 'actor_name', 'reason', 'title', 'icon', 'content_json'],
   drive_connection: ['id', 'account_email', 'account_name', 'refresh_token_encrypted', 'root_name', 'root_folder_id', 'connected_by', 'connected_at', 'created_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'id', 'item_id', 'client_id', 'source_url', 'target', 'drive_file_id', 'drive_url', 'bytes', 'created_at'],
@@ -2584,6 +2606,8 @@ export const TABLE_COLUMNS = {
   email_templates: ['id', 'created_at', 'updated_at', 'name', 'design', 'created_by', 'created_by_name'],
   encode_jobs: ['id', 'source_url', 'platform', 'kind', 'asset_id', 'version_id', 'slide_index', 'status', 'attempts', 'output_key', 'target_source', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error', 'created_at', 'updated_at'],
   follower_months: ['id', 'account_id', 'provider_account_id', 'client_id', 'platform', 'month', 'days', 'sources', 'created_at', 'updated_at'],
+  form_responses: ['id', 'form_id', 'answers', 'submitted_at'],
+  forms: ['id', 'title', 'description', 'questions', 'token', 'status', 'created_by', 'created_by_name', 'created_at', 'updated_at'],
   inbox_account_sync: ['id', 'cursor', 'fetched_at'],
   inbox_client_sync: ['id', 'viewed_at', 'checked_at'],
   inbox_comment_cache: ['id', 'account_id', 'post_id', 'comments', 'needs_reply', 'replied', 'fetched_at'],
@@ -2704,7 +2728,7 @@ export const NULLABLE_COLUMNS = {
   client_deliverables: ['ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['author_id', 'visibility'],
   client_onboarding: ['updated_by', 'updated_by_name'],
-  client_reports: ['data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by'],
+  client_reports: ['data', 'body', 'body_doc', 'objective', 'notes', 'checks', 'included_post_ids', 'shared_at', 'written_v', 'included_platforms', 'shared_by', 'saved_pdfs', 'posts_explained', 'explained_by', 'history', 'generated_at', 'generated_by', 'updated_by'],
   clients: ['brand_profile', 'brand_profile_updated_at', 'brand_profile_updated_by', 'upload_folder_id', 'timezone', 'posts_own_content', 'website', 'source', 'default_scheduler_ids', 'share_token', 'social_profile_id', 'industry', 'contact_name', 'email', 'phone', 'clerk_user_id', 'notes', 'portal_one', 'hide_from_social', 'instagram_via_meta', 'facebook_via_meta', 'client_approval_required', 'drive_folder_id', 'drive_folder_origin'],
   comment_automations: ['zernio_automation_id', 'runner', 'social_post_id', 'platform_post_id', 'zernio_post_id', 'post_title', 'post_thumb', 'post_date', 'button_title', 'link', 'comment_reply', 'dm_variations', 'reply_variations', 'paused_reason', 'created_by'],
   content_applications: ['industry', 'model_interest', 'content_needed', 'budget', 'timeline'],
@@ -2722,7 +2746,7 @@ export const NULLABLE_COLUMNS = {
   docs_favourites: [],
   docs_pages: ['parent_id', 'icon', 'cover', 'cover_y', 'client_id', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at', 'kind'],
   docs_rows: ['icon', 'cover', 'cell_seqs_json', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at'],
-  docs_shares: ['shared_by', 'saved_pdfs', 'shared_by_name'],
+  docs_shares: ['shared_by', 'shared_by_name'],
   docs_versions: ['actor_id', 'title', 'icon'],
   drive_connection: ['account_email', 'account_name', 'refresh_token_encrypted', 'root_folder_id', 'connected_by', 'connected_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'item_id', 'client_id', 'drive_file_id', 'drive_url', 'bytes'],
@@ -2737,6 +2761,8 @@ export const NULLABLE_COLUMNS = {
   email_templates: ['created_by_name'],
   encode_jobs: ['kind', 'asset_id', 'version_id', 'slide_index', 'output_key', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error'],
   follower_months: ['provider_account_id', 'client_id', 'sources'],
+  form_responses: ['answers'],
+  forms: ['description', 'questions', 'created_by', 'created_by_name'],
   inbox_account_sync: ['cursor', 'fetched_at'],
   inbox_client_sync: ['viewed_at', 'checked_at'],
   inbox_comment_cache: [],
@@ -2864,7 +2890,7 @@ export const JSON_COLUMNS = {
   client_deliverables: ['packages'],
   client_notes: [],
   client_onboarding: ['draft'],
-  client_reports: ['data', 'checks', 'included_post_ids', 'included_platforms', 'posts_explained', 'history'],
+  client_reports: ['data', 'checks', 'included_post_ids', 'included_platforms', 'saved_pdfs', 'posts_explained', 'history'],
   clients: ['brand_profile', 'default_scheduler_ids', 'instagram_locations'],
   comment_automations: ['keywords', 'dm_variations', 'reply_variations'],
   content_applications: [],
@@ -2882,7 +2908,7 @@ export const JSON_COLUMNS = {
   docs_favourites: [],
   docs_pages: [],
   docs_rows: [],
-  docs_shares: ['saved_pdfs'],
+  docs_shares: [],
   docs_versions: [],
   drive_connection: [],
   drive_files: [],
@@ -2897,6 +2923,8 @@ export const JSON_COLUMNS = {
   email_templates: ['design'],
   encode_jobs: [],
   follower_months: ['days', 'sources'],
+  form_responses: ['answers'],
+  forms: ['questions'],
   inbox_account_sync: [],
   inbox_client_sync: [],
   inbox_comment_cache: ['comments'],
@@ -3056,6 +3084,8 @@ export const JSON_ARRAY_COLUMNS = {
   email_templates: [],
   encode_jobs: [],
   follower_months: [],
+  form_responses: [],
+  forms: [],
   inbox_account_sync: [],
   inbox_client_sync: [],
   inbox_comment_cache: ['comments'],

@@ -168,6 +168,29 @@ const GHOST_TABLES = {
   // access 'view' | 'comment'; include_subpages lets the page's sub-pages through too. No row = not shared.
   // docs_comments — page-level (block_id null) or on words of one block (block_id + quote); parent_id null = a thread.
   // author_kind 'team' | 'client'; internal = a team-only note the client never sees.
+  // FORMS (22 Dec 2026, the owner: "create this on the dashboard called forms … ready to share to anyone for submission …
+  // there should be a database of answers"; app/lib/forms-core.ts). forms — one row per form; questions = Question[].
+  forms: [
+    ['id', col('string', false)],
+    ['title', col('string', false)],
+    ['description', col('string', true)],
+    ['questions', col('unknown', true, true)],
+    // the public link's secret: /f/<token>
+    ['token', col('string', false)],
+    // 'open' takes answers, 'closed' does not
+    ['status', col('string', false)],
+    ['created_by', col('string', true)],
+    ['created_by_name', col('string', true)],
+    ['created_at', col('string', false)],
+    ['updated_at', col('string', false)],
+  ],
+  // form_responses — one row per submission; answers = { [question id]: { value, comment? } }
+  form_responses: [
+    ['id', col('string', false)],
+    ['form_id', col('string', false)],
+    ['answers', col('unknown', true, true)],
+    ['submitted_at', col('string', false)],
+  ],
   docs_shares: [
     ['id', col('string', false)],
     ['page_id', col('string', false)],
@@ -175,8 +198,6 @@ const GHOST_TABLES = {
     ['access', col('string', false)],
     ['include_subpages', col('boolean', false)],
     ['shared_by', col('string', true)],
-    // EVERY PDF MADE, KEPT (22 Dec 2026, the owner: "a file there which says when it was generated"): { url, name, at, by }
-    ['saved_pdfs', col('unknown', true, true)],
     ['shared_by_name', col('string', true)],
     ['updated_at', col('string', false)],
   ],
@@ -1664,6 +1685,8 @@ const GHOST_TABLES = {
     // the platforms ticked; unset = Instagram and Facebook. The written report, the PDF and the portal show only these.
     ['included_platforms', col('unknown', true, true)],
     ['shared_by', col('string', true)],
+    // EVERY PDF MADE, KEPT (22 Dec 2026, the owner: "a file there which says when it was generated"): { url, name, at, by }
+    ['saved_pdfs', col('unknown', true, true)],
     // the post breakdowns, UNLK.AI's way (27 Oct 2026; post-breakdown-core.ts): scores, ranked reasons, Claude's teardowns
     ['posts_explained', col('unknown', true, true)],
     // who last explained the posts (4 Nov 2026) — the when is posts_explained.at

@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/s
 import {
   LayoutGrid, Inbox, Users, Globe, Kanban, Activity, Camera, CalendarCheck,
   BarChart3, Sparkles, Bell, Settings, Menu, Sun, Moon, Share2, Megaphone, TrendingUp, UsersRound,
-  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact, Mail, FileText } from 'lucide-react'
+  CalendarClock, CalendarDays, Search, ListChecks, StickyNote, Radar, GalleryHorizontalEnd, Contact, Mail, FileText, ClipboardList } from 'lucide-react'
 import NotificationBell from '../NotificationBell'
 import { ActAsButton, ActingBar, useActAs } from './ActAs'
 import { canSeePage, CRM_PAGE, visiblePages } from '@/app/lib/page-access-core'
@@ -126,6 +126,8 @@ export const NAV_TOOLS: NavItem[] = [
   { href: '/dashboard/todos',         label: 'To-dos',        icon: ListChecks },
   // the team's own pages, Notion-style (docs-core, 21 Dec 2026) — every team role
   { href: '/dashboard/docs',          label: 'Docs',          icon: FileText },
+  // forms anyone can answer from a link, and their answers (22 Dec 2026)
+  { href: '/dashboard/forms',         label: 'Forms',         icon: ClipboardList },
   { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
   { href: '/dashboard/settings',      label: 'Settings',      icon: Settings },
 ]
@@ -138,7 +140,7 @@ export const NAV_TOOLS: NavItem[] = [
  *  simply never drawn, and nothing else would notice. */
 export const GROUPS: { label: string; hrefs: string[] }[] = [
   { label: 'General', hrefs: ['/dashboard', '/dashboard/leads', '/dashboard/crm', '/dashboard/clients', '/dashboard/creators', '/dashboard/audience'] },
-  { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/docs', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
+  { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/docs', '/dashboard/forms', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
   { label: 'Social',  hrefs: ['/dashboard/social'] },
   { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/upsells', '/dashboard/email', '/dashboard/ai', '/dashboard/notifications'] },
 ]
@@ -150,6 +152,7 @@ export const PAGE_TITLES: Record<string, string> = {
   '/dashboard/leads':         'Leads',
   '/dashboard/crm':           'CRM',
   '/dashboard/docs':          'Docs',
+  '/dashboard/forms':         'Forms',
   '/dashboard/clients':       'Clients',
   '/dashboard/creators':      'Creator campaigns',
   '/dashboard/files':         'Files',

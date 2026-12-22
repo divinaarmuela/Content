@@ -63,6 +63,7 @@ export const GRANTABLE_PAGES: { href: string; label: string; parent?: string }[]
   { href: '/dashboard/ai', label: 'AI Assistant' },
   { href: '/dashboard/todos', label: 'To-dos' },
   { href: '/dashboard/docs', label: 'Docs' },
+  { href: '/dashboard/forms', label: 'Forms' },
   { href: '/dashboard/team-boards', label: 'Boards' },
   { href: '/dashboard/notifications', label: 'Notifications' },
   { href: '/dashboard/settings', label: 'Settings' },
@@ -177,6 +178,8 @@ export function defaultAllows(role: Role | null, href: string): boolean {
   if (href === '/dashboard/email') return role === 'super_admin'
   // DOCS (the owner, 21 Dec 2026: "for the whole team"): every team role's pages; a client was turned away above
   if (href === DOCS_PAGE) return true
+  // Forms (22 Dec 2026): every team role, like Docs
+  if (href === '/dashboard/forms' || href.startsWith('/dashboard/forms/')) return true
   // CREATOR CAMPAIGNS (the owner, 25 Nov 2026: "super admins can create for any client and AM can join in"). A
   // manager's page; `general` and the rest do not inherit it — they are opened to it by name, and then see only the
   // campaigns they were added to (the routes decide that, not this).
