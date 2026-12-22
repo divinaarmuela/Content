@@ -429,7 +429,7 @@ export default function SchedulePage() {
   // and we have to scroll through"). The Preview used to sit in a box of whatever height the bars above left over —
   // 654px on a big monitor (measured, holding 2,569px of feed) and about one row on a laptop — scrolling by itself.
   // Like the Month, it now takes the height it needs and the page scrolls.
-  const tallView = monthView || view === 'Preview'
+  const tallView = monthView || view === 'Preview' || view === 'Week'
   const monthKey = (anchor ?? todayKey ?? '').slice(0, 7)
 
   /**
