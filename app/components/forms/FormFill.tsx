@@ -145,8 +145,10 @@ export default function FormFill({ token, title, description, questions, preview
           <div className="flex flex-col gap-4 border-t border-cream/15 pt-8">
             {failed && <p className="font-lamah text-[15px] font-medium text-[#E2725B]" role="alert">{failed}</p>}
             <button type="submit" disabled={sending || preview}
-              className="inline-flex min-h-12 w-fit items-center rounded-full bg-cream px-8 font-lamah text-[16px] font-medium text-ink transition-opacity hover:opacity-90 disabled:opacity-50">
-              {preview ? 'Send (preview only)' : sending ? 'Sending…' : 'Send my answers'}
+              // ONE SIZE THROUGH SENDING (22 Dec 2026, on a phone: the label shrinking to "Sending…" made the button jump)
+              className="relative inline-flex min-h-12 w-full min-w-[220px] items-center justify-center whitespace-nowrap rounded-full bg-cream px-8 font-lamah text-[16px] font-medium text-ink transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-fit">
+              <span className={sending ? 'invisible' : ''}>{preview ? 'Send (preview only)' : 'Send my answers'}</span>
+              {sending && <span className="absolute inset-0 flex items-center justify-center">Sending…</span>}
             </button>
           </div>
         </form>
