@@ -132,6 +132,11 @@ export function canonicalPostKey(raw: unknown): CanonicalKey | null {
     }
     const id = afterMarker(segments, ['posts', 'videos', 'photos', 'reel', 'reels', 'permalink'])
     if (id) return `facebook:${id}`
+    // THE SAME REEL, TWO MORE SPELLINGS (22 Dec 2026, Justin's 2pm reel tagged "Not MD Media"): the provider hands back
+    // facebook.com/<video id> and facebook.com/watch/?v=<video id>; the feed reads facebook.com/reel/<video id>
+    const v = url.searchParams.get('v')
+    if (last === 'watch' && v && /^\d+$/.test(v)) return `facebook:${v}`
+    if (segments.length === 1 && /^\d{8,}$/.test(segments[0])) return `facebook:${segments[0]}`
     return fallbackKey(host, segments)
   }
 
