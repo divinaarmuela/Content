@@ -38,7 +38,7 @@ export default function OnePortalTabs({ token, active, waiting, docs = 0 }: {
     // scrollbar drawn, the row runs to the screen's edge, and a fade at the right says there are more tabs to swipe to
     <div className="relative -mx-5 sm:mx-0">
     <nav aria-label="Your portal" aria-busy={onWay || undefined} className="flex gap-1.5 overflow-x-auto overscroll-x-contain scroll-px-5 px-5 py-2 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden" data-one-portal-tabs>
-      {PORTAL_TABS.map(t => {
+      {PORTAL_TABS.filter(t => t.key !== 'documents' || docs > 0 || active === 'documents').map(t => {
         const on = t.key === lit
         const n = waiting[t.key] ?? 0
         return (
@@ -62,12 +62,6 @@ export default function OnePortalTabs({ token, active, waiting, docs = 0 }: {
           </Link>
         )
       })}
-      {docs > 0 && (
-        <Link href={`/portal/${encodeURIComponent(token)}/docs`} prefetch
-          className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold transition-colors hover:bg-muted">
-          Documents
-        </Link>
-      )}
       {/* the last tab clears the fade */}
       <span aria-hidden className="w-6 shrink-0 sm:hidden" />
     </nav>

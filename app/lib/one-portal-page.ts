@@ -121,6 +121,7 @@ export async function loadOnePortal(rawToken: string): Promise<OnePortalPage | n
       forms: 0,
       reports: 0,
       brand: 0,
+      documents: 0,
     },
   }
 }

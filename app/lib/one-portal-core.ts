@@ -353,7 +353,7 @@ export function postOnPortal(itemContact: string | null | undefined, scope: Port
   return scope.kind === 'business' ? who === null : who === scope.contactId
 }
 
-export type PortalTab = 'shoot' | 'editing' | 'designing' | 'scheduling' | 'boards' | 'forms' | 'reports' | 'brand'
+export type PortalTab = 'shoot' | 'editing' | 'designing' | 'scheduling' | 'boards' | 'forms' | 'reports' | 'brand' | 'documents'
 export const PORTAL_TABS: readonly { key: PortalTab; label: string }[] = [
   { key: 'shoot', label: 'Shoot brief' },
   { key: 'editing', label: 'Editing' },
@@ -367,6 +367,8 @@ export const PORTAL_TABS: readonly { key: PortalTab; label: string }[] = [
   { key: 'reports', label: 'Reports' },
   // the client's brand guidelines, logos and brand files, and where they add more (the owner, 13 Nov 2026)
   { key: 'brand', label: 'Brand assets' },
+  // Docs pages the team shared (22 Dec 2026: a tab like the others, not a separate page) — shown when there are any
+  { key: 'documents', label: 'Documents' },
 ]
 export function readTab(v: unknown): PortalTab {
   return PORTAL_TABS.some(t => t.key === v) ? (v as PortalTab) : 'scheduling'

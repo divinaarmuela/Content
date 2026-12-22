@@ -25,8 +25,10 @@ function ReaderSkeleton() {
  * THE CLIENT'S DOCUMENTS — one screen that stays mounted while they move between pages: the list and every page
  * opened (or hovered) are cached, the address changes with history.pushState, so the next page is instant.
  */
-export default function PortalDocsApp({ token, clientName, personName, initialList, initialDoc, initialId }: {
+export default function PortalDocsApp({ token, clientName, personName, initialList, initialDoc, initialId, embedded = false }: {
   token: string; clientName: string; personName: string | null
+  /** inside the one portal's Documents tab (22 Dec 2026): no page of its own, addresses are the tab's */
+  embedded?: boolean
   initialList: { roots: PortalDocMeta[]; all: PortalDocMeta[] }
   initialDoc: PortalDoc | null; initialId: string | null
 }) {
@@ -62,22 +64,32 @@ export default function PortalDocsApp({ token, clientName, personName, initialLi
   }, [load])
 
   const open = useCallback((pid: string | null) => {
-    window.history.pushState({ pid }, '', pid ? `${base}/docs/${pid}` : `${base}/docs`)
+    const href = embedded ? `${base}/home?tab=documents${pid ? `&id=${encodeURIComponent(pid)}` : ''}` : pid ? `${base}/docs/${pid}` : `${base}/docs`
+    window.history.pushState({ pid }, '', href)
     show(pid)
     window.scrollTo({ top: 0 })
-  }, [base, show])
+  }, [base, show, embedded])
 
   useEffect(() => {
-    const onPop = () => { const m = location.pathname.match(/\/docs\/([^/?#]+)/); show(m ? decodeURIComponent(m[1]) : null) }
+    const onPop = () => {
+      if (embedded) { show(new URLSearchParams(location.search).get('id')); return }
+      const m = location.pathname.match(/\/docs\/([^/?#]+)/); show(m ? decodeURIComponent(m[1]) : null)
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [show])
+  }, [show, embedded])
 
   // the list is refreshed when they come back to it (a page shared or unshared meanwhile)
   useEffect(() => {
     if (id) return
     fetch(`/api/portal/docs?token=${encodeURIComponent(token)}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(l => { if (l) setList(l) }, () => {})
   }, [id, token])
+
+  const body = id ? (
+    <DocScreen key={id} token={token} id={id} doc={doc} err={err} clientName={clientName} personName={personName} open={open} prefetch={prefetch}
+      onComment={c => { const d = cache.current.get(id); if (d) { const next = { ...d, comments: d.comments.some(x => x.id === c.id) ? d.comments.map(x => (x.id === c.id ? c : x)) : [...d.comments, c] }; cache.current.set(id, next); setDoc(next) } }} />
+  ) : <DocList list={list} open={open} prefetch={prefetch} embedded={embedded} />
+  if (embedded) return <div className="-mx-5 sm:-mx-10">{body}</div>
 
   return (
     <PortalShell className={`dbx ${archivo.variable} ${sometype.variable}`}>
@@ -106,9 +118,9 @@ export default function PortalDocsApp({ token, clientName, personName, initialLi
   )
 }
 
-function DocList({ list, open, prefetch }: { list: { roots: PortalDocMeta[] }; open: (id: string) => void; prefetch: (id: string) => void }) {
+function DocList({ list, open, prefetch, embedded = false }: { list: { roots: PortalDocMeta[] }; open: (id: string) => void; prefetch: (id: string) => void; embedded?: boolean }) {
   return (
-    <main className="portal-legible mx-auto flex w-full max-w-[1000px] flex-col gap-6 px-5 py-8 sm:px-10 sm:py-12">
+    <main className={embedded ? 'flex w-full flex-col gap-6 px-5 sm:px-10' : 'portal-legible mx-auto flex w-full max-w-[1000px] flex-col gap-6 px-5 py-8 sm:px-10 sm:py-12'}>
       <div>
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">Documents</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">Plans, guides and notes the MD Media team shared with you.</p>
@@ -119,7 +131,7 @@ function DocList({ list, open, prefetch }: { list: { roots: PortalDocMeta[] }; o
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.roots.map(p => (
             <li key={p.id}>
-              <a href={`docs/${p.id}`} onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); open(p.id) }}
+              <a href={embedded ? `?tab=documents&id=${encodeURIComponent(p.id)}` : `docs/${p.id}`} onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); open(p.id) }}
                 onMouseEnter={() => prefetch(p.id)} onFocus={() => prefetch(p.id)} onTouchStart={() => prefetch(p.id)}
                 className="flex h-full min-h-[112px] flex-col gap-3 overflow-hidden rounded-card border border-border bg-card p-4 transition-colors hover:border-foreground focus-visible:border-foreground focus-visible:outline-none">
                 <span className="text-[26px] leading-none">{p.icon ?? <FileText className="h-6 w-6 text-muted-foreground" />}</span>

@@ -100,7 +100,7 @@ export function ShareButton({ pageId, clientId, onPickClient }: { pageId: string
                 {state.access !== 'off' && state.shared_by_name && <p className="text-[12px] text-neutral-400">Shared by {state.shared_by_name}</p>}
                 {(state.access !== 'off' || viaParent) && client.share_token && (
                   <button type="button"
-                    onClick={() => { void navigator.clipboard.writeText(publicUrl(`/portal/${client.share_token}/docs/${pageId}`)).then(() => setNotice('Portal link copied')) }}
+                    onClick={() => { void navigator.clipboard.writeText(publicUrl(`/portal/${client.share_token}/home?tab=documents&id=${pageId}`)).then(() => setNotice('Portal link copied')) }}
                     className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] font-medium text-neutral-800 hover:bg-neutral-50">
                     Copy portal link
                   </button>

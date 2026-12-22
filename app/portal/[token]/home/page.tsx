@@ -34,7 +34,8 @@ import PortalReport from '../../../components/portal/PortalReport'
 import { sharedReport, sharedReports } from '../../../lib/portal-reports'
 import { loadPortalBrandFiles } from '../../../lib/brand-assets'
 import OnePortalBrand from '../../../components/portal/OnePortalBrand'
-import { portalDocList } from '../../../lib/docs-share'
+import { portalDoc, portalDocList } from '../../../lib/docs-share'
+import PortalDocsApp from '../../../components/portal/docs/PortalDocsApp'
 
 export const metadata: Metadata = {
   title: 'Your portal — MD Media',
@@ -113,7 +114,8 @@ export default async function OnePortalPage({ params, searchParams }: {
     )
   }
   // Docs pages shared with this client (Docs stage 3) — a Documents pill beside the tabs; a failed read hides it
-  const docsShared = (await portalDocList(page.client.id).catch(() => ({ roots: [] }))).roots.length
+  const docList = await portalDocList(page.client.id).catch(() => null)
+  const docsShared = docList?.roots.length ?? 0
   const tabLabel = PORTAL_TABS.find(t => t.key === tab)!.label
   const back = (words: string) => (
     <Link href={onePortalPath(token, tab)} className="inline-flex min-h-10 w-fit items-center text-[13px] font-semibold underline-offset-4 hover:underline">← {words}</Link>
@@ -127,6 +129,14 @@ export default async function OnePortalPage({ params, searchParams }: {
 
   // one piece opened inside Editing / Designing: today's review, on this page
   let opened: React.ReactNode = null
+  // DOCUMENTS, A TAB LIKE THE OTHERS (22 Dec 2026): the shared pages' list, and one page opened with `&id=`
+  if (tab === 'documents') {
+    const doc = id ? await portalDoc(page.client.id, id).catch(() => null) : null
+    opened = (
+      <PortalDocsApp embedded token={token} clientName={data.client.name} personName={null}
+        initialList={docList ?? { roots: [], all: [] }} initialDoc={doc} initialId={doc ? id : null} />
+    )
+  }
   if (id && (tab === 'editing' || tab === 'designing')) {
     const card = (tab === 'editing' ? page.editing : page.designing).find(c => c.id === id) ?? null
     if (!card) redirect(onePortalPath(token, tab))
