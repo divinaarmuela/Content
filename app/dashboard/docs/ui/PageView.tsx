@@ -121,8 +121,8 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
     <div className="flex h-full min-h-0 flex-col">
       <TopBar onOpenSidebar={onOpenSidebar} meta={meta} status={status} saveErr={saveErr}
         extras={<CommentsButton count={tc.open} active={commentsOpen} onClick={() => { setHistoryOpen(false); setPicked(null); setCommentsOpen(o => !o) }} />} onHistory={openHistory} />
-      <div className="relative flex min-h-0 flex-1">
-      <div ref={scrollRef} className="docs-scroll min-h-0 flex-1 overflow-y-auto" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
+      <div className="relative flex min-h-0 min-w-0 flex-1">
+      <div ref={scrollRef} className="docs-scroll min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) void queueRef.current?.flush() }}>
         {archived && !leaving(meta.id) && <TrashBanner id={meta.id} />}
         <Cover meta={meta} />
         <div className={`mx-auto w-full ${meta.full_width || meta.kind === 'database' ? 'max-w-none px-2 sm:px-10' : 'max-w-[860px] px-4 sm:px-6'}`}>

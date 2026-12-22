@@ -165,3 +165,8 @@
 .docs-root .docs-diff-del { background: rgba(220,38,38,.10); color: #991b1b; }
 .dark .docs-root .docs-diff-add { background: rgba(74,222,128,.14); color: #86efac; }
 .dark .docs-root .docs-diff-del { background: rgba(248,113,113,.14); color: #fca5a5; }
+
+/* A table dragged wider than the page scrolls sideways inside its own box (22 Dec 2026: it stretched the page and
+   its right edge could not be reached). */
+.docs-root .docs-editor { min-width: 0; }
+.docs-root .bn-editor [data-content-type=table] .tableWrapper { max-width: 100%; overflow-x: auto; }
