@@ -2,7 +2,10 @@ import 'server-only'
 import { table } from '@/lib/db'
 import type { Form, FormResponse } from '@/lib/db-types'
 import type { TeamUser } from './authz'
-import { cleanQuestions, checkAnswers, newToken, FEEDBACK_2026, type Question } from './forms-core'
+import { cleanQuestions, checkAnswers, answerText, newToken, FEEDBACK_2026, type Question } from './forms-core'
+import type { TeamUser as TeamUserRow } from '@/lib/db-types'
+import { escapeHtml, notify, renderEmail } from './mailer'
+import { DASHBOARD_URL } from './app-url'
 
 /** FORMS — the server half (pure rules: forms-core.ts). Every team member may make and read forms (requireDocsUser). */
 
@@ -47,6 +50,7 @@ export async function updateForm(id: string, patch: { title?: unknown; descripti
   if (typeof patch.description === 'string') p.description = patch.description.trim().slice(0, 2000)
   if (patch.questions !== undefined) p.questions = cleanQuestions(patch.questions)
   if (patch.status === 'open' || patch.status === 'closed') p.status = patch.status
+  if (Array.isArray((patch as { notify_ids?: unknown }).notify_ids)) p.notify_ids = [...new Set(((patch as { notify_ids: unknown[] }).notify_ids).map(String).filter(x => /^[\w-]{1,80}$/.test(x)))].slice(0, 50)
   return forms().update(id, p)
 }
 
@@ -67,7 +71,9 @@ export async function deleteResponse(id: string): Promise<void> {
 export async function submit(form: Form, raw: unknown): Promise<{ ok: true } | { ok: false; errors: Record<string, string> }> {
   const checked = checkAnswers((form.questions ?? []) as Question[], raw)
   if (!checked.ok) return checked
-  await responses().insert({ id: crypto.randomUUID(), form_id: form.id, answers: checked.answers, submitted_at: now() } as FormResponse)
+  const id = crypto.randomUUID()
+  await responses().insert({ id, form_id: form.id, answers: checked.answers, submitted_at: now() } as FormResponse)
+  await notifyAnswer(form, id, checked.answers).catch(e => console.warn('[forms] could not notify', e instanceof Error ? e.message : e))
   return { ok: true }
 }
 
@@ -79,4 +85,27 @@ async function ensureFeedbackForm(): Promise<void> {
     id: FEEDBACK_ID, title: FEEDBACK_2026.title, description: FEEDBACK_2026.description, questions: FEEDBACK_2026.questions,
     token: newToken(), status: 'open', created_by: null, created_by_name: 'MD Media', created_at: t, updated_at: t,
   } as Form).catch(() => undefined)
+}
+
+/** WHO HEARS ABOUT IT: the form's chosen people (unset = whoever made it), bell + email through notify, once each. */
+export function notifyList(form: Pick<Form, 'notify_ids' | 'created_by'>): string[] {
+  return Array.isArray(form.notify_ids) ? (form.notify_ids as unknown[]).map(String) : form.created_by ? [form.created_by] : []
+}
+
+async function notifyAnswer(form: Form, responseId: string, answers: Record<string, { value: unknown; comment?: string }>): Promise<void> {
+  const ids = notifyList(form)
+  if (ids.length === 0) return
+  const people = await table<TeamUserRow>('team_users').list({ where: u => ids.includes(String(u.id)) && u.active_status !== false && !!u.email })
+  const qs = (form.questions ?? []) as Question[]
+  const first = qs[0] ? answerText(answers[qs[0].id] as never) : ''
+  const subject = `New answer: ${form.title}${first ? ` — ${first}` : ''}`.slice(0, 180)
+  const href = `${DASHBOARD_URL}/dashboard/forms/${encodeURIComponent(form.id)}?tab=answers`
+  const lines = qs.slice(0, 6).map(q => { const t = answerText(answers[q.id] as never); return t ? `<li><strong>${escapeHtml(q.title)}</strong><br>${escapeHtml(t.slice(0, 300))}</li>` : '' }).join('')
+  for (const p of people) {
+    await notify({
+      eventType: 'form_answer', entityType: 'form', entityId: `${form.id}#${responseId}`,
+      recipientId: String(p.id), recipientEmail: String(p.email), clientId: null, subject,
+      bodyHtml: renderEmail(subject, `<p>Someone answered <strong>${escapeHtml(form.title)}</strong>.</p>${lines ? `<ul style="padding-left:18px">${lines}</ul>` : ''}`, 'See the answers', href),
+    })
+  }
 }

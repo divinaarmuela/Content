@@ -107,6 +107,8 @@ export function notificationHref(entityType: string, entityId: string, role?: st
     case 'lead': return '/dashboard/leads'
     // a to-do opens on the To-dos page with its panel open (18 Oct 2026)
     case 'todo': return id ? `/dashboard/todos?task=${encodeURIComponent(id)}` : '/dashboard/todos'
+    // a new form answer opens that form's Answers (22 Dec 2026)
+    case 'form': return id ? `/dashboard/forms/${encodeURIComponent(id)}?tab=answers` : '/dashboard/forms'
     case 'booking': return '/dashboard/bookings'
     // a "reconnect" note opens the Schedule page, where the icon is (9 Sep 2026)
     case 'social_account': return String(entityId ?? '').includes('#health') ? '/dashboard/social/schedule' : (isUuid ? `/dashboard/social/${id}` : '/dashboard/social')

@@ -1,6 +1,8 @@
 import { AuthzError } from '@/app/lib/authz'
 import { requireDocsUser } from '@/app/lib/docs'
-import { deleteForm, deleteResponse, getForm, listResponses, updateForm } from '@/app/lib/forms'
+import { deleteForm, deleteResponse, getForm, listResponses, notifyList, updateForm } from '@/app/lib/forms'
+import { table } from '@/lib/db'
+import type { TeamUser as TeamUserRow } from '@/lib/db-types'
 import { respond } from '../../docs/respond'
 
 /**
@@ -19,7 +21,9 @@ export async function GET(_req: Request, { params }: Ctx) {
     const { id } = await params
     const form = await getForm(id)
     if (!form) throw new AuthzError('That form was not found', 404)
-    return { form, responses: await listResponses(id) }
+    const team = (await table<TeamUserRow>('team_users').list()).filter(u => u.active_status !== false && u.role !== 'client' && !!u.email)
+      .map(u => ({ id: String(u.id), name: String(u.name || u.email) })).sort((a, b) => a.name.localeCompare(b.name))
+    return { form, responses: await listResponses(id), team, notify: notifyList(form) }
   })
 }
 

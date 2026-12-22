@@ -179,6 +179,9 @@ const GHOST_TABLES = {
     ['token', col('string', false)],
     // 'open' takes answers, 'closed' does not
     ['status', col('string', false)],
+    // WHO HEARS ABOUT A NEW ANSWER (22 Dec 2026, the owner: "a setting on each form to see who will get notified"):
+    // team user ids; unset = the person who made it
+    ['notify_ids', col('unknown', true, true)],
     ['created_by', col('string', true)],
     ['created_by_name', col('string', true)],
     ['created_at', col('string', false)],

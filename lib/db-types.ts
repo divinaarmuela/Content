@@ -1325,6 +1325,7 @@ export interface Form {
   questions: unknown | null
   token: string
   status: string
+  notify_ids: unknown | null
   created_by: string | null
   created_by_name: string | null
   created_at: string
@@ -2607,7 +2608,7 @@ export const TABLE_COLUMNS = {
   encode_jobs: ['id', 'source_url', 'platform', 'kind', 'asset_id', 'version_id', 'slide_index', 'status', 'attempts', 'output_key', 'target_source', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error', 'created_at', 'updated_at'],
   follower_months: ['id', 'account_id', 'provider_account_id', 'client_id', 'platform', 'month', 'days', 'sources', 'created_at', 'updated_at'],
   form_responses: ['id', 'form_id', 'answers', 'submitted_at'],
-  forms: ['id', 'title', 'description', 'questions', 'token', 'status', 'created_by', 'created_by_name', 'created_at', 'updated_at'],
+  forms: ['id', 'title', 'description', 'questions', 'token', 'status', 'notify_ids', 'created_by', 'created_by_name', 'created_at', 'updated_at'],
   inbox_account_sync: ['id', 'cursor', 'fetched_at'],
   inbox_client_sync: ['id', 'viewed_at', 'checked_at'],
   inbox_comment_cache: ['id', 'account_id', 'post_id', 'comments', 'needs_reply', 'replied', 'fetched_at'],
@@ -2762,7 +2763,7 @@ export const NULLABLE_COLUMNS = {
   encode_jobs: ['kind', 'asset_id', 'version_id', 'slide_index', 'output_key', 'bytes', 'width', 'height', 'duration_sec', 'video_kbps', 'stills', 'error'],
   follower_months: ['provider_account_id', 'client_id', 'sources'],
   form_responses: ['answers'],
-  forms: ['description', 'questions', 'created_by', 'created_by_name'],
+  forms: ['description', 'questions', 'notify_ids', 'created_by', 'created_by_name'],
   inbox_account_sync: ['cursor', 'fetched_at'],
   inbox_client_sync: ['viewed_at', 'checked_at'],
   inbox_comment_cache: [],
@@ -2924,7 +2925,7 @@ export const JSON_COLUMNS = {
   encode_jobs: [],
   follower_months: ['days', 'sources'],
   form_responses: ['answers'],
-  forms: ['questions'],
+  forms: ['questions', 'notify_ids'],
   inbox_account_sync: [],
   inbox_client_sync: [],
   inbox_comment_cache: ['comments'],

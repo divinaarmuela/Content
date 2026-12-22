@@ -8,7 +8,7 @@ import { publicUrl } from '../../../lib/public-url'
 import FormFill from '../../../components/forms/FormFill'
 import { QUESTION_TYPES, answerText, newQuestionId, responsesCsv, tally, type Answers, type Question, type QuestionType } from '../../../lib/forms-core'
 
-type Form = { id: string; title: string; description: string | null; questions: Question[] | null; token: string; status: string }
+type Form = { id: string; title: string; description: string | null; questions: Question[] | null; token: string; status: string; notify_ids?: string[] }
 type Resp = { id: string; answers: Answers | null; submitted_at: string }
 type Tab = 'build' | 'preview' | 'answers'
 
@@ -23,6 +23,7 @@ export default function FormPage({ params }: { params: Promise<{ id: string }> }
   useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'answers') setTab('answers') }, [])
   const [form, setForm] = useState<Form | null>(null)
   const [responses, setResponses] = useState<Resp[]>([])
+  const [team, setTeam] = useState<{ id: string; name: string }[]>([])
   const [err, setErr] = useState<string | null>(null)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -32,7 +33,7 @@ export default function FormPage({ params }: { params: Promise<{ id: string }> }
     const r = await fetch(`/api/forms/${id}`, { cache: 'no-store' })
     const j = await r.json().catch(() => ({}))
     if (!r.ok) { setErr(j.error ?? 'Could not load the form'); return }
-    setForm({ ...j.form, questions: j.form.questions ?? [] }); setResponses(j.responses ?? [])
+    setForm({ ...j.form, questions: j.form.questions ?? [], notify_ids: j.notify ?? [] }); setResponses(j.responses ?? []); setTeam(j.team ?? [])
   }, [id])
   useEffect(() => { void load() }, [load])
 
@@ -111,6 +112,25 @@ export default function FormPage({ params }: { params: Promise<{ id: string }> }
           </button>
         </div>
       </div>
+
+      <details className="rounded-card border border-border bg-card p-4">
+        <summary className="cursor-pointer text-[14px] font-semibold">
+          Who gets notified of a new answer · {(form.notify_ids ?? []).length === 0 ? 'nobody yet' : team.filter(t => (form.notify_ids ?? []).includes(t.id)).map(t => t.name.split(' ')[0]).join(', ')}
+        </summary>
+        <p className="mt-2 text-[13px] text-muted-foreground">They get a bell and an email for each new answer. The person who answers is never sent anything.</p>
+        <div className="mt-3 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+          {team.map(t => {
+            const on = (form.notify_ids ?? []).includes(t.id)
+            return (
+              <label key={t.id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-inner px-2 text-[14px] hover:bg-muted">
+                <input type="checkbox" className="h-5 w-5 accent-foreground" checked={on}
+                  onChange={e => change({ notify_ids: e.target.checked ? [...(form.notify_ids ?? []), t.id] : (form.notify_ids ?? []).filter(x => x !== t.id) })} />
+                {t.name}
+              </label>
+            )
+          })}
+        </div>
+      </details>
 
       <nav className="flex gap-1.5" aria-label="Form">
         <button type="button" className={pill(tab === 'build')} onClick={() => setTab('build')}>Build</button>
