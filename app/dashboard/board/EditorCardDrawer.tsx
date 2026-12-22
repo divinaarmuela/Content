@@ -24,7 +24,7 @@ import DriveFolderFiles from './DriveFolderFiles'
 import Link from 'next/link'
 import { reviewPath } from '../../lib/video-review-core'
 import { driveTargetOf, finishedEditOf, linkKindOf } from '../../lib/card-link-core'
-import { assetHistory, assetIdOf, currentFiles, finalFilesForRound, finalFilesOf, handsInFiles, hasFinishedWork, mayReplaceAsset, needsAdoption, stillToReplace, withFinalFiles, withReplacement, withRetired, withoutFinalFile } from '../../lib/final-files-core'
+import { assetHistory, assetIdOf, currentFiles, finalFilesForRound, finalFilesOf, handsInFiles, hasFinishedWork, mayReplaceAsset, needsAdoption, stillToReplace, withFinalFiles, withReplacement, withRetired, withoutFinalFile, withAssetMoved } from '../../lib/final-files-core'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { clipApprovalsOf } from '../../lib/clip-approvals-core'
 import { withoutRepeatedNotes } from '../../lib/card-comment-core'
@@ -395,6 +395,11 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
   const teamApprove = async (fileId: string, undo: boolean) => {
     if (!item) return
     await post(`/api/production/items/${id}/clip-approval`, { file_id: fileId, decision: undo ? 'undo' : 'approve' }, undo ? 'Approval taken back' : 'Marked approved for the client', undo ? 'Taking it back' : 'Marking it approved')
+  }
+  // THE ORDER (22 Dec 2026): ↑ ↓ move a piece; the order is the carousel's
+  const moveAsset = async (assetId: string, by: -1 | 1) => {
+    if (!item) return
+    await post(`/api/production/items/${id}`, { final_files: withAssetMoved(finalFilesOf(item as never), assetId, by) }, 'Order saved', 'Moving it', 'PATCH')
   }
   const removeFinalFile = async (fid: string) => {
     if (!item) return
@@ -821,7 +826,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
                   </div>
                 )}
                 <ul className="flex flex-col divide-y divide-border" aria-label="The finished files">
-                  {currentFiles(item as never).map(f => {
+                  {currentFiles(item as never).map((f, pos, all) => {
                     const a = assetIdOf(f)
                     const waiting = stillToReplace(item as never).includes(a)
                     const tick = clipApprovalsOf(item as never).find(x => x.file_id === f.id) ?? null
@@ -837,6 +842,19 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
                               onChange={e => setPostPick(p => (e.target.checked ? [...(p ?? []), f.id] : (p ?? []).filter(x => x !== f.id)))} />
                           )}
                           {postPick !== null && postPick.includes(f.id) && <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-[11px] font-bold text-background">{postPick.indexOf(f.id) + 1}</span>}
+                          {all.length > 1 && postPick === null && (
+                            <span className="inline-flex items-center gap-0.5">
+                              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground/[0.08] px-1.5 text-[11px] font-bold" title="Position in the carousel">{pos + 1}</span>
+                              {!frozen && (
+                                <>
+                                  <button type="button" aria-label={`Move ${f.name} earlier`} disabled={busy || pos === 0} onClick={() => void moveAsset(a, -1)}
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[15px] hover:bg-muted disabled:opacity-30">↑</button>
+                                  <button type="button" aria-label={`Move ${f.name} later`} disabled={busy || pos === all.length - 1} onClick={() => void moveAsset(a, 1)}
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[15px] hover:bg-muted disabled:opacity-30">↓</button>
+                                </>
+                              )}
+                            </span>
+                          )}
                           <span className="inline-flex h-6 items-center rounded-full bg-foreground/[0.06] px-2 text-[11px] font-semibold uppercase">{kindOf(f.mime, f.name)}</span>
                           <a href={f.url} target="_blank" rel="noreferrer noopener" className="min-w-0 flex-1 truncate underline-offset-4 hover:underline" title={f.name}>{f.name}</a>
                           <span className="shrink-0 text-[12px] text-muted-foreground">{roundLabel(f.version)}</span>

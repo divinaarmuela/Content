@@ -412,3 +412,17 @@ export function finalFilesChangeRefusal(
   }
   return null
 }
+
+/**
+ * PUT THE FILES IN ORDER (22 Dec 2026, the designer: "when I upload it won't upload in order but I want to show
+ * them carousel 1,2,3"). The order is each piece's first appearance in final_files (currentFiles), so moving a
+ * piece moves all its versions together; every other piece keeps its place.
+ */
+export function withAssetMoved(files: readonly FinalFile[], assetId: string, by: -1 | 1): FinalFile[] {
+  const order = [...new Set(files.map(assetIdOf))]
+  const i = order.indexOf(assetId), j = i + by
+  if (i < 0 || j < 0 || j >= order.length) return [...files]
+  ;[order[i], order[j]] = [order[j], order[i]]
+  const rank = new Map(order.map((a, n) => [a, n]))
+  return files.map((f, n) => ({ f, n })).sort((x, y) => rank.get(assetIdOf(x.f))! - rank.get(assetIdOf(y.f))! || x.n - y.n).map(x => x.f)
+}
