@@ -41,7 +41,7 @@ type Saved = {
   /** the report as the editor's document, once it has been edited as one (report-doc.ts) */
   body_doc?: string | null
   checks: Record<string, boolean> | null; generated_at: string | null; updated_at: string
-  generated_by?: string | null; updated_by?: string | null; explained_by?: string | null; history?: unknown
+  generated_by?: string | null; updated_by?: string | null; explained_by?: string | null; history?: unknown; saved_pdfs?: unknown
   /** unsaved edits kept while somebody edits (report-draft-core) */
   draft?: unknown
   /** the post breakdowns (PostBreakdowns.tsx), as saved */
@@ -155,7 +155,8 @@ function ReportsInner() {
       a.download = `${clientName.replace(/[\/:*?"<>|]+/g, ' ').trim() || 'Client'} - ${monthLabel(month)} report.pdf`
       document.body.appendChild(a); a.click(); a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
-      toast.success('Your PDF is in your downloads', { id: note })
+      toast.success('Your PDF is in your downloads, and saved on this report', { id: note })
+      void load()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'The PDF could not be made', { id: note, action: { label: 'Use the print window', onClick: () => window.print() } })
     } finally {
@@ -643,6 +644,7 @@ function Writer({ report, clientId, month, mayDelete, onChange, onDeleted, settl
           {editing
             ? <ReportEditor key={`${report.id}:${editSession}`} initial={fromDraft ? fromDraft.body : report.body} initialDoc={fromDraft ? fromDraft.body_doc : report.body_doc ?? null} handle={editorHandle} onDirty={setDirty} onEdit={onEdit} uploadImage={uploadImage} data={sheetData} report={report} />
             : <article className="report-prose rounded-inner border border-border bg-background p-6" dangerouslySetInnerHTML={{ __html: reportBodyHtml(report) }} />}
+          <SavedPdfs list={report.saved_pdfs} people={people} />
           <EarlierVersions history={readHistory(report.history)} people={people} />
 
           <div className="flex flex-col gap-2 rounded-inner bg-muted/40 p-4">
@@ -909,6 +911,25 @@ function BuildProgress({ steps }: { steps: BuildStep[] }) {
           </li>
         ))}
       </ol>
+    </div>
+  )
+}
+
+/** EVERY PDF MADE OF THIS REPORT (22 Dec 2026): newest first, when and by whom, to open again */
+function SavedPdfs({ list, people }: { list: unknown; people: Record<string, string> }) {
+  const rows = (Array.isArray(list) ? list : []).filter((x): x is { url: string; name?: string; at: string; by?: string } => !!x && typeof x === 'object' && typeof (x as { url?: unknown }).url === 'string')
+  if (rows.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-inner border border-border p-4">
+      <p className="text-[14px] font-semibold">Saved PDFs ({rows.length})</p>
+      <ul className="flex flex-col divide-y divide-border">
+        {rows.map(r => (
+          <li key={r.url} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-[13px]">
+            <a href={r.url} target="_blank" rel="noreferrer noopener" className="min-w-0 flex-1 truncate font-medium underline-offset-4 hover:underline">{r.name ?? 'Report.pdf'}</a>
+            <span className="text-muted-foreground">{new Date(r.at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}{r.by && people[r.by] ? ` · ${people[r.by]}` : ''}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

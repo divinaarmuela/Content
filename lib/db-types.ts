@@ -1059,6 +1059,7 @@ export interface DocsShare {
   access: string
   include_subpages: boolean
   shared_by: string | null
+  saved_pdfs: unknown | null
   shared_by_name: string | null
   updated_at: string
 }
@@ -2568,7 +2569,7 @@ export const TABLE_COLUMNS = {
   docs_favourites: ['id', 'team_user_id', 'page_id', 'created_at'],
   docs_pages: ['id', 'parent_id', 'sort_key', 'title', 'icon', 'cover', 'cover_y', 'client_id', 'full_width', 'small_text', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at', 'kind'],
   docs_rows: ['id', 'database_id', 'sort_key', 'title', 'icon', 'values_json', 'cover', 'cell_seqs_json', 'created_by', 'created_by_name', 'created_at', 'updated_by', 'updated_by_name', 'updated_at', 'archived_at'],
-  docs_shares: ['id', 'page_id', 'client_id', 'access', 'include_subpages', 'shared_by', 'shared_by_name', 'updated_at'],
+  docs_shares: ['id', 'page_id', 'client_id', 'access', 'include_subpages', 'shared_by', 'saved_pdfs', 'shared_by_name', 'updated_at'],
   docs_versions: ['id', 'page_id', 'at', 'started_at', 'actor_id', 'actor_name', 'reason', 'title', 'icon', 'content_json'],
   drive_connection: ['id', 'account_email', 'account_name', 'refresh_token_encrypted', 'root_name', 'root_folder_id', 'connected_by', 'connected_at', 'created_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'id', 'item_id', 'client_id', 'source_url', 'target', 'drive_file_id', 'drive_url', 'bytes', 'created_at'],
@@ -2721,7 +2722,7 @@ export const NULLABLE_COLUMNS = {
   docs_favourites: [],
   docs_pages: ['parent_id', 'icon', 'cover', 'cover_y', 'client_id', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at', 'kind'],
   docs_rows: ['icon', 'cover', 'cell_seqs_json', 'created_by_name', 'updated_by', 'updated_by_name', 'archived_at'],
-  docs_shares: ['shared_by', 'shared_by_name'],
+  docs_shares: ['shared_by', 'saved_pdfs', 'shared_by_name'],
   docs_versions: ['actor_id', 'title', 'icon'],
   drive_connection: ['account_email', 'account_name', 'refresh_token_encrypted', 'root_folder_id', 'connected_by', 'connected_at', 'root_folder_name', 'root_owner_email', 'root_origin', 'root_picked_at', 'root_picked_by', 'clients_folder_id', 'root_account_changed'],
   drive_files: ['parent_id', 'name', 'uploaded_by', 'moved_at', 'item_id', 'client_id', 'drive_file_id', 'drive_url', 'bytes'],
@@ -2881,7 +2882,7 @@ export const JSON_COLUMNS = {
   docs_favourites: [],
   docs_pages: [],
   docs_rows: [],
-  docs_shares: [],
+  docs_shares: ['saved_pdfs'],
   docs_versions: [],
   drive_connection: [],
   drive_files: [],

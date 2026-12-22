@@ -6,6 +6,8 @@ import { accessibleClientIds } from '@/app/lib/production-access'
 import { mayOpenReports, type MonthKey } from '@/app/lib/client-report-core'
 import { PRINT_CSS } from '@/app/lib/report-sheet-css'
 import { drawPdf } from '@/app/lib/report-pdf-draw'
+import { putObject } from '@/app/lib/storage'
+import { reportId } from '@/app/lib/client-report-core'
 import { MAX_SHEET_CHARS, ownStyles, paperClasses, pdfDisposition, pdfFileName, pdfPageHtml } from '@/app/lib/report-pdf-core'
 
 /**
@@ -43,6 +45,15 @@ export async function POST(req: Request) {
 
       try {
         const { pdf, fonts } = await drawPdf(html, origin)
+        // KEEP A COPY (22 Dec 2026): every PDF made is listed on the report, with when and by whom. A failed save never
+        // costs the person their download.
+        try {
+          const stored = await putObject(fileName, Buffer.from(pdf), 'application/pdf')
+          const entry = { url: stored.publicUrl, name: fileName, at: new Date().toISOString(), by: user.id }
+          await table<{ id: string; saved_pdfs?: unknown }>('client_reports').claim(reportId(clientId, month as MonthKey), cur => cur
+            ? { ...cur, saved_pdfs: [entry, ...(Array.isArray(cur.saved_pdfs) ? cur.saved_pdfs : [])].slice(0, 50) }
+            : null)
+        } catch (e) { console.warn('[report-pdf] could not keep a copy', e instanceof Error ? e.message : e) }
         return new NextResponse(Buffer.from(pdf), {
           headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': pdfDisposition(fileName), 'Cache-Control': 'no-store', 'X-Report-Fonts': fonts.replace(/[^ -~]/g, '?').slice(0, 120) },
         })

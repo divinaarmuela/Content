@@ -175,6 +175,8 @@ const GHOST_TABLES = {
     ['access', col('string', false)],
     ['include_subpages', col('boolean', false)],
     ['shared_by', col('string', true)],
+    // EVERY PDF MADE, KEPT (22 Dec 2026, the owner: "a file there which says when it was generated"): { url, name, at, by }
+    ['saved_pdfs', col('unknown', true, true)],
     ['shared_by_name', col('string', true)],
     ['updated_at', col('string', false)],
   ],
