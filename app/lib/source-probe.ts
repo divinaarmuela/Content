@@ -99,6 +99,13 @@ export async function probeSource(url: string, opts: { timeoutMs?: number } = {}
   return probe
 }
 
+/** The video's length read off its own header (not cached: one small ranged read). Undefined when unknown. */
+export async function movieSecondsOf(url: string, timeoutMs = 30_000): Promise<number | undefined> {
+  if (!url || !/\.(mov|mp4|m4v|qt)(\?|#|$)/i.test(safePath(url))) return undefined
+  const p = await readMovieHeader(url, timeoutMs).catch(() => null)
+  return p?.seconds && Number.isFinite(p.seconds) && p.seconds > 0 ? p.seconds : undefined
+}
+
 /** The probe as the safety rule reads it — `{}` when nothing could be learned. */
 export async function sourceFactsOf(url: string, opts: { timeoutMs?: number } = {}): Promise<ProbedFacts> {
   const probe = await probeSource(url, opts).catch(() => null)

@@ -13,7 +13,7 @@ import { encoderConfigured } from './encoder'
 import { durationForCopy, smallerCopyOf } from './stream'
 import { headStoredObject, publicBase } from './storage'
 import { channelsNeedingCopy, cleanCopyWords } from './shrink-core'
-import { sourceFactsOf } from './source-probe'
+import { movieSecondsOf, sourceFactsOf } from './source-probe'
 import type { ProbedFacts } from './source-safety-core'
 import { isMediaUnreadableError, safeCopyChildJobFor, safeCopyFailedWords, safeCopyRetryPlan, safeCopyWords } from './safe-copy-retry-core'
 import { PLATFORM_MEDIA, copyTooBigReason, type AssetProbe } from './media-fit-core'
@@ -989,7 +989,10 @@ async function awaitCleanCopies(job: PublishJob): Promise<{
    * that is missing the fallback still applies, and the job row records
    * `target_source: 'fallback'` so the gap is findable.
    */
-  const { seconds, measuring } = await durationForCopy(url)
+  const measured = await durationForCopy(url)
+  const measuring = measured.measuring
+  // no number from Cloudflare or the slide (a replaced video): read it off the file's own header
+  const seconds = measured.seconds ?? await movieSecondsOf(url).catch(() => undefined)
   if (seconds === undefined && measuring) {
     // a fresh upload Cloudflare is still measuring: budgeting it for the channel's whole length ceiling
     // refused a 57-second LinkedIn video outright (19 Oct 2026) — wait for the number instead

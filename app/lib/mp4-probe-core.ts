@@ -21,6 +21,8 @@ export type MovieProbe = {
   audioCodec: string | null
   /** timecode / data tracks — not the picture, not the sound, not Apple's camera metadata (`meta`) */
   extraStreams: number
+  /** the movie's length from `mvhd` (22 Dec 2026) — null when the header does not say */
+  seconds?: number | null
 }
 
 type Box = { type: string; start: number; headerSize: number; size: number }
@@ -151,6 +153,16 @@ export function parseMoov(moov: Uint8Array, ftypBrand?: string | null): MoviePro
   const out: MovieProbe = {
     container: ftypBrand?.startsWith('qt') ? 'mov' : 'mp4',
     videoCodec: null, videoProfile: null, pixFmt: null, bitDepth: null, audioCodec: null, extraStreams: 0,
+  }
+  // LENGTH (22 Dec 2026, Justin's VIDEO 03 v3): a replaced video had no measured length, so LinkedIn's copy was
+  // budgeted for 30 minutes and refused. mvhd: version(1) flags(3), then v0 u32 times / v1 u64 times.
+  const mvhd = child(moov, root, 'mvhd')
+  if (mvhd) {
+    const o = mvhd.start + mvhd.headerSize
+    const v = moov[o]
+    const scale = v === 1 ? u32(moov, o + 20) : u32(moov, o + 12)
+    const dur = v === 1 ? u32(moov, o + 24) * 2 ** 32 + u32(moov, o + 28) : u32(moov, o + 16)
+    if (scale > 0 && dur > 0 && dur !== 0xffffffff) out.seconds = dur / scale
   }
   let sawVideo = false
   let sawAudio = false
