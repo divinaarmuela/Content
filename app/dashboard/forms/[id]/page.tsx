@@ -180,7 +180,7 @@ export default function FormPage({ params }: { params: Promise<{ id: string }> }
         </div>
       )}
 
-      {tab === 'preview' && <FormFill preview token={form.token} title={form.title} description={form.description} questions={qs} />}
+      {tab === 'preview' && <div className="overflow-hidden rounded-card border border-border"><FormFill preview token={form.token} title={form.title} description={form.description} questions={qs} /></div>}
 
       {tab === 'answers' && <Answers qs={qs} responses={responses} onCsv={csv} onDelete={async rid => {
         const r = await fetch(`/api/forms/${id}?response=${encodeURIComponent(rid)}`, { method: 'DELETE' })

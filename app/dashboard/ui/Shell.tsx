@@ -140,9 +140,9 @@ export const NAV_TOOLS: NavItem[] = [
  *  simply never drawn, and nothing else would notice. */
 export const GROUPS: { label: string; hrefs: string[] }[] = [
   { label: 'General', hrefs: ['/dashboard', '/dashboard/leads', '/dashboard/crm', '/dashboard/clients', '/dashboard/creators', '/dashboard/audience'] },
-  { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/docs', '/dashboard/forms', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
+  { label: 'Content', hrefs: ['/dashboard/todos', '/dashboard/docs', '/dashboard/production', '/dashboard/team-boards', '/dashboard/editor', '/dashboard/designer', '/dashboard/scheduler', '/dashboard/bookings', '/dashboard/website', '/dashboard/activity'] },
   { label: 'Social',  hrefs: ['/dashboard/social'] },
-  { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/upsells', '/dashboard/email', '/dashboard/ai', '/dashboard/notifications'] },
+  { label: 'Team',    hrefs: ['/dashboard/team', '/dashboard/team/activity', '/dashboard/reports', '/dashboard/forms', '/dashboard/upsells', '/dashboard/email', '/dashboard/ai', '/dashboard/notifications'] },
 ]
 export const PINNED_BOTTOM = '/dashboard/settings'
 
