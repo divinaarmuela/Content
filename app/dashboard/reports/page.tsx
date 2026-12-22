@@ -134,12 +134,26 @@ function ReportsInner() {
   // DOWNLOAD PDF IS A FILE, NOT THE PRINT WINDOW (the owner, 20 Nov 2026: "why is download pdf still a print … add a
   // loader to tell the user it's being made"). The page's own print sheet goes to the server, which draws it on A4 and
   // sends the file back; the button and a message say it is being made. Only if that fails is the print window offered.
-  const downloadPdf = async () => {
+  // SAVED WHEN IT IS GENERATED (22 Dec 2026, the owner: "the pdf is when we generate it … on reports"): a freshly written
+  // report gets its PDF made and kept on the report, quietly — no download, nothing to press
+  const lastGen = useRef<string | null>(null)
+  useEffect(() => {
+    const at = report?.generated_at ?? null
+    const key = report ? `${report.id}:${at}` : null
+    if (lastGen.current === null) { lastGen.current = key; return }   // the first read is the page opening, not a generate
+    if (!at || key === lastGen.current) { lastGen.current = key; return }
+    lastGen.current = key
+    const t = setTimeout(() => void downloadPdf(true), 2500)          // after the print sheet has drawn the new text
+    return () => clearTimeout(t)
+  }, [report?.id, report?.generated_at]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { lastGen.current = null }, [clientId, month])
+
+  const downloadPdf = async (saveOnly = false) => {
     if (pdfRunning.current) return
     const sheet = document.querySelector('#report-print')?.innerHTML ?? ''
-    if (!sheet) { toast.error('The report is not ready to download yet'); return }
+    if (!sheet) { if (!saveOnly) toast.error('The report is not ready to download yet'); return }
     pdfRunning.current = true; setMakingPdf(true)
-    const note = toast.loading('Making your PDF… this takes about 10 seconds')
+    const note = toast.loading(saveOnly ? 'Saving a PDF of the new report…' : 'Making your PDF… this takes about 10 seconds')
     try {
       const r = await fetch('/api/reports/pdf', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -149,6 +163,7 @@ function ReportsInner() {
         }),
       })
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'The PDF could not be made')
+      if (saveOnly) { toast.success('PDF saved on this report', { id: note }); void load(); return }
       const url = URL.createObjectURL(await r.blob())
       const a = document.createElement('a')
       a.href = url
