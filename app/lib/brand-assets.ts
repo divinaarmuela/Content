@@ -28,13 +28,15 @@ export async function loadPortalBrandFiles(clientId: string): Promise<PortalBran
  * their brand scan exactly as the dashboard does it: adding one file must never replace a scanned profile with an
  * empty one. The write is a claim against the revision just read; if someone saved in between it is read again.
  */
-export async function addClientBrandFile(clientId: string, file: { name: string; url: string }, who: string): Promise<{ ok: true; added: boolean } | { ok: false; error: string }> {
+export async function addClientBrandFile(clientId: string, file: { name: string; url: string }, who: string, by: 'client' | 'team' = 'client'): Promise<{ ok: true; added: boolean } | { ok: false; error: string }> {
+  const stamp = by === 'team' ? who : `portal:${who}`
   for (let attempt = 0; attempt < 4; attempt++) {
-    const loaded = await loadBrandProfile(clientId, `portal:${who}`)
+    const loaded = await loadBrandProfile(clientId, stamp)
     if (!loaded) return { ok: false, error: 'Client not found' }
     const profile = loaded.profile as BrandProfile
-    // every caller of this is the client's own hand (their portal, an intake form), so the file is marked theirs
-    const next = withBrandFile(profile.logo_files, { ...file, from: 'client' })
+    // the client's own hand (their portal, an intake form) marks the file theirs, so they may take it off again; a file
+    // the team adds from the Editor and Designer pages' Brand tab (23 Dec 2026) is the team's and carries no mark
+    const next = withBrandFile(profile.logo_files, by === 'team' ? file : { ...file, from: 'client' })
     if (next.full) return { ok: false, error: 'This brand already has 100 files. Ask your account manager to clear some first.' }
     if (!next.added) return { ok: true, added: false }
     const seen = profile.rev
@@ -47,7 +49,7 @@ export async function addClientBrandFile(clientId: string, file: { name: string;
         ...cur,
         brand_profile: { ...profile, logo_files: next.files, rev: seen + 1 },
         brand_profile_updated_at: new Date().toISOString(),
-        brand_profile_updated_by: `portal:${who}`,
+        brand_profile_updated_by: stamp,
       }
     })
     if (saved.claimed) return { ok: true, added: true }

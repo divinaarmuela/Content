@@ -102,10 +102,10 @@ describe('logos and brand files reach every card (Karly, 28 Sep 2026)', () => {
     expect(isPictureFile({ name: 'x', url: url('a.png?v=2') })).toBe(true)
     expect(isPictureFile({ name: 'kit.zip', url: url('kit.zip') })).toBe(false)
   })
-  it('the Brand tab uploads files (account managers up) and the card shows them', () => {
+  it('the Brand tab uploads files (anyone on the team since 23 Dec 2026) and the card shows them', () => {
     const route = readFileSync('app/api/clients/[id]/brand/route.ts', 'utf8')
     expect(route).toContain("body?.action === 'sign_asset'")
-    expect(route.indexOf("requireRole('account_manager')")).toBeLessThan(route.indexOf("'sign_asset'"))
+    expect(route.indexOf("requireRole('scheduler')", route.indexOf('export async function POST'))).toBeLessThan(route.indexOf("'sign_asset'"))
     expect(readFileSync('app/dashboard/clients/[id]/BrandPanel.tsx', 'utf8')).toContain("action: 'sign_asset'")
     expect(readFileSync('app/dashboard/production/BrandCard.tsx', 'utf8')).toContain('profile.logo_files!.map')
   })

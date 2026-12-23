@@ -601,11 +601,22 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
         failed.push(`${file.name}: ${e instanceof Error ? e.message : 'failed'}`)
       }
     }
-    setAssetBusy(null)
     if (assetRef.current) assetRef.current.value = ''
+    if (added.length && !canEdit) {
+      // an editor or designer adds files without holding the profile's own save (23 Dec 2026): the server puts them on
+      // the list, and the page reads it back
+      const res = await fetch(`/api/clients/${clientId}/brand`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add_files', files: added }),
+      }).catch(() => null)
+      await load()
+      if (!res?.ok) { failed.push(String((await res?.json().catch(() => null))?.error ?? 'Could not add the files. Please try again')); added.length = 0 }
+    }
+    setAssetBusy(null)
     if (added.length) {
-      const now = profileRef.current.logo_files
-      setList('logo_files')([...now, ...added.filter(a => !now.some(f => f.url === a.url))])
+      if (canEdit) {
+        const now = profileRef.current.logo_files
+        setList('logo_files')([...now, ...added.filter(a => !now.some(f => f.url === a.url))])
+      }
       toast.success(`${added.length} ${added.length === 1 ? 'file' : 'files'} added — every card for this client shows them on its Brand tab`)
     }
     if (failed.length) toast.error(failed.join(' · '))
@@ -676,6 +687,10 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
             <p className="mt-0.5 text-secondary-13 text-muted-foreground">
               {scanning
                 ? 'Reading the document. A long deck takes a few minutes — you can leave this page.'
+                : !canEdit
+                  ? hasContent
+                    ? 'Upload a newer guidelines PDF and it is read for you. It fills in what is missing and never changes what is already here.'
+                    : 'None yet. Upload the client\'s brand PDF and the colours, fonts and voice are read into the lists below.'
                 : hasContent
                   ? 'Everything below is editable — click a value to change it. Rescanning offers what is new; it never overwrites your edits.'
                   : 'Upload the client\'s brand PDF and the colours, fonts and voice are read into the lists below — or add them by hand.'}
@@ -691,12 +706,10 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
                 )}
               </span>
             )}
-            {canEdit && (
-              <Button size="sm" disabled={scanning} onClick={() => fileRef.current?.click()} className="min-h-[44px] sm:min-h-[36px]">
-                {scanning ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : hasContent ? <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> : <FileUp className="mr-1.5 h-3.5 w-3.5" />}
-                {scanning ? 'Reading' : hasContent ? 'Rescan guidelines' : 'Upload PDF'}
-              </Button>
-            )}
+            <Button size="sm" disabled={scanning} onClick={() => fileRef.current?.click()} className="min-h-[44px] sm:min-h-[36px]">
+              {scanning ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : hasContent ? <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> : <FileUp className="mr-1.5 h-3.5 w-3.5" />}
+              {scanning ? 'Reading' : hasContent ? (canEdit ? 'Rescan guidelines' : 'Upload new guidelines') : 'Upload PDF'}
+            </Button>
             {canEdit && hasContent && (
               <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)} className="min-h-[44px] sm:min-h-[36px]" title="Clear the whole profile">
                 <Trash2 className="h-3.5 w-3.5" />
@@ -735,7 +748,7 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
       </div>
 
       {/* ── colours ── */}
-      <Section icon={Palette} title="Colours" hint="click a swatch to pick, drag to reorder" count={profile.colours.length} canEdit={canEdit}
+      <Section icon={Palette} title="Colours" hint={canEdit ? 'click a swatch to pick, drag to reorder' : undefined} count={profile.colours.length} canEdit={canEdit}
         copy={{ label: 'every colour', value: profile.colours.map(c => [c.name, c.hex, COLOUR_ROLE_LABEL[c.role]].filter(Boolean).join(' · ')).join('\n') }}
         onClear={() => clearList('colours', profile.colours.length, () => setList('colours')([], `${profile.colours.length} colours`))}>
         <ColourList colours={profile.colours} onChange={setList('colours')} canEdit={canEdit} />
@@ -752,7 +765,7 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
       <Section icon={ImageIcon} title="Logos & brand files" count={profile.logo_rules.length + profile.logo_files.length} canEdit={canEdit}
         copy={{ label: 'the logo rules', value: profile.logo_rules.join('\n') }}
         onClear={() => clearList('logo rules', profile.logo_rules.length, () => setList('logo_rules')([], `${profile.logo_rules.length} logo rules`))}>
-        <TextList items={profile.logo_rules} onChange={setList('logo_rules')} canEdit={canEdit} placeholder="Add a rule" empty="No logo rules yet — add one, e.g. Keep clear space around the logo" />
+        <TextList items={profile.logo_rules} onChange={setList('logo_rules')} canEdit={canEdit} placeholder="Add a rule" empty={canEdit ? 'No logo rules yet — add one, e.g. Keep clear space around the logo' : 'No logo rules yet.'} />
         <div className="mt-4 border-t border-border pt-3">
           <p className="mb-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Logo & brand files · editors and designers see these on every card</p>
           {profile.logo_files.length === 0 && <p className="mb-2 text-body-15 text-muted-foreground">No logos or brand files yet — upload them here.</p>}
@@ -768,18 +781,16 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
               </li>
             ))}
           </ul>
-          {canEdit && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <input ref={assetRef} type="file" multiple className="hidden"
-                accept=".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.heic,.pdf,.ai,.eps,.psd,.indd,.fig,.sketch,.zip,.otf,.ttf,.woff,.woff2,.mp4,.mov"
-                onChange={e => { const list = [...(e.target.files ?? [])]; if (list.length) void uploadAssets(list) }} />
-              <Button type="button" size="sm" variant="outline" disabled={assetBusy !== null} onClick={() => assetRef.current?.click()} className="min-h-11 rounded-full sm:min-h-9">
-                {assetBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="mr-1.5 h-4 w-4" aria-hidden />}
-                {assetBusy ? 'Uploading…' : 'Upload logos & files'}
-              </Button>
-              {assetBusy && <span role="status" className="text-[13px] text-muted-foreground">{assetBusy}</span>}
-            </div>
-          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input ref={assetRef} type="file" multiple className="hidden"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.heic,.pdf,.ai,.eps,.psd,.indd,.fig,.sketch,.zip,.otf,.ttf,.woff,.woff2,.mp4,.mov"
+              onChange={e => { const list = [...(e.target.files ?? [])]; if (list.length) void uploadAssets(list) }} />
+            <Button type="button" size="sm" variant="outline" disabled={assetBusy !== null} onClick={() => assetRef.current?.click()} className="min-h-11 rounded-full sm:min-h-9">
+              {assetBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="mr-1.5 h-4 w-4" aria-hidden />}
+              {assetBusy ? 'Uploading…' : 'Upload logos & files'}
+            </Button>
+            {assetBusy && <span role="status" className="text-[13px] text-muted-foreground">{assetBusy}</span>}
+          </div>
           {canEdit && (
             <div className="mt-2">
               <AddRow placeholder="…or paste a link to a file (https://…)" onAdd={url => {
@@ -798,20 +809,20 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
         <div className="flex flex-col gap-2">
           <div>
             <p className="mb-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">In three words</p>
-            <Editable value={profile.voice.tone} onSave={v => update(p => ({ ...p, voice: { ...p.voice, tone: v } }))} placeholder="e.g. Warm, direct, confident" canEdit={canEdit} className="text-body-15 font-medium" />
+            <Editable value={profile.voice.tone} onSave={v => update(p => ({ ...p, voice: { ...p.voice, tone: v } }))} placeholder={canEdit ? 'e.g. Warm, direct, confident' : 'None yet'} canEdit={canEdit} className="text-body-15 font-medium" />
           </div>
           <div>
             <p className="mb-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">How the brand speaks</p>
-            <Editable value={profile.voice.summary} onSave={v => update(p => ({ ...p, voice: { ...p.voice, summary: v } }))} placeholder="A short paragraph on how the brand talks to people" canEdit={canEdit} multiline className="text-body-15 leading-relaxed" />
+            <Editable value={profile.voice.summary} onSave={v => update(p => ({ ...p, voice: { ...p.voice, summary: v } }))} placeholder={canEdit ? 'A short paragraph on how the brand talks to people' : 'None yet'} canEdit={canEdit} multiline className="text-body-15 leading-relaxed" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-tile border border-accent-green/30 p-2.5">
               <p className="mb-1 flex items-center gap-1 text-[12px] font-medium uppercase tracking-wide text-foreground"><Check className="h-3 w-3" /> Do</p>
-              <TextList items={profile.voice.dos} onChange={setVoiceList('dos')} canEdit={canEdit} placeholder="Add a do" empty="Nothing yet — e.g. Use short sentences" />
+              <TextList items={profile.voice.dos} onChange={setVoiceList('dos')} canEdit={canEdit} placeholder="Add a do" empty={canEdit ? 'Nothing yet — e.g. Use short sentences' : 'None yet'} />
             </div>
             <div className="rounded-tile border border-accent-red/30 p-2.5">
               <p className="mb-1 flex items-center gap-1 text-[12px] font-medium uppercase tracking-wide text-accent-red"><X className="h-3 w-3" /> Don&apos;t</p>
-              <TextList items={profile.voice.donts} onChange={setVoiceList('donts')} canEdit={canEdit} placeholder="Add a don't" empty="Nothing yet — e.g. No exclamation marks" />
+              <TextList items={profile.voice.donts} onChange={setVoiceList('donts')} canEdit={canEdit} placeholder="Add a don't" empty={canEdit ? 'Nothing yet — e.g. No exclamation marks' : 'None yet'} />
             </div>
           </div>
         </div>
@@ -823,18 +834,18 @@ export default function BrandPanel({ clientId }: { clientId: string }) {
         <div className="flex flex-col gap-3">
           <div>
             <p className="mb-1.5 flex items-center gap-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground"><Hash className="h-3 w-3" /> Hashtags</p>
-            <TextList chips items={profile.hashtags} onChange={setList('hashtags')} canEdit={canEdit} placeholder="Add a hashtag" empty="No hashtags yet — type one and press Enter" transform={asHashtag} />
+            <TextList chips items={profile.hashtags} onChange={setList('hashtags')} canEdit={canEdit} placeholder="Add a hashtag" empty={canEdit ? 'No hashtags yet — type one and press Enter' : 'None yet'} transform={asHashtag} />
           </div>
           <div>
             <p className="mb-1.5 flex items-center gap-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground"><AtSign className="h-3 w-3" /> Handles</p>
-            <TextList chips items={profile.handles} onChange={setList('handles')} canEdit={canEdit} placeholder="Add a handle" empty="No handles yet — e.g. @theclient" transform={asHandle} />
+            <TextList chips items={profile.handles} onChange={setList('handles')} canEdit={canEdit} placeholder="Add a handle" empty={canEdit ? 'No handles yet — e.g. @theclient' : 'None yet'} transform={asHandle} />
           </div>
         </div>
       </Section>
 
       {/* ── notes ── */}
       <Section icon={StickyNote} title="Notes" canEdit={canEdit} count={profile.notes ? 1 : 0} copy={{ label: 'the notes', value: profile.notes }}>
-        <Editable value={profile.notes} onSave={v => update(p => ({ ...p, notes: v }))} placeholder="Anything else the team should know — imagery style, words to avoid, sign-off lines" canEdit={canEdit} multiline className="text-body-15 leading-relaxed" />
+        <Editable value={profile.notes} onSave={v => update(p => ({ ...p, notes: v }))} placeholder={canEdit ? 'Anything else the team should know — imagery style, words to avoid, sign-off lines' : 'None yet'} canEdit={canEdit} multiline className="text-body-15 leading-relaxed" />
       </Section>
 
       {/* ── review what a new scan found ── */}

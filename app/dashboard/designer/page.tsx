@@ -24,6 +24,7 @@ import {
   applyFilters, clientsOnCards, filterWords, filteredEmpty, mayFilterPeople, peopleOnCards, validChoice,
 } from '../../lib/people-filter-core'
 import { NewCardDialog } from '../board/BoardDialogs'
+import { BrandTab, BrandTabs } from '../board/BrandTab'
 import { toast } from 'sonner'
 import { flagsOf } from '../../lib/card-flag-core'
 import { DESIGN_LANE_WORDS, reviewerNameOf } from '../../lib/editor-sop-core'
@@ -55,6 +56,8 @@ export default function DesignerPage() {
   // read from the router, not window.location (6 Nov 2026: going back bounced into the card again)
   const search = useSearchParams()
   const cardParam = search?.get('card') ?? null
+  // THE BRAND TAB (the owner, 23 Dec 2026): 'all' is the list of clients, a client's id is their brand
+  const brand = search?.get('brand') || null
   useEffect(() => {
     const id = readCardParam(cardParam ? `?card=${cardParam}` : '')
     if (id) router.replace(`/dashboard/editor/${id}`)
@@ -160,7 +163,7 @@ export default function DesignerPage() {
         summary={isManager
           ? `Every graphics card still being made, in its columns: ${DESIGN_LANE_WORDS}. A designer uploads the finished files onto the card; then it goes the same way as an edit — quality check, the client, the scheduler.`
           : `Your graphics cards, in their columns: ${DESIGN_LANE_WORDS}. Press "I am on it" the day a card lands, upload the finished files, tick your checks and submit — it goes straight to the quality reviewer.`}
-        actions={viewer && (
+        actions={viewer && !brand && (
           <div className="flex flex-wrap items-center gap-2">
             <ArchivedToggle count={archivedRows.length} open={showArchived} onToggle={() => setShowArchived(v => !v)} />
             {canCreate && (
@@ -173,7 +176,11 @@ export default function DesignerPage() {
         )}
       />
 
-      {!ready ? (
+      <BrandTabs brand={brand} />
+
+      {brand ? (
+        <BrandTab brand={brand} />
+      ) : !ready ? (
         <div className="grid gap-3.5 md:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-card" />)}
         </div>

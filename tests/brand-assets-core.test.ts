@@ -102,7 +102,7 @@ describe('a client removes a brand file they added, and only one they added', ()
     expect(withBrandFile([], teams).files[0].from).toBeUndefined()
     const back = normaliseProfile({ logo_files: [teams, theirs, { name: 'x', url: 'https://f/x.png', from: 'somebody' }] })
     expect(back.logo_files.map(f => f.from)).toEqual([undefined, 'client', undefined])
-    expect(readFileSync('app/lib/brand-assets.ts', 'utf8')).toContain("withBrandFile(profile.logo_files, { ...file, from: 'client' })")
+    expect(readFileSync('app/lib/brand-assets.ts', 'utf8')).toContain("withBrandFile(profile.logo_files, by === 'team' ? file : { ...file, from: 'client' })")
   })
   it('the portal says which files are theirs', () => {
     const shown = portalBrandFiles([{ filename: 'Guide.pdf', url: 'https://f/guide.pdf' }], [teams, theirs])

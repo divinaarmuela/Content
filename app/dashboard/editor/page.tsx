@@ -25,6 +25,7 @@ import {
   applyFilters, clientsOnCards, filterWords, filteredEmpty, mayFilterPeople, peopleOnCards, validChoice,
 } from '../../lib/people-filter-core'
 import { NewCardDialog } from '../board/BoardDialogs'
+import { BrandTab, BrandTabs } from '../board/BrandTab'
 import { toast } from 'sonner'
 import { flagsOf } from '../../lib/card-flag-core'
 import { EDITOR_LANE_WORDS, reviewerNameOf } from '../../lib/editor-sop-core'
@@ -65,6 +66,8 @@ export default function EditorPage() {
   // to the card again. The router's own search is this page's.
   const search = useSearchParams()
   const cardParam = search?.get('card') ?? null
+  // THE BRAND TAB (the owner, 23 Dec 2026): 'all' is the list of clients, a client's id is their brand
+  const brand = search?.get('brand') || null
   useEffect(() => {
     const id = readCardParam(cardParam ? `?card=${cardParam}` : '')
     if (id) router.replace(`/dashboard/editor/${id}`)
@@ -185,7 +188,7 @@ export default function EditorPage() {
         summary={isManager
           ? `Everything still being made: ${EDITOR_LANE_WORDS}.`
           : `Your cards: ${EDITOR_LANE_WORDS}. Press "I am on it" when one lands, hand in the finished files on the card, tick your checks and submit.`}
-        actions={viewer && (
+        actions={viewer && !brand && (
           <div className="flex flex-wrap items-center gap-2">
             <ArchivedToggle count={archivedRows.length} open={showArchived} onToggle={() => setShowArchived(v => !v)} />
             {/* no "AI scans" here any more (the owner, 22 Oct 2026: "we are not using ai anymore") */}
@@ -199,8 +202,11 @@ export default function EditorPage() {
         )}
       />
 
+      <BrandTabs brand={brand} />
 
-      {!ready ? (
+      {brand ? (
+        <BrandTab brand={brand} />
+      ) : !ready ? (
         <div className="grid gap-2.5 md:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48 w-full rounded-card" />)}
         </div>

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import type { Client, ClientBrand } from '@/lib/db-types'
 import { requireRole, authzErrorResponse, roleSatisfies } from '../../../../lib/authz'
-import { signUpload } from '@/app/lib/storage'
+import { headStoredObject, publicBase, signUpload } from '@/app/lib/storage'
+import { addClientBrandFile } from '../../../../lib/brand-assets'
 import { inngest } from '../../../../inngest/client'
 import { mirrorBrandDoc } from '../../../../lib/gdrive-mirror'
 import { normaliseProfile, toScanShape } from '../../../../lib/brand-profile-core'
@@ -32,6 +33,12 @@ const MAX_PDF_BYTES = 2 * 1024 * 1024 * 1024
  */
 const MAX_ASSET_BYTES = 1024 * 1024 * 1024
 const BRAND_ASSET_EXT = /\.(png|jpe?g|webp|gif|svg|avif|heic|pdf|ai|eps|psd|indd|fig|sketch|zip|otf|ttf|woff2?|mp4|mov)$/i
+
+/** an address in our own storage, with nothing tacked on */
+const isOurs = (url: string): boolean => {
+  const base = publicBase()?.replace(/\/$/, '')
+  return !!base && url.startsWith(`${base}/`) && !/[?#]/.test(url)
+}
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestCache(async () => {
@@ -84,7 +91,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestCache(async () => {
   try {
-    const user = await requireRole('account_manager')
+    // ANYONE ON THE TEAM MAY ADD FILES (the owner, 23 Dec 2026: "allow anyone to update the files there which goes
+    // through the ai scan"): an editor or designer adds a logo or the guidelines PDF from their page's Brand tab.
+    // Adding is all this route does for them. A scan only fills what is empty, and changing or removing anything on
+    // the profile is still an account manager's (brand/profile PATCH) and starting over a super admin's (DELETE).
+    const user = await requireRole('scheduler')
     const { id } = await params
     const body = await req.json().catch(() => ({}))
 
@@ -113,11 +124,29 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json(signed)
     }
 
+    // ── add files: the uploaded logos and brand files go onto the profile's file list ──
+    if (body?.action === 'add_files') {
+      const asked = (Array.isArray(body?.files) ? body.files as unknown[] : []).slice(0, 20)
+        .map(f => ({ name: String((f as { name?: unknown })?.name ?? '').trim().slice(0, 200), url: String((f as { url?: unknown })?.url ?? '') }))
+      if (asked.length === 0) return NextResponse.json({ error: 'No files to add' }, { status: 400 })
+      let added = 0
+      for (const f of asked) {
+        // only a file in OUR storage, of a kind we take, and only once it is really there
+        if (!isOurs(f.url) || !BRAND_ASSET_EXT.test(f.name)) return NextResponse.json({ error: `${f.name || 'That file'} was not uploaded here` }, { status: 400 })
+        if (!await headStoredObject(f.url)) return NextResponse.json({ error: `${f.name} did not finish uploading. Please add it again.` }, { status: 409 })
+        const res = await addClientBrandFile(id, f, user.email, 'team')
+        if (!res.ok) return NextResponse.json({ error: res.error }, { status: 409 })
+        if (res.added) added++
+      }
+      return NextResponse.json({ added })
+    }
+
     // ── scan: hand the uploaded PDF to the background job ──
     if (body?.action === 'scan') {
       const url = String(body?.url ?? '')
       const filename = String(body?.filename ?? 'brand.pdf')
-      if (!url.startsWith('https://')) {
+      // the job fetches this address, so it must be the PDF that was just uploaded, nothing else
+      if (!isOurs(url)) {
         return NextResponse.json({ error: 'No uploaded document to scan' }, { status: 400 })
       }
 
