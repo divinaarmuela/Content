@@ -54,6 +54,7 @@ import { columnOf } from '../../lib/board-core'
 import { handedToScheduler } from '../../lib/workflow-core'
 import { handedToWords } from '../../lib/board-view-core'
 import { needsColourGrade } from '../../lib/colour-grade-core'
+import { usesMakerDrawer } from '../../lib/card-sheet-core'
 
 /**
  * THE EDITOR'S CARD, IN THE ORDER THE VIDEO EDITORS SOP READS (11 Sep 2026,
@@ -292,6 +293,9 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
   // approved or not, go to Post approval as posts — for me, or handed to someone who schedules
   const [postPick, setPostPick] = useState<string[] | null>(null)
   const [postTo, setPostTo] = useState<string>('')
+  // on the job's own page the videos are the cards beside this, so the plain list opens only when asked for
+  const [filesOpen, setFilesOpen] = useState(false)
+  const showFiles = !simple || filesOpen || postPick !== null || deleting !== null
   const [postTogether, setPostTogether] = useState(false)
   // "Post the approved ones…" on the card page: the picker opens here with them ticked
   useEffect(() => {
@@ -619,11 +623,37 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
               ) : (
                 <Button className={primaryBtn} disabled={busy}
                   onClick={() => { setTab('work'); setTimeout(() => document.getElementById('ed-qc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>
-                  <Check className="h-4 w-4" aria-hidden /> {simple ? 'Check and submit' : `${roundLabel(handInRound(item as never))} is on the card — tick the checks and submit`}
+                  <Check className="h-4 w-4" aria-hidden /> {`${roundLabel(handInRound(item as never))} is on the card — tick the checks and submit`}
                 </Button>
               )}
             </div>
           )}
+    </>
+  )
+  // ONE REVIEW, THEN THE CLIENT (the owner, 24 Dec 2026: "this should be reviewed from team internal and move to client
+  // that's it"): on the job's own page the maker sends it for review, and whoever reviews sends it to the client. No
+  // checklist and no skips. Account managers review too; the server lends the hat (transition route, skip_check).
+  const reviews = isReviewer || me?.role === 'account_manager'
+  const noClient = item.client_approval_required === false
+  const sendToClient = async () => {
+    if (driveCopying) { toast.error('The files are still copying in from Google Drive. Send it once they have landed.'); return }
+    if (item.status !== 'quality_check' && !await post(`/api/production/items/${id}/transition`, { to: 'quality_check' }, 'Reviewed', 'Sending')) return
+    await post(`/api/production/items/${id}/transition`, { to: noClient ? 'approved_for_scheduling' : 'client_review', skip_check: true, note: `Reviewed by ${me?.name ?? 'the team'}.` },
+      noClient ? 'Approved, ready to schedule' : 'It is with the client now', 'Sending')
+  }
+  const sendForReview = () => post(`/api/production/items/${id}/transition`, { to: 'quality_check' }, 'Sent to the team for review', 'Sending')
+  const canSend = submitting && workIn && mayFile && !frozen
+  // at the review itself the manager's own row has the button, except for the people it is not drawn for
+  const canPass = item.status === 'quality_check' && reviews && (!isReviewer || usesMakerDrawer(me as never, item as never))
+  const reviewStep = (
+    <>
+      {(canPass || (canSend && reviews)) && (
+        <Button className={primaryBtn} disabled={busy || driveCopying} onClick={() => void sendToClient()} data-send-to-client
+          title={driveCopying ? 'The files are still copying in from Google Drive' : undefined}>{noClient ? 'Approve, no client needed' : 'Send to client'}</Button>
+      )}
+      {canSend && (
+        <Button variant={reviews ? 'outline' : 'default'} className={reviews ? ghostBtn : primaryBtn} disabled={busy} onClick={() => void sendForReview()} data-send-for-review>Send for review</Button>
+      )}
     </>
   )
   const footageStep = (
@@ -661,7 +691,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
                   <Check className="h-4 w-4" aria-hidden /> I’ve read the plan
                 </Button>
               ))
-            : !ackRow && holder && (
+            : !ackRow && holder && !(simple && workIn) && (
               <Button variant="outline" className={outlineBtn} disabled={busy} onClick={() => void flag({ kind: 'acknowledged' }, 'Acknowledged — the team knows you are on it')}>
                 <Check className="h-4 w-4" aria-hidden /> I am on it
               </Button>
@@ -772,7 +802,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
       <div role="tabpanel" className={tabPanel(on('brief'))}>
       {/* ── 1. before you start (§2) ── */}
       <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-before">
-        <p id="ed-before" className={H2}>Before you start</p>
+        <p id="ed-before" className={H2}>{simple ? 'The brief' : 'Before you start'}</p>
         {planMissing && <p role="status" className="text-[13px] font-semibold text-accent-red-deep">{planMissing}</p>}
         <dl className="flex flex-col gap-2">
           {brief.map(row => (
@@ -885,6 +915,10 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
               ))
               : (
                 <>
+                {simple && !showFiles && (
+                  <button type="button" onClick={() => setFilesOpen(true)}
+                    className="inline-flex min-h-11 w-fit items-center text-[14px] font-semibold underline underline-offset-4">Every file and when it was added</button>
+                )}
                 {postPick === null ? (
                   <button type="button" onClick={() => { setPostPick([]); setPostTo(me?.id ?? '') }}
                     className="inline-flex min-h-11 w-fit items-center text-[13px] font-semibold underline underline-offset-4">Post some of these…</button>
@@ -908,7 +942,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
                     </div>
                   </div>
                 )}
-                <ul className="flex flex-col divide-y divide-border" aria-label="The finished files">
+                <ul className={`flex-col divide-y divide-border ${showFiles ? 'flex' : 'hidden'}`} aria-label="The finished files">
                   {currentFiles(item as never).map((f, pos, all) => {
                     const a = assetIdOf(f)
                     const waiting = stillToReplace(item as never).includes(a)
@@ -1060,7 +1094,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
       </section>
 
       {/* ── 4. quality check, then submit (§4) ── */}
-      <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-qc">
+      {!simple && <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-qc">
         {/* the editor's OWN list from the SOP — not Joy's quality check, which is the next column (the owner, 13 Sep 2026: "how come editor can see the quality check checkbox") */}
         <p id="ed-qc" className={H2}>{holder ? 'Your checks before you submit' : 'Checks before submitting'}</p>
         {/* the holder submits; so does a manager who put the files on (22 Sep 2026: a super admin replaced two clips and had no submit) */}
@@ -1143,7 +1177,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
             <p className="whitespace-pre-line">{(item as { change_note?: string | null }).change_note}</p>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* ── 5. handover (§5) — drawn only once there is one (the owner, 13
           Sep 2026: "your UI has so many texts in the card") ── */}
@@ -1242,9 +1276,15 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
   const open = tab !== 'comments'
   return (
     <>
-      {actionsSlot && createPortal(<>{nextStep}{footageStep}</>, actionsSlot)}
+      {actionsSlot && createPortal(<>{hasFinishedWork(item as never) || driveCopying ? reviewStep : nextStep}{footageStep}</>, actionsSlot)}
       <div className="flex flex-col gap-4">
         {uploader}
+        {(item as { change_note?: string | null }).change_note && status === 'revision_required' && (
+          <div className="rounded-card border border-border bg-tint-amber p-5 text-[15px]" data-change-note>
+            <p className="font-semibold">What to change</p>
+            <p className="mt-1 whitespace-pre-line break-words">{(item as { change_note?: string | null }).change_note}</p>
+          </div>
+        )}
         <div className="rounded-card border border-border bg-card">{commentsPanel}</div>
       </div>
       {/* kept mounted while closed, so ticks and half-typed words are still there when it opens again */}

@@ -883,7 +883,10 @@ export async function performTransition(
     throw new AuthzError('Only video edits go to colour grade', 400)
   }
   if (!system && String(item.status) === 'colour_grade' && (to === 'client_review' || to === 'approved_for_scheduling')) {
-    const problem = gradeReadyProblem(item as never, roundOf(item as never), !!pendingHandIn(item as never))
+    const copying = !!pendingHandIn(item as never)
+    // colour grade is retired (24 Dec 2026): a manager may move a job left in it on, graded or not — never mid-copy
+    const manager = actor.role === 'super_admin' || actor.role === 'account_manager'
+    const problem = manager && !copying ? null : gradeReadyProblem(item as never, roundOf(item as never), copying)
     if (problem) throw new AuthzError(problem, 400)
   }
   if (!system && check.rule.requires === 'reviewable_asset') {

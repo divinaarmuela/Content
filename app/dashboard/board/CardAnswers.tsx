@@ -57,8 +57,14 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
     : a.kind === 'send_back' ? { ...a, label: `Send all ${whole} back for changes` }
     : a.kind === 'transition' && a.to === 'approved_for_scheduling' ? { ...a, label: `${a.label} — all ${whole}` }
     : a
-  const primary = actions.primary ? sayAll(actions.primary) : null
-  const more = actions.more.map(sayAll)
+  // the job's own page says the review in its two plain answers (the owner, 24 Dec 2026: "reviewed from team internal and
+  // move to client, that's it")
+  const reviewing = only === 'buttons' && ['quality_check', 'colour_grade'].includes(String(item.status))
+  const plain = (a: CardAction): CardAction => !reviewing ? a
+    : a.kind === 'transition' && a.to === 'client_review' ? { ...a, label: 'Send to client' }
+    : a.kind === 'send_back' ? { ...a, label: 'Send back for changes' } : a
+  const primary = actions.primary ? plain(sayAll(actions.primary)) : null
+  const more = actions.more.map(a => plain(sayAll(a)))
   const busy = busyId === card.id
   // WITH THE CLIENT: the portal link, to copy and send (the owner, 15 Sep 2026:
   // "there is one card with the client but no client portal button on the card")

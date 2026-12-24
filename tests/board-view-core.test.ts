@@ -135,13 +135,12 @@ describe('the control on a card', () => {
 
   // a DESIGN passes to the client as before; a video edit passes to colour grade (docs/COLOUR_GRADE_SPLIT_SPEC.md C1)
   const design = (over: Partial<BoardViewCard> = {}) => card({ work_kinds: { name: 'Graphics', slug: 'graphics', color: 'pink' }, ...over })
-  it('a video edit passes the quality check to colour grade — or, on purpose, straight to the client (20 Oct 2026)', () => {
+  it('a video edit passes the review straight to the client; colour grade is retired (24 Dec 2026)', () => {
     const joy = { id: 'u-joy', role: 'editor' as const, quality_reviewer: true }
     const { primary, more } = cardActions(card({ status: 'quality_check' }), joy)
-    expect(primary).toEqual({ kind: 'transition', to: 'colour_grade', label: 'Passed — to colour grade' })
-    expect(more.map(a => a.to).sort()).toEqual(['client_review', 'revision_required'])
-    expect(more.find(a => a.to === 'client_review')?.label).toBe('Passed — skip colour grade, to client')
-    // the colourist puts it on the client's portal; nobody else's turn
+    expect(primary).toEqual({ kind: 'transition', to: 'client_review', label: 'Passed quality check' })
+    expect(more.map(a => a.to)).toEqual(['revision_required'])
+    // a job left at colour grade can still be finished: the colourist puts it on the client's portal; nobody else's turn
     const martin = { id: 'u-martin', role: 'editor' as const, colourist: true }
     expect(cardActions(card({ status: 'colour_grade' }), martin).primary).toEqual({ kind: 'transition', to: 'client_review', label: "Put it on the client's portal" })
     // a design never offers colour grade

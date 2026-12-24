@@ -63,7 +63,7 @@ describe('the card’s page', () => {
     expect(page).toContain("{!maker && me && me.role !== 'client' && (")
     // the board's own buttons — said as "all N" when the client approved only some (3 Oct 2026)
     expect(page).toContain('const actions = cardActions(card, viewer)')
-    expect(page).toContain('const more = actions.more.map(sayAll)')
+    expect(page).toContain('const more = actions.more.map(a => plain(sayAll(a)))')
   })
   it('the maker’s drawer leaves the folder’s files to the page, so they are not drawn twice', () => {
     const drawer = src('app/dashboard/board/EditorCardDrawer.tsx')

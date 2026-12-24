@@ -10,9 +10,8 @@ const file = (id: string, name: string, version = 1, extra: Record<string, unkno
   ({ id, name, url: `https://x/${id}`, mime: 'video/mp4', size: 1, version, uploaded_at: '2026-10-01T00:00:00Z', ...extra })
 
 describe('C1 — which cards are graded', () => {
-  it('every video edit; never graphics, copy, plans or untyped cards', () => {
-    expect(needsColourGrade('edit')).toBe(true)
-    for (const k of ['graphics', 'copy', 'shoot_brief', 'other', null, undefined]) expect(needsColourGrade(k)).toBe(false)
+  it('none any more: the team reviews it, then the client (the owner, 24 Dec 2026)', () => {
+    for (const k of ['edit', 'graphics', 'copy', 'shoot_brief', 'other', null, undefined]) expect(needsColourGrade(k)).toBe(false)
   })
   it('the quality check offers colour grade for a video edit, the client for everything else', () => {
     const offered = availableTransitionsAs(['quality_reviewer'], 'quality_check')
@@ -29,6 +28,23 @@ describe('C1 — which cards are graded', () => {
     const src = readFileSync('app/lib/workflow.ts', 'utf8')
     expect(src).toContain("if (!system && actor.role !== 'super_admin' && String(item.status) === 'quality_check' && needsColourGrade(kindSlug) && to === 'approved_for_scheduling') {")
     expect(src).toContain("if (to === 'colour_grade' && !needsColourGrade(kindSlug)) {")
+  })
+})
+
+describe('one review, then the client (the owner, 24 Dec 2026)', () => {
+  it('a reviewed video goes straight to the client, and colour grade is never offered', () => {
+    const offered = availableTransitionsAs(['quality_reviewer'], 'quality_check')
+    const video = presentTransitions(['quality_reviewer'], 'quality_check', offered, { clientApprovalRequired: true, viewerHoldsTurn: true, gradeFirst: needsColourGrade('edit') })
+    expect(video.primary?.to).toBe('client_review')
+    expect(video.secondary.some(x => x.to === 'colour_grade')).toBe(false)
+  })
+  it('a manager may move on a job left at colour grade, never while files are copying', () => {
+    expect(readFileSync('app/lib/workflow.ts', 'utf8')).toContain('const problem = manager && !copying ? null : gradeReadyProblem(')
+  })
+  it('the job page has no checklist and no skip buttons', () => {
+    const src = readFileSync('app/dashboard/board/EditorCardDrawer.tsx', 'utf8')
+    expect(src).toMatch(/\{!simple && <section [^>]*aria-labelledby="ed-qc">/)
+    expect(src).toContain('>Send for review</Button>')
   })
 })
 

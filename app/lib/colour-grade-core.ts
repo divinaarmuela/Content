@@ -3,12 +3,13 @@
  * whether a card at colour grade may go on to the client. No I/O — workflow.ts and the card screens ask here.
  */
 
-/** the work kind of a video edit — the only kind graded (C1: "Every video edit"; graphics, copy, plans skip it) */
-export const GRADED_KIND = 'edit'
-
-/** C1: a video edit card's quality check passes to colour grade, never straight to the client */
-export function needsColourGrade(kindSlug: string | null | undefined): boolean {
-  return kindSlug === GRADED_KIND
+/**
+ * NOTHING NEW GOES TO COLOUR GRADE (the owner, 24 Dec 2026: "this should be reviewed from team internal and move to
+ * client, that's it"). The step itself stays readable so the jobs already in it can finish: the colourist sends them on
+ * as before, and an account manager or super admin may send them on without waiting (workflow.ts).
+ */
+export function needsColourGrade(_kindSlug: string | null | undefined): boolean {
+  return false
 }
 
 /** the version a graded hand-in landed on — stamped by drive-handin.ts when a hand-in settles at colour grade */
