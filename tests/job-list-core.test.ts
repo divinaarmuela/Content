@@ -35,7 +35,7 @@ describe('each file wears its own tag', () => {
       final_files: [f('a'), f('b'), f('c'), f('b2', { asset_id: 'b', version: 2, uploaded_at: '2026-12-04T00:00:00.000Z' })],
     })
     expect(states(c)).not.toContain('fix')
-    expect(jobView(c)).toMatchObject({ bucket: 'check', next: 'Ready to send for checking', files: '0 of 3 approved' })
+    expect(jobView(c)).toMatchObject({ bucket: 'check', next: 'Ready to send for review', files: '0 of 3 approved' })
   })
   it('sent back with none named is the whole job', () => {
     expect(states(card({ status: 'revision_required', change_note_at: '2026-12-03T00:00:00.000Z' }))).toEqual(['fix', 'fix', 'fix'])

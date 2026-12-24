@@ -118,7 +118,7 @@ export function jobView(card: JobCard): JobView {
     // the editor still holds it: the files are in, and nobody has been asked to check them
     // no colour grade on this page (the owner, 24 Dec 2026); a job still with the colourist says who has it, under To check
     : bucket === 'check' && status === 'colour_grade' ? 'With the colourist'
-    : bucket === 'check' ? (status === 'draft_uploaded' || status === 'revision_required' ? 'Ready to send for checking' : `${n} to check`)
+    : bucket === 'check' ? (status === 'draft_uploaded' || status === 'revision_required' ? 'Ready to send for review' : `${n} to check`)
     : bucket === 'client' ? `${n} with client`
     : status === 'scheduled' ? 'Booked in'
     : status === 'published' ? 'Posted'

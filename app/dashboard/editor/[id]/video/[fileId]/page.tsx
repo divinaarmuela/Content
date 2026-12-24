@@ -364,7 +364,7 @@ export default function VideoReviewPage() {
               className="w-full rounded-inner border border-border bg-surface px-3 py-2 text-[16px] outline-none md:text-[14px]" />
             <Button disabled={sending || !text.trim()} onClick={() => void send()}
               className="h-[46px] w-full rounded-full bg-foreground px-5 text-[15px] font-semibold text-background">
-              {sending ? 'Sending…' : 'Send to the team'}
+              {sending ? 'Sending…' : 'Send comment to the team'}
             </Button>
           </div>
         </aside>

@@ -43,6 +43,8 @@ import { POSTED_TAG, SCHEDULED_TAG, chipsOf, postedFiles, scheduledFiles, tagsOn
 import { useRole } from '../../useRole'
 import { todayKey } from '../../ui/tone'
 import EditorCardClassicPage from './classic/page'
+import Explained from '../../board/Explained'
+import { JOB_HELP } from '../../../lib/job-help-core'
 import EditorCardDrawer, { type EditorPanel } from '../../board/EditorCardDrawer'
 import PreviewFrame, { AiScanning, ScanSteps, usePreviewAccess } from '../preview/PreviewFrame'
 
@@ -137,23 +139,27 @@ export default function EditorCard() {
           {[client?.name ?? (item.client_id && clientLoading ? 'Loading the client…' : 'No client'), due, view.states.length > 0 ? view.files : null].filter(Boolean).join(' · ')}
         </p>
         {/* ONE ROW: who edits it, what to do next, and the way to everything else (the approved mockup, 24 Dec 2026) */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+        <div className="mt-3.5 grid grid-cols-2 items-start gap-x-2.5 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-3">
           {me && (
-            <label className="flex w-full items-center gap-2.5 text-[15px] font-semibold sm:w-auto">Editor
-              <EditorSelect item={item} team={team.rows} viewer={{ id: me.id, role: me.role }} label="Editor" className="sm:w-60" />
-            </label>
+            <div className="col-span-2 flex flex-col gap-1.5">
+              <label className="flex w-full items-center gap-2.5 text-[15px] font-semibold sm:w-auto">Editor
+                <EditorSelect item={item} team={team.rows} viewer={{ id: me.id, role: me.role }} label="Editor" className="sm:w-60" />
+              </label>
+              <span className="px-1 text-[13px] leading-snug text-muted-foreground">{JOB_HELP.editor}</span>
+            </div>
           )}
           <span ref={setActionsSlot} className="contents" />
           {me && !maker && (
             <ManagerActions item={item} client={client ?? null} kindSlug={kindSlug} portalLink={portalLink} editorAbove only="buttons"
               viewer={{ id: me.id, role: me.role, quality_reviewer: (me as { quality_reviewer?: boolean }).quality_reviewer === true, colourist: (me as { colourist?: boolean }).colourist === true }} />
           )}
-          {portalLink && (me?.role === 'account_manager' || me?.role === 'super_admin') && (
-            <a href={portalLink} target="_blank" rel="noreferrer" className={ROW_BUTTON}>See what the client sees</a>
+          {/* nothing of this job is on the portal until it has been sent once */}
+          {portalLink && clientHasSeen(item) && (me?.role === 'account_manager' || me?.role === 'super_admin') && (
+            <Explained words={JOB_HELP.client_view}><a href={portalLink} target="_blank" rel="noreferrer" className={ROW_BUTTON}>See what the client sees</a></Explained>
           )}
-          {from.footage && <a href={from.footage} target="_blank" rel="noreferrer" className={ROW_BUTTON}>Footage</a>}
-          <button type="button" onClick={() => setPanel('brief')} className={ROW_BUTTON}>Details</button>
-          <button type="button" onClick={() => setPanel('brand')} className={ROW_BUTTON}>Brand</button>
+          {from.footage && <Explained words={JOB_HELP.footage}><a href={from.footage} target="_blank" rel="noreferrer" className={ROW_BUTTON}>Footage</a></Explained>}
+          <Explained words={JOB_HELP.details}><button type="button" onClick={() => setPanel('brief')} className={ROW_BUTTON}>Details</button></Explained>
+          <Explained words={JOB_HELP.brand}><button type="button" onClick={() => setPanel('brand')} className={ROW_BUTTON}>Brand</button></Explained>
         </div>
       </div>
       {me && !maker && String(item.status) === 'colour_grade' && (
@@ -172,6 +178,12 @@ export default function EditorCard() {
       </div>
     </div>
   )
+}
+
+/** the client has had a version of this job, now or before */
+function clientHasSeen(item: ContentItem): boolean {
+  const i = item as { client_round?: unknown; client_rounds?: unknown }
+  return portalHasWork(item as never) || i.client_round != null || (Array.isArray(i.client_rounds) && i.client_rounds.length > 0)
 }
 
 const ROW_BUTTON = 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-[18px] text-[14px] font-semibold hover:bg-muted'
@@ -457,7 +469,7 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
         round={handInRound(item as never)} label={versionLabel(item as never, handInRound(item as never))} />
       <div>
         <DriveHandInStatus item={item as never} untilDone />
-        <div className="mb-3.5 mt-0 flex flex-wrap items-center gap-2 empty:hidden">
+        <div className="mb-3.5 mt-0 flex flex-wrap items-start gap-3 empty:hidden">
           {/* a search only once there are enough videos to need one */}
           {(stacks.length > 6 || query) && (
             <label className="flex min-h-11 min-w-0 flex-1 basis-[220px] items-center gap-2 rounded-full border border-border bg-surface px-4">
@@ -471,11 +483,14 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
                 <button type="button" disabled={picked.size === 0} onClick={() => openSideBySide([...picked])} className="inline-flex min-h-11 items-center rounded-full bg-foreground px-[18px] text-[14px] font-semibold text-background disabled:opacity-50">Side by side ({picked.size})</button>
                 <button type="button" onClick={() => { setSelecting(false); setPicked(new Set()) }} className={ROW_BUTTON}>Cancel</button>
               </>
-            : <button type="button" onClick={() => setSelecting(true)} className={ROW_BUTTON}>Select to compare</button>}
-          {/* CHANGED THEIR MIND (the owner, 24 Dec 2026): a different link takes the place of these videos. Pressed when it
-              cannot be, it says why and what to do first — never a missing button */}
-          <button type="button" className={ROW_BUTTON}
-            onClick={() => { const no = resubmitRefusal(item); if (no) toast.info(no); else setRelink(true) }}>Submit a different Drive link</button>
+            : <Explained words={JOB_HELP.compare}><button type="button" onClick={() => setSelecting(true)} className={ROW_BUTTON}>Select to compare</button></Explained>}
+          {/* CHANGED THEIR MIND (the owner, 24 Dec 2026): a different link takes the place of these videos. Sent back, it is
+              how the fixed ones come in. Gone once the client has them or approved them: the job is sent back first */}
+          {resubmitRefusal(item) === null && (
+            <Explained words={String(item.status) === 'revision_required' ? JOB_HELP.new_version_link : JOB_HELP.other_link}>
+              <button type="button" className={ROW_BUTTON} onClick={() => setRelink(true)}>{String(item.status) === 'revision_required' ? 'Submit the fixed videos' : 'Submit a different Drive link'}</button>
+            </Explained>
+          )}
           <AiScanning n={rows.filter(r => r.state === 'new' || r.state === 'scanning').length} />
         </div>
         {q && shown.length === 0 && <p className="mb-3 text-[13px] text-muted-foreground">No video here has “{query.trim()}” in its name.</p>}
@@ -546,7 +561,7 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
                         </span>
                         <span className="flex flex-col items-start gap-2 p-3">
                           <span className="w-full break-words text-[15px] font-semibold">{s.title}</span>
-                          <StatusBadges graded={!!s.latest.graded}
+                          <StatusBadges graded={!!s.latest.graded} unsent={['draft_uploaded', 'revision_required'].includes(String(item.status))}
                             state={info(s).file ? states.get(assetIdOf(info(s).file!)) ?? null : null}
                             auto={info(s).file ? chipsOf(item, assetIdOf(info(s).file!), info(s).file!.id, posted, scheduled).filter(c => c.auto) : []} />
                           {info(s).file && (() => { const n = saidOn.get(assetIdOf(info(s).file!)) ?? 0; return <span className="text-[13px] text-muted-foreground">{n === 0 ? 'No comments' : `${n} ${n === 1 ? 'comment' : 'comments'}`}</span> })()}
@@ -563,12 +578,12 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
                               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-black shadow hover:bg-white"><MoreHorizontal className="h-4 w-4" aria-hidden /></span>
                             </button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56">
-                            {info(s).file && <DropdownMenuItem className="min-h-11" onClick={() => { replaceFor.current = info(s).file!; replaceInput.current?.click() }}>Replace this video</DropdownMenuItem>}
-                            {versionPicks(s).length > 1 && <DropdownMenuItem className="min-h-11" onClick={() => openSideBySide(versionPicks(s))}>Compare its {versionPicks(s).length} versions</DropdownMenuItem>}
-                            {info(s).file && <DropdownMenuItem className="min-h-11" onClick={() => { const f = info(s).file!.id; setTimeout(() => setTagging(f), 50) }}>Add a tag</DropdownMenuItem>}
+                          <DropdownMenuContent align="end" className="w-64">
+                            {info(s).file && <DropdownMenuItem className="min-h-11 flex-col items-start gap-0.5 py-2.5" onClick={() => { replaceFor.current = info(s).file!; replaceInput.current?.click() }}><span className="font-semibold">Replace this video</span><span className="text-[12px] text-muted-foreground">{JOB_HELP.replace}</span></DropdownMenuItem>}
+                            {versionPicks(s).length > 1 && <DropdownMenuItem className="min-h-11 flex-col items-start gap-0.5 py-2.5" onClick={() => openSideBySide(versionPicks(s))}><span className="font-semibold">Compare its {versionPicks(s).length} versions</span><span className="text-[12px] text-muted-foreground">{JOB_HELP.versions}</span></DropdownMenuItem>}
+                            {info(s).file && <DropdownMenuItem className="min-h-11 flex-col items-start gap-0.5 py-2.5" onClick={() => { const f = info(s).file!.id; setTimeout(() => setTagging(f), 50) }}><span className="font-semibold">Add a tag</span><span className="text-[12px] text-muted-foreground">{JOB_HELP.tag}</span></DropdownMenuItem>}
                             {info(s).file && me && deleteRefusal(item as never, info(s).file!.id, { id: me.id, role: me.role }) === null && (
-                              <DropdownMenuItem className="min-h-11 text-accent-red-deep focus:text-accent-red-deep" onClick={() => setDelAsk(info(s).file!.id)}>Delete</DropdownMenuItem>
+                              <DropdownMenuItem className="min-h-11 flex-col items-start gap-0.5 py-2.5 text-accent-red-deep focus:text-accent-red-deep" onClick={() => setDelAsk(info(s).file!.id)}><span className="font-semibold">Delete</span><span className="text-[12px] text-muted-foreground">{JOB_HELP.delete}</span></DropdownMenuItem>
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -606,7 +621,7 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
 }
 
 /** where a video stands, under its name — one size, one row */
-function StatusBadges({ graded, state, auto }: { graded: boolean; state: FileState | null; auto: { tag: string; older?: boolean; at?: string | null }[] }) {
+function StatusBadges({ graded, state, auto, unsent }: { /** the files are in and nobody has asked the team to check them yet */ unsent: boolean; graded: boolean; state: FileState | null; auto: { tag: string; older?: boolean; at?: string | null }[] }) {
   if (!graded && !state && auto.length === 0) return null
   const pill = 'inline-flex items-center gap-1 rounded-full px-[11px] py-1 text-[13px] font-semibold'
   return (
@@ -623,7 +638,7 @@ function StatusBadges({ graded, state, auto }: { graded: boolean; state: FileSta
       ))}
       {state && (
         <span className={`${pill} ${state === 'approved' ? 'bg-tint-green text-foreground' : state === 'fix' ? 'bg-tint-red text-foreground' : state === 'client' ? 'bg-tint-blue text-foreground' : 'bg-tint-amber text-foreground'}`} data-file-state={state}>
-          {state === 'approved' && <Check className="h-3 w-3" aria-hidden />}{FILE_STATE_WORDS[state]}
+          {state === 'approved' && <Check className="h-3 w-3" aria-hidden />}{state === 'check' && unsent ? 'Not sent yet' : FILE_STATE_WORDS[state]}
         </span>
       )}
       {graded && <span className={`${pill} bg-tint-green text-foreground`}>Graded</span>}

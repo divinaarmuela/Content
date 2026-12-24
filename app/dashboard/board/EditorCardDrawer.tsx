@@ -54,6 +54,8 @@ import { columnOf } from '../../lib/board-core'
 import { handedToScheduler } from '../../lib/workflow-core'
 import { handedToWords } from '../../lib/board-view-core'
 import { needsColourGrade } from '../../lib/colour-grade-core'
+import Explained from './Explained'
+import { JOB_HELP } from '../../lib/job-help-core'
 import { usesMakerDrawer } from '../../lib/card-sheet-core'
 
 /**
@@ -648,11 +650,11 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
   const reviewStep = (
     <>
       {(canPass || (canSend && reviews)) && (
-        <Button className={primaryBtn} disabled={busy || driveCopying} onClick={() => void sendToClient()} data-send-to-client
-          title={driveCopying ? 'The files are still copying in from Google Drive' : undefined}>{noClient ? 'Approve, no client needed' : 'Send to client'}</Button>
+        <Explained words={noClient ? JOB_HELP.approve_no_client : JOB_HELP.send_to_client}><Button className={primaryBtn} disabled={busy || driveCopying} onClick={() => void sendToClient()} data-send-to-client
+          title={driveCopying ? 'The files are still copying in from Google Drive' : undefined}>{noClient ? 'Approve, no client needed' : 'Send to client'}</Button></Explained>
       )}
       {canSend && (
-        <Button variant={reviews ? 'outline' : 'default'} className={reviews ? ghostBtn : primaryBtn} disabled={busy} onClick={() => void sendForReview()} data-send-for-review>Send for review</Button>
+        <Explained words={JOB_HELP.send_for_review}><Button variant={reviews ? 'outline' : 'default'} className={reviews ? ghostBtn : primaryBtn} disabled={busy} onClick={() => void sendForReview()} data-send-for-review>Send for review</Button></Explained>
       )}
     </>
   )
@@ -692,9 +694,9 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false,
                 </Button>
               ))
             : !ackRow && holder && !(simple && workIn) && (
-              <Button variant="outline" className={outlineBtn} disabled={busy} onClick={() => void flag({ kind: 'acknowledged' }, 'Acknowledged — the team knows you are on it')}>
+              <Explained words={simple ? JOB_HELP.on_it : null}><Button variant="outline" className={outlineBtn} disabled={busy} onClick={() => void flag({ kind: 'acknowledged' }, 'Acknowledged — the team knows you are on it')}>
                 <Check className="h-4 w-4" aria-hidden /> I am on it
-              </Button>
+              </Button></Explained>
             )}
             {/* the plan and its board, read only for the editor — no comments,
                 nothing to move (the owner, 14 Sep 2026: "the editor card gets

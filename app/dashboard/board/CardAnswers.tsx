@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import Explained from './Explained'
+import { JOB_HELP, actionHelp } from '../../lib/job-help-core'
+import { useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Link as LinkIcon, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -144,37 +146,39 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
     </>
   )
   if (only === 'settings') return settings
+  // the job's own page keeps one line under every button (24 Dec 2026); the other cards draw the bare button
+  const say = (words: string | null, button: ReactNode, key?: string) => only === 'buttons' ? <Explained key={key} words={words}>{button}</Explained> : button
   return (
     <div className={only === 'buttons' ? 'contents' : 'flex flex-wrap items-center gap-2 border-b border-border px-5 py-3'} aria-label="Your answers on this card">
       {primary && (
-        <Button disabled={busy} onClick={() => act(card, primary)}
+        say(actionHelp(primary, String(item.status)), <Button disabled={busy} onClick={() => act(card, primary)}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full bg-foreground px-4 py-2 text-left text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-60">
           {busy ? 'Saving…' : primary.label}
-        </Button>
+        </Button>)
+      )}
+      {awaitingHand && (
+        say(JOB_HELP.hand_to, <Button disabled={busy} onClick={() => setHandOpen(true)}
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-full bg-foreground px-4 py-2 text-left text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-60">
+          {only === 'buttons' ? 'Choose who posts it' : 'Hand to…'}
+        </Button>)
       )}
       {more.map(a => (
-        <Button key={`${a.kind}-${a.to}`} variant="outline" disabled={busy} onClick={() => act(card, a)}
+        say(actionHelp(a, String(item.status)), <Button key={`${a.kind}-${a.to}`} variant="outline" disabled={busy} onClick={() => act(card, a)}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full border-border px-4 py-2 text-left text-[13px] font-semibold">
           {a.label}
-        </Button>
+        </Button>, `${a.kind}-${a.to}`)
       ))}
       {withClient && (
-        <Button variant="outline" disabled={busy}
+        say(JOB_HELP.copy_portal, <Button variant="outline" disabled={busy}
           onClick={() => { void navigator.clipboard.writeText(portalLink as string).then(() => toast.success('Portal link copied — send it to the client')).catch(() => toast.error('Could not copy the link')) }}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full border-border px-4 py-2 text-left text-[13px] font-semibold">
           <LinkIcon className="mr-1.5 h-4 w-4" aria-hidden /> Copy the client’s portal link
-        </Button>
+        </Button>)
       )}
       {/* NOTIFY THE CLIENT (2 Oct 2026): putting it on the portal emails nobody; this press does — that card's own link */}
       {withClient && (client as { portal_one?: unknown } | null)?.portal_one === true && (
-        <NotifyClientButton clientId={item.client_id} tab={design ? 'designing' : 'editing'} id={item.id}
-          className="h-auto min-h-11 max-w-full whitespace-normal rounded-full border-border px-4 py-2 text-left text-[13px] font-semibold" />
-      )}
-      {awaitingHand && (
-        <Button disabled={busy} onClick={() => setHandOpen(true)}
-          className="h-auto min-h-11 max-w-full whitespace-normal rounded-full bg-foreground px-4 py-2 text-left text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-60">
-          Hand to…
-        </Button>
+        say(JOB_HELP.notify_client, <NotifyClientButton clientId={item.client_id} tab={design ? 'designing' : 'editing'} id={item.id}
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-full border-border px-4 py-2 text-left text-[13px] font-semibold" />)
       )}
       {awaitingHand && <HandToDialog card={handOpen ? card : null} viewer={viewer} onClose={() => setHandOpen(false)} />}
       {unassigned && (

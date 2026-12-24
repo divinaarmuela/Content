@@ -1,5 +1,6 @@
 'use client'
 
+import { JOB_HELP } from '../../lib/job-help-core'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -71,6 +72,7 @@ export default function JobComments({
                 className={cn('min-h-11 flex-1 basis-[120px] rounded-[14px] border-2 px-3 text-[14px] font-semibold',
                   toClient !== v ? 'border-border bg-surface hover:bg-muted' : v ? 'border-accent-blue bg-tint-blue' : 'border-foreground bg-muted')}>{words}</button>
             ))}
+            <p className="basis-full text-[13px] text-muted-foreground" aria-live="polite">{toClient ? JOB_HELP.comment_client : JOB_HELP.comment_team}</p>
           </div>
         ) : <p className="text-[13px] text-muted-foreground">Team only. Clients never see this.</p>}
         <MentionBox showTagButton={false} value={draft} onChange={setDraft} rows={3} disabled={sending} onSubmit={onSend}
@@ -79,7 +81,7 @@ export default function JobComments({
           className="min-h-11 w-full resize-y rounded-[16px] border border-border bg-surface px-3.5 py-3 text-[16px] outline-none placeholder:text-muted-foreground focus:border-foreground/40 md:text-[15px]" />
         <Button disabled={sending || !draft.trim()} onClick={onSend}
           className={cn('h-[46px] w-full rounded-full text-[15px] font-semibold text-white', isManager && toClient ? 'bg-accent-blue hover:bg-accent-blue/90' : 'bg-foreground text-background hover:bg-foreground/90')}>
-          {sending ? 'Sending…' : isManager && toClient ? 'Send to the client' : 'Send to the team'}
+          {sending ? 'Sending…' : isManager && toClient ? 'Send comment to the client' : 'Send comment to the team'}
         </Button>
       </div>
 
