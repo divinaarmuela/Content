@@ -44,7 +44,7 @@ export function HolderTransfer({ item, viewer, design = false }: { item: Content
 
 /** The manager's or checker's answers on the card, above the brief: the
  *  board's own buttons and dialogs, so a press here is a press on the board. */
-export function ManagerActions({ item, viewer, portalLink, client, design = false, kindSlug = null, editorAbove = false }: { /** the page has the editor's own select: no second way to change them here */ editorAbove?: boolean; item: ContentItem; viewer: BoardViewer; portalLink: string | null; client: Client | null; design?: boolean; kindSlug?: string | null }) {
+export function ManagerActions({ item, viewer, portalLink, client, design = false, kindSlug = null, editorAbove = false, only }: { /** the job's own page draws the buttons in its top row and the two settings under Details */ only?: 'buttons' | 'settings'; /** the page has the editor's own select: no second way to change them here */ editorAbove?: boolean; item: ContentItem; viewer: BoardViewer; portalLink: string | null; client: Client | null; design?: boolean; kindSlug?: string | null }) {
   // the work kind rides on the card, so a video edit's check offers colour grade (docs/COLOUR_GRADE_SPLIT_SPEC.md C1)
   const card = { ...(item as unknown as BoardViewCard), work_kinds: kindSlug ? { name: kindSlug, slug: kindSlug } : null } as BoardViewCard
   const { busyId, act, dialogs } = useCardActs<BoardViewCard>(viewer)
@@ -137,8 +137,9 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
       )}
     </>
   )
+  if (only === 'settings') return settings
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3" aria-label="Your answers on this card">
+    <div className={only === 'buttons' ? 'contents' : 'flex flex-wrap items-center gap-2 border-b border-border px-5 py-3'} aria-label="Your answers on this card">
       {primary && (
         <Button disabled={busy} onClick={() => act(card, primary)}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full bg-foreground px-4 py-2 text-left text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-60">
@@ -186,18 +187,7 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
         <TransferEditingDialog open={transferOpen} itemId={item.id} itemTitle={item.title} currentOwnerId={item.owner_id ?? null}
           viewerId={viewer.id} onClose={() => setTransferOpen(false)} design={design} />
       )}
-      {/* on the job's own page the two settings wait behind one line (24 Dec 2026); one that is on is said there */}
-      {editorAbove
-        ? isManager && (!frozen || (client as { portal_one?: unknown } | null)?.portal_one === true) && (
-          <details className="w-full">
-            <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-              {['More options', (item as { portal_hidden?: unknown }).portal_hidden === true ? 'Off the client’s portal' : null,
-                deliverOnly(item as { deliver_only?: unknown }, client as { posts_own_content?: unknown } | null) ? 'Delivery only' : null].filter(Boolean).join(' · ')}
-            </summary>
-            {settings}
-          </details>
-        )
-        : settings}
+      {only !== 'buttons' && settings}
       {dialogs}
     </div>
   )

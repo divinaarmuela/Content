@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LinkedText } from '../../components/LinkedText'
@@ -62,32 +61,33 @@ export default function JobComments({
   const lists = { all: rows, team, client }
   const shown = [...lists[tab]].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
   return (
-    <div className="flex flex-col gap-4 px-5 py-4" data-job-comments>
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3.5 p-5" data-job-comments>
+      <h2 className="text-[20px] font-semibold">All comments on this job</h2>
+      <div className="flex flex-col gap-2.5 border-b border-border pb-4">
+        {isManager ? (
+          <div role="group" aria-label="Who can see your comment" className="flex flex-wrap gap-1.5">
+            {([[false, 'Team only'], [true, 'Client can see']] as const).map(([v, words]) => (
+              <button key={words} type="button" aria-pressed={toClient === v} onClick={() => setToClient(v)}
+                className={cn('min-h-11 flex-1 basis-[120px] rounded-[14px] border-2 px-3 text-[14px] font-semibold',
+                  toClient !== v ? 'border-border bg-surface hover:bg-muted' : v ? 'border-accent-blue bg-tint-blue' : 'border-foreground bg-muted')}>{words}</button>
+            ))}
+          </div>
+        ) : <p className="text-[13px] text-muted-foreground">Team only. Clients never see this.</p>}
         <MentionBox showTagButton={false} value={draft} onChange={setDraft} rows={3} disabled={sending} onSubmit={onSend}
           members={isManager && toClient ? [] : mentionable}
-          placeholder={isManager && toClient ? `Write to ${clientName ?? 'the client'}. They see this on their portal` : placeholder}
-          className="min-h-11 w-full resize-none rounded-inner border border-border bg-surface p-3 text-[16px] outline-none placeholder:text-muted-foreground focus:border-foreground/40 md:text-[14px]" />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {isManager ? (
-            <div role="group" aria-label="Who sees this comment" className="flex rounded-full border border-border bg-surface p-1 text-[13px] font-semibold">
-              {([[false, 'Team only'], [true, 'Client can see']] as const).map(([v, words]) => (
-                <button key={words} type="button" aria-pressed={toClient === v} onClick={() => setToClient(v)}
-                  className={cn('inline-flex min-h-9 items-center rounded-full px-3', toClient === v ? (v ? 'bg-accent-blue text-white' : 'bg-foreground text-background') : 'text-muted-foreground hover:text-foreground')}>{words}</button>
-              ))}
-            </div>
-          ) : <span className="text-[13px] text-muted-foreground">Team only. Clients never see this.</span>}
-          <Button disabled={sending || !draft.trim()} onClick={onSend} className="h-11 rounded-full bg-foreground px-5 text-[14px] font-semibold text-background hover:bg-foreground/90">
-            <Send className="mr-1.5 h-4 w-4" aria-hidden /> {sending ? 'Sending…' : 'Comment'}
-          </Button>
-        </div>
+          placeholder={isManager && toClient ? `${clientName ?? 'The client'} will read this` : placeholder}
+          className="min-h-11 w-full resize-y rounded-[16px] border border-border bg-surface px-3.5 py-3 text-[16px] outline-none placeholder:text-muted-foreground focus:border-foreground/40 md:text-[15px]" />
+        <Button disabled={sending || !draft.trim()} onClick={onSend}
+          className={cn('h-[46px] w-full rounded-full text-[15px] font-semibold text-white', isManager && toClient ? 'bg-accent-blue hover:bg-accent-blue/90' : 'bg-foreground text-background hover:bg-foreground/90')}>
+          {sending ? 'Sending…' : isManager && toClient ? 'Send to the client' : 'Send to the team'}
+        </Button>
       </div>
 
       {readsClient && rows.length > 0 && (
         <div role="group" aria-label="Whose comments" className="flex gap-1.5">
           {TABS.map(t => (
             <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}
-              className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold', tab === t.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground')}>
+              className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold', tab === t.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground')}>
               {t.label} <span className="tabular-nums opacity-60">{lists[t.key].length}</span>
             </button>
           ))}
@@ -101,7 +101,7 @@ export default function JobComments({
           const place = commentPlace(c, files)
           const where = place && [place.name, place.at !== null ? `at ${formatStamp(place.at)}` : null, place.version !== null ? versionLabel(item, place.version) : null].filter(Boolean).join(' · ')
           return (
-            <li key={c.id} className={cn('rounded-inner p-3.5 text-[14px]', byClient ? 'bg-tint-blue' : 'bg-foreground/[0.045]')}>
+            <li key={c.id} className={cn('rounded-inner p-3.5 text-[14px]', byClient ? 'bg-tint-blue' : 'bg-muted/60')}>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold">{c.author_id === meId ? 'You' : (nameOf(c.author_id) ?? 'Someone').replace(/ \(client portal\)$/, '')}</span>
                 {byClient && <span className="rounded-full bg-accent-blue px-2 py-0.5 text-[11px] font-semibold text-white">Client</span>}

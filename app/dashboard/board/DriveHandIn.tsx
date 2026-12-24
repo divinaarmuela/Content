@@ -117,7 +117,7 @@ export function DriveLinkBox({ item, round, label }: { item: { id: string }; rou
 }
 
 /** THE LINE ON THE CARD for the newest Drive hand-in: copying (live, from the pull row), done, or what stopped it */
-export function DriveHandInStatus({ item }: { item: { drive_handins?: unknown; change_note_at?: unknown } }) {
+export function DriveHandInStatus({ item, untilDone = false }: { item: { drive_handins?: unknown; change_note_at?: unknown }; /** say nothing once it worked: the videos are right there */ untilDone?: boolean }) {
   const latest = handInOutdated(item) ? null : latestHandIn(item)
   const pending = pendingHandIn(item)
   const { row } = useRow<DrivePull>('drive_pulls', pending ? pending.pull_id : null)
@@ -128,7 +128,7 @@ export function DriveHandInStatus({ item }: { item: { drive_handins?: unknown; c
     return () => clearInterval(t)
   }, [pending])
   const said = handInWords(row as never, latest, now)
-  if (!said) return null
+  if (!said || (untilDone && said.tone === 'done')) return null
   const tone = said.tone === 'failed' ? 'bg-tint-red' : said.tone === 'done' ? 'bg-tint-green' : 'bg-tint-amber'
   return <p role="status" data-drive-handin-status className={`rounded-inner ${tone} p-2.5 text-[13px] font-semibold`}>{said.words}</p>
 }

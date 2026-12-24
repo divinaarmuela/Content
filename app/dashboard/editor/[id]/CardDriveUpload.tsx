@@ -61,11 +61,13 @@ function putDirect(uri: string, blob: Blob, start: number, total: number, onByte
   })
 }
 
-export default function CardDriveUpload({ itemId, onAllowed, quiet = false, ref }: {
+export default function CardDriveUpload({ itemId, onAllowed, onFolder, quiet = false, ref }: {
   itemId: string
   /** a video job's own page (the owner, 24 Dec 2026: "what is the upload into v1 doing here"): videos come in by Drive
    *  link, so no upload box — only a replacement on its way, or files that stopped half way and need a press */
   quiet?: boolean
+  /** the job's Drive folder, once it has one */
+  onFolder?: (url: string | null) => void
   /** told once the server has said whether this client's cards upload into Drive — the card hides its older buttons */
   onAllowed?: (allowed: boolean) => void
   ref?: Ref<CardUploadHandle>
@@ -80,8 +82,8 @@ export default function CardDriveUpload({ itemId, onAllowed, quiet = false, ref 
 
   const load = useCallback(async () => {
     const r = await fetch(api(itemId)).then(x => x.json()).catch(() => null)
-    if (r) { setState(r as State); onAllowed?.((r as State).allowed === true) }
-  }, [itemId, onAllowed])
+    if (r) { setState(r as State); onAllowed?.((r as State).allowed === true); onFolder?.((r as State).folder?.url ?? null) }
+  }, [itemId, onAllowed, onFolder])
   useEffect(() => { void load() }, [load])
 
   const busy = jobs.some(j => j.status === 'sending' || j.status === 'waiting')
@@ -204,15 +206,10 @@ export default function CardDriveUpload({ itemId, onAllowed, quiet = false, ref 
   ]
 
   const unfinished = (state.unfinished ?? []).filter(u => !jobs.some(j => j.upload === u.id))
-  if (quiet && jobs.length === 0 && unfinished.length === 0 && (state.waiting ?? 0) === 0 && !state.folder) return null
+  if (quiet && jobs.length === 0 && unfinished.length === 0 && (state.waiting ?? 0) === 0) return null
 
   return (
-    <section className={quiet ? 'flex flex-col' : 'rounded-card border border-border bg-card p-5'}>
-      {quiet && state.folder && (
-        <a href={state.folder.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-semibold underline underline-offset-4">
-          Open the Drive folder <ExternalLink className="h-3 w-3" aria-hidden />
-        </a>
-      )}
+    <section className={quiet ? 'flex flex-col rounded-card border border-border bg-card px-4 pb-4' : 'rounded-card border border-border bg-card p-5'}>
       {!quiet && <>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-[15px] font-semibold">This card’s Drive folder</h2>

@@ -6,7 +6,8 @@ import { personLabel } from '../../lib/identity-core'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Plus } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { pageCards, type BoardViewer } from '../../lib/board-view-core'
 import { useWorkRows } from '../useLiveWork'
 import { taggedIdsOfItem } from '@/app/lib/workflow-core'
@@ -26,7 +27,7 @@ import {
   applyFilters, clientsOnCards, filterWords, hasFilters, mayFilterPeople, peopleOnCards, validChoice,
 } from '../../lib/people-filter-core'
 import { NewCardDialog } from '../board/BoardDialogs'
-import { BrandTab, BrandTabs } from '../board/BrandTab'
+import { BrandTab } from '../board/BrandTab'
 import { toast } from 'sonner'
 import { flagsOf } from '../../lib/card-flag-core'
 import { reviewerNameOf } from '../../lib/editor-sop-core'
@@ -188,6 +189,7 @@ export default function EditorPage() {
         summary={isManager ? 'Every job being made. Press one to open it.' : 'Your jobs. Press one to open it.'}
         actions={viewer && !brand && (
           <div className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/editor?brand=all" className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-[18px] text-[14px] font-semibold hover:bg-muted">Brand</Link>
             <ArchivedToggle count={archivedRows.length} open={showArchived} onToggle={() => setShowArchived(v => !v)} />
             {/* no "AI scans" here any more (the owner, 22 Oct 2026: "we are not using ai anymore") */}
             {canCreate && (
@@ -200,7 +202,7 @@ export default function EditorPage() {
         )}
       />
 
-      <BrandTabs brand={brand} />
+      {brand === 'all' && <Link href="/dashboard/editor" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[15px] font-semibold hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden /> All jobs</Link>}
 
       {brand ? (
         <BrandTab brand={brand} />

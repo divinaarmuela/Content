@@ -241,7 +241,7 @@ export default function VideoReviewPage() {
         className="inline-flex min-h-11 w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" aria-hidden /> {item.title}
       </button>
-      <PageTitle title={name} summary={`${isImage ? `A picture on ${item.title}.` : `A clip on ${item.title}. Press a circle under the clip to jump to that comment.`}${approved ? ` Approved by the client (${approved.by}).` : ''}`} />
+      <PageTitle title={name} summary={approved ? `Approved by the client (${approved.by}).` : undefined} />
       {/* THE VERSION AND THE ARROWS (17 Sep 2026): which version this is, where it sits, and the clip either side — the comments on the right follow */}
       {place && (
         <div className="flex flex-wrap items-center gap-2" data-clip-place>
@@ -254,7 +254,6 @@ export default function VideoReviewPage() {
               <Button variant="outline" className="h-10 w-10 rounded-full p-0" disabled={!place.next} onClick={() => go(place.next)} aria-label={place.next ? `Next: ${place.next.name}` : 'This is the last'}>
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </Button>
-              <span className="ml-1 text-[12px] text-muted-foreground">← → on the keyboard too</span>
             </div>
           )}
         </div>
@@ -322,7 +321,8 @@ export default function VideoReviewPage() {
 
         {/* ── the comments, in time order ── */}
         <aside className="flex min-w-0 flex-col rounded-card border border-border bg-card" aria-label="Comments on this clip">
-          <div className="flex-1 overflow-y-auto p-3 lg:max-h-[60vh]">
+          <h2 className="px-5 pt-5 text-[20px] font-semibold">Comments on this {isImage ? 'picture' : 'video'}</h2>
+          <div className="flex-1 overflow-y-auto p-5 lg:max-h-[60vh]">
             {comments.length === 0 && <p className="text-[13px] text-muted-foreground">{isImage ? 'No comments on this picture yet. Write what needs changing below.' : 'No comments on this clip yet. Pause where you want to say something and write it below — the second is stamped on it.'}</p>}
             <ul className="flex flex-col gap-2">
               {comments.map(c => (
@@ -347,7 +347,7 @@ export default function VideoReviewPage() {
               ))}
             </ul>
           </div>
-          <div className="flex flex-col gap-2 border-t border-border p-3">
+          <div className="flex flex-col gap-2.5 border-t border-border p-5">
             {/* the team's own (the owner, 22 Oct 2026: "client portal shouldnt see our comments") — the portal reads only
                 the client's */}
             <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden /> Team only — the client never sees this</p>
@@ -358,13 +358,13 @@ export default function VideoReviewPage() {
             </label>
             )}
             {/* "@" offers the team here too (24 Dec 2026: "make sure tagging works") — it only read a name typed out in full */}
-            <MentionBox value={text} onChange={setText} rows={3} openUp disabled={sending} onSubmit={() => void send()}
+            <MentionBox showTagButton={false} value={text} onChange={setText} rows={3} openUp disabled={sending} onSubmit={() => void send()}
               members={cardPeople(item as never, team as never, clientLinks as never, me?.id)}
               placeholder="What needs changing here? Type @ to tag someone"
               className="w-full rounded-inner border border-border bg-surface px-3 py-2 text-[16px] outline-none md:text-[14px]" />
             <Button disabled={sending || !text.trim()} onClick={() => void send()}
-              className="h-11 w-fit rounded-full bg-foreground px-5 text-[14px] font-semibold text-background">
-              <Send className="mr-1.5 h-4 w-4" aria-hidden /> {sending ? 'Sending…' : 'Add the comment'}
+              className="h-[46px] w-full rounded-full bg-foreground px-5 text-[15px] font-semibold text-background">
+              {sending ? 'Sending…' : 'Send to the team'}
             </Button>
           </div>
         </aside>
