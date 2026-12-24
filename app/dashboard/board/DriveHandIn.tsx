@@ -23,19 +23,11 @@ const primaryBtn = 'h-11 rounded-full bg-foreground px-5 text-[14px] font-semibo
 const outlineBtn = 'inline-flex h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold hover:bg-muted disabled:opacity-50'
 const field = 'min-h-11 rounded-inner border border-border bg-surface px-3 text-[14px] font-normal'
 
-export function DriveHandInDialog({ open, onOpenChange, item, round, label }: {
-  open: boolean
-  onOpenChange: (o: boolean) => void
-  item: { id: string; final_files?: unknown; change_assets?: unknown; status?: unknown }
-  round: number
-  /** the version as everybody reads it (edit-round-core.versionLabel) */
-  label?: string
-}) {
-  const roundLabel = (r: number) => (r === round && label ? label : plainRoundLabel(r))
+/** handing a link in, whichever of the two boxes it was pasted into */
+function useHandIn(item: { id: string }, round: number, roundLabel: (r: number) => string, onDone: () => void) {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { if (!open) { setUrl(''); setError(null) } }, [open])
   const check = url.trim() ? driveLinkTarget(url) : null
 
   const submit = async () => {
@@ -51,19 +43,40 @@ export function DriveHandInDialog({ open, onOpenChange, item, round, label }: {
       if (json.hand_in) watchDriveCopy({ pullId: json.hand_in.pull_id, handInId: json.hand_in.id, itemId: item.id, title: String((item as { title?: unknown }).title ?? 'A card') })
       const n = json.hand_in?.drive_ids?.length ?? 0
       toast.success(`Copying ${n || 'the'} ${n === 1 ? 'file' : 'files'} from Google Drive as ${roundLabel(json.round ?? round)} — you can close this page, it carries on`)
-      onOpenChange(false)
+      setUrl('')
+      onDone()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not hand the files in')
     } finally { setBusy(false) }
   }
 
+  return { url, setUrl, busy, error, setError, check, submit }
+}
+
+export function DriveHandInDialog({ open, onOpenChange, item, round, label, replaces = 0 }: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  item: { id: string; final_files?: unknown; change_assets?: unknown; status?: unknown }
+  round: number
+  /** the version as everybody reads it (edit-round-core.versionLabel) */
+  label?: string
+  /** how many videos are on the job now: this link takes their place */
+  replaces?: number
+}) {
+  const roundLabel = (r: number) => (r === round && label ? label : plainRoundLabel(r))
+  const { url, setUrl, busy, error, setError, check, submit } = useHandIn(item, round, roundLabel, () => onOpenChange(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the setters never change
+  useEffect(() => { if (!open) { setUrl(''); setError(null) } }, [open])
+
   return (
     <Dialog open={open} onOpenChange={o => { if (!busy) onOpenChange(o) }}>
       <DialogContent className="bg-popover sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Hand in from Google Drive — {roundLabel(round)}</DialogTitle>
+          <DialogTitle>{replaces > 0 ? 'Submit a different Drive link' : `Hand in from Google Drive — ${roundLabel(round)}`}</DialogTitle>
           <DialogDescription>
-            Paste the link to the Drive folder with the finished files. Everything in it becomes {roundLabel(round)}.
+            {replaces > 0
+              ? `The videos in the new link become ${roundLabel(round)} and take the place of the ${replaces} here now. A video with the same name is replaced. One that is not in the new link comes off this version. Nothing changes until every file has copied.`
+              : `Paste the link to the Drive folder with the finished files. Everything in it becomes ${roundLabel(round)}.`}
           </DialogDescription>
         </DialogHeader>
         <input value={url} onChange={e => { setUrl(e.target.value); setError(null) }} placeholder="https://drive.google.com/…" aria-label="Google Drive link to the finished folder or file" className={field} />
@@ -72,11 +85,34 @@ export function DriveHandInDialog({ open, onOpenChange, item, round, label }: {
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)} className={outlineBtn}>Cancel</Button>
           <Button disabled={busy || !check || !check.ok} className={primaryBtn} onClick={() => void submit()}>
-            {busy ? 'Handing in…' : 'Hand in'}
+            {replaces > 0 ? (busy ? 'Submitting…' : 'Replace the videos') : busy ? 'Handing in…' : 'Hand in'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * SUBMIT THE FINISHED FILES, ON THE JOB ITSELF (the owner, 24 Dec 2026: "the first submission is drive file which they
+ * have finished"). Shown where the videos will be, while the job has none. Everything in the link is copied in as
+ * Version 1; from there a file that needs changing is replaced on its own.
+ */
+export function DriveLinkBox({ item, round, label }: { item: { id: string }; round: number; label: string }) {
+  const { url, setUrl, busy, error, setError, check, submit } = useHandIn(item, round, () => label, () => undefined)
+  return (
+    <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); if (!busy && check?.ok) void submit() }} data-drive-link-box>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input value={url} onChange={e => { setUrl(e.target.value); setError(null) }} placeholder="Paste the Google Drive link"
+          aria-label="Google Drive link to the finished files" inputMode="url"
+          className="h-12 min-w-0 flex-1 rounded-full border border-border bg-background px-5 text-[16px] outline-none focus:border-foreground/40 md:text-[14px]" />
+        <Button type="submit" disabled={busy || !check?.ok} className="h-12 rounded-full bg-foreground px-6 text-[14px] font-semibold text-background hover:bg-foreground/90">
+          {busy ? 'Submitting…' : 'Submit files'}
+        </Button>
+      </div>
+      {check && !check.ok && <p role="alert" className="text-[13px] font-medium text-accent-red-deep">{check.error}</p>}
+      {error && <p role="alert" className="text-[13px] font-medium text-accent-red-deep">{error}</p>}
+    </form>
   )
 }
 

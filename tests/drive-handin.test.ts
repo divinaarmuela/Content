@@ -397,6 +397,37 @@ describe('the editor hands in the WHOLE Drive link again (the owner, 30 Sep 2026
     expect(hasFinishedWork(card() as never)).toBe(true)
   })
 
+  it('CHANGED THEIR MIND (24 Dec 2026): anyone on the team submits another link at the quality check, and it takes the videos’ place', async () => {
+    seed({ status: 'in_progress' })
+    await handIn({ url: FOLDER_URL }); await runJob()
+    await setCard({ status: 'quality_check' })
+    // another folder: a new Script 1, no Script 2, and one nobody has seen
+    h.drive[CLIP3] = { name: 'Script 1.mp4', mime: 'video/mp4', bytes: 1500, modified: MOD2, parent: 'folderBBBB0002', md5: MD5('e') }
+    h.drive.driveClip00004 = { name: 'Script 9.mp4', mime: 'video/mp4', bytes: 1600, modified: MOD2, parent: 'folderBBBB0002', md5: MD5('f') }
+    h.user = OTHER
+    expect((await handIn({ url: 'https://drive.google.com/drive/folders/folderBBBB0002' })).status).toBe(200)
+    // nothing changes until it has all copied
+    expect(versionSnapshot(card(), 1).map(f => f.name)).toEqual(['Script 1.mp4', 'Script 2.mp4'])
+    await runJob()
+    expect(versionSnapshot(card(), 1).map(f => [f.name, f.drive_md5])).toEqual([['Script 1.mp4', MD5('e')], ['Script 9.mp4', MD5('f')]])
+    // the ones it replaced are kept, with whatever was said on them
+    expect(finalFilesOf(card())).toHaveLength(4)
+  })
+  it('…but never under the client, and not when the job goes to them while it copies', async () => {
+    seed({ status: 'in_progress' })
+    await handIn({ url: FOLDER_URL }); await runJob()
+    await setCard({ status: 'client_review' })
+    h.user = ED
+    expect((await handIn({ url: FOLDER_URL })).status).toBe(409)
+    await setCard({ status: 'quality_check' })
+    h.drive[CLIP1].md5 = MD5('c')
+    expect((await handIn({ url: FOLDER_URL })).status).toBe(200)
+    await setCard({ status: 'client_review' })
+    await runJob()
+    expect(card().drive_handins.at(-1)).toMatchObject({ status: 'failed', error: expect.stringContaining('The client has these videos now') })
+    expect(finalFilesOf(card())).toHaveLength(2)
+  })
+
   it('(b) a different Drive file with a matching name replaces that piece', async () => {
     seed({ status: 'in_progress' })
     await handIn({ url: FOLDER_URL }); await runJob()

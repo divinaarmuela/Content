@@ -12,7 +12,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 describe('the Editor page opens a card as a page', () => {
   const board = src('app/dashboard/editor/page.tsx')
   it('a press goes to /dashboard/editor/<id>; no slide-in is drawn', () => {
-    expect(board).toContain('onOpen={c => router.push(`/dashboard/editor/${c.id}`)}')
+    expect(readFileSync('app/dashboard/editor/JobList.tsx', 'utf8')).toContain('href={`/dashboard/editor/${card.id}`}')
     expect(board).not.toContain('<CardSheet')
     expect(board).not.toContain('useCardSheet')
   })

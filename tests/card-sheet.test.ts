@@ -87,7 +87,7 @@ describe('the three boards host the sheet, and the address carries the card', ()
   it('the Editor page opens a card on its own page and draws no card sheet (15 Sep 2026)', () => {
     const src = code(read('app/dashboard/editor/page.tsx'))
     expect(src).not.toContain('<CardSheet')
-    expect(src).toContain('router.push(`/dashboard/editor/${c.id}`)')
+    expect(readFileSync('app/dashboard/editor/JobList.tsx', 'utf8')).toContain('href={`/dashboard/editor/${card.id}`}')
   })
 
   it('the Shoots page opens a shoot on its own page and draws no card sheet', () => {

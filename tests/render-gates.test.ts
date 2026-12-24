@@ -136,7 +136,7 @@ describe('one drawer for every card', () => {
     expect(src(SCHEDULER)).not.toContain('CardSheet')
     // the Editor page opens the card's own PAGE (15 Sep 2026: "not a slider
     // anymore"), which chooses the same three cards the sheet did
-    expect(src(EDITOR)).toContain('onOpen={c => router.push(`/dashboard/editor/${c.id}`)}')
+    expect(src('app/dashboard/editor/JobList.tsx')).toContain('href={`/dashboard/editor/${card.id}`}')
     expect(src(EDITOR)).not.toContain('<CardSheet')
   })
   it('the plain drawer renames and sets the due date itself — no link out to the old card page', () => {
@@ -187,10 +187,9 @@ describe('the editor\u2019s card draws every SOP section, empty or not', () => {
     expect(boardCard).not.toContain("mb-1 block whitespace-pre-line text-foreground [[data-tone=ink]_&]:text-cream ${briefOpen ? '' : 'line-clamp-2'}")
     expect(boardCard).toContain("${briefOpen ? 'block max-h-[200rem]' : 'max-h-[3em]'} ${briefClamped && !briefOpen ? 'line-clamp-2' : briefOpen ? '' : 'block'}")
     expect(boardCard).toContain('transition-[max-height] duration-500 ease-in-out')
-    // comments on a clip are one line per clip with the link, never piled into the card's thread (16 Sep 2026)
-    expect(src(EDITOR_DRAWER)).toContain('const cardThread = useMemo(() => withoutRepeatedNotes(thread as { body?: string | null; video_file_id?: string | null }[]).filter(c => !c.video_file_id) as typeof thread, [thread])')
-    expect(src(EDITOR_DRAWER)).toContain('<Link href={reviewPath(item.id, t.id, t.name)}')
-    expect(src(EDITOR_DRAWER)).toContain('rows={cardThread as never}')
+    // every comment is in one list, each opening its own video at its second (the owner, 24 Dec 2026)
+    expect(src(EDITOR_DRAWER)).toContain('rows={said as never}')
+    expect(src('app/dashboard/board/JobComments.tsx')).toContain('href={reviewPath(item.id, place.file_id, place.name, place.at)}')
     // the holder or a manager can change the card's name, due date and brief (16 Sep 2026)
     expect(src(EDITOR_DRAWER)).toContain('{(holder || isManager) && !frozen && !editing && (')
     expect(src(EDITOR_DRAWER)).toContain("{ title, due_date: eDue || null, brief: eBrief.trim() || null, priority: ePriority }, 'Card updated', 'Saving the card', 'PATCH')")

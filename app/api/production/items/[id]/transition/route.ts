@@ -1,3 +1,4 @@
+import { passToEditor } from '@/app/lib/client-changes'
 import { NextResponse } from 'next/server'
 import { pendingHandIn } from '../../../../../lib/drive-handin-core'
 import { table, withRequestCache } from '@/lib/db'
@@ -112,6 +113,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           resolved: false,
         })
       } catch { /* best-effort: the note never fails the transition */ }
+    }
+    // the signed-in client asks for a change exactly as the portal link does: on to the editor (lib/client-changes.ts)
+    if (user.role === 'client' && item.status === 'client_review' && to === 'client_changes_requested' && note) {
+      const kind = item.work_kind_id ? await table<{ id: string; slug?: string }>('work_kinds').get(String(item.work_kind_id)).catch(() => null) : null
+      if (kind?.slug !== 'shoot_brief' && await passToEditor(user, { ...item, ...updated, status: 'client_changes_requested' } as never, note)) {
+        return NextResponse.json({ ...updated, status: 'revision_required' })
+      }
     }
     // an approve-with-picker is also an assignment: the chosen schedulers'
     // dashboards show this item, others' stay clear

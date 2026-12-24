@@ -79,8 +79,10 @@ export function videoMimeOf(name: string | null | undefined): string | null {
   return ({ mov: 'video/quicktime', qt: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mkv: 'video/x-matroska' } as Record<string, string>)[ext] ?? null
 }
 
-export function reviewPath(itemId: string, fileId: string, name?: string | null): string {
-  const q = name ? `?name=${encodeURIComponent(name)}` : ''
+/** `at`: the second a comment is on; the page opens there (24 Dec 2026) */
+export function reviewPath(itemId: string, fileId: string, name?: string | null, at?: number | null): string {
+  const parts = [name ? `name=${encodeURIComponent(name)}` : '', typeof at === 'number' && at > 0 ? `t=${Math.floor(at)}` : ''].filter(Boolean)
+  const q = parts.length ? `?${parts.join('&')}` : ''
   return `/dashboard/editor/${encodeURIComponent(itemId)}/video/${encodeURIComponent(fileId)}${q}`
 }
 

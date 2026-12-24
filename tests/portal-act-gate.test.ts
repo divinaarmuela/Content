@@ -46,6 +46,8 @@ beforeEach(() => {
     ] as unknown as Row[],
     content_items: [
       { id: 'with-them', client_id: 'client-1', title: 'Reel', status: 'client_review' },
+      { id: 'edited', client_id: 'client-1', title: 'Reel', status: 'client_review', owner_id: 'ed-1' },
+      { id: 'brief-owned', client_id: 'client-1', title: 'Plan', status: 'client_review', work_kind_id: 'k-brief', batch_id: 'b-shared', owner_id: 'ed-1' },
       { id: 'approved', client_id: 'client-1', title: 'Reel', status: 'approved_for_scheduling' },
       { id: 'draft', client_id: 'client-1', title: 'Reel', status: 'draft_uploaded' },
       { id: 'brief-shared', client_id: 'client-1', title: 'Plan', status: 'client_review', work_kind_id: 'k-brief', batch_id: 'b-shared' },
@@ -103,5 +105,24 @@ describe('POST /api/portal/act — the card decides, and so does the route', () 
     expect(performTransition.mock.calls[0][2]).toBe('client_changes_requested')
     expect(fake.rows('item_comments')).toHaveLength(1)
     expect(fake.rows('item_comments')[0]).toMatchObject({ item_id: 'with-them', visibility: 'client', body: 'Tighter intro' })
+  })
+
+  it('a change on a finished job goes on to its editor with the client’s words (24 Dec 2026)', async () => {
+    const r = await post({ token: TOKEN, item_id: 'edited', action: 'request_changes', comment: 'Tighter intro' })
+    expect(r.status).toBe(200)
+    expect(performTransition.mock.calls.map(c => c[2])).toEqual(['client_changes_requested', 'revision_required'])
+    expect(fake.rows('content_items').find(i => i.id === 'edited')).toMatchObject({ change_note: 'Tighter intro' })
+    expect(fake.rows('item_comments')).toHaveLength(1)
+  })
+  it('a shoot plan still stops with the account manager', async () => {
+    await post({ token: TOKEN, item_id: 'brief-owned', action: 'request_changes', comment: 'Other venue' })
+    expect(performTransition.mock.calls.map(c => c[2])).toEqual(['client_changes_requested'])
+  })
+  it('the client’s answer stands even when passing it on fails', async () => {
+    performTransition.mockImplementationOnce(async (_a, item, to) => ({ ...item, status: to }))
+    performTransition.mockImplementationOnce(async () => { throw new Error('moved') })
+    const r = await post({ token: TOKEN, item_id: 'edited', action: 'request_changes', comment: 'Tighter intro' })
+    expect(r.status).toBe(200)
+    expect(fake.rows('item_comments')).toHaveLength(1)
   })
 })

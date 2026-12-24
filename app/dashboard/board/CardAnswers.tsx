@@ -29,7 +29,7 @@ import { NotifyClientButton } from './NotifyClientDialog'
  */
 export function HolderTransfer({ item, viewer, design = false }: { item: ContentItem; viewer: { id: string; role: string }; design?: boolean }) {
   const [open, setOpen] = useState(false)
-  if (!canTransferEditing({ id: viewer.id, role: viewer.role, clientIds: null }, item as never)) return null
+  if (!canTransferEditing({ id: viewer.id, role: viewer.role }, item as never)) return null
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
       <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">You hold this card. Someone else can take the {design ? 'design' : 'editing'}, with everything on it.</p>
@@ -44,7 +44,7 @@ export function HolderTransfer({ item, viewer, design = false }: { item: Content
 
 /** The manager's or checker's answers on the card, above the brief: the
  *  board's own buttons and dialogs, so a press here is a press on the board. */
-export function ManagerActions({ item, viewer, portalLink, client, design = false, kindSlug = null }: { item: ContentItem; viewer: BoardViewer; portalLink: string | null; client: Client | null; design?: boolean; kindSlug?: string | null }) {
+export function ManagerActions({ item, viewer, portalLink, client, design = false, kindSlug = null, editorAbove = false }: { /** the page has the editor's own select: no second way to change them here */ editorAbove?: boolean; item: ContentItem; viewer: BoardViewer; portalLink: string | null; client: Client | null; design?: boolean; kindSlug?: string | null }) {
   // the work kind rides on the card, so a video edit's check offers colour grade (docs/COLOUR_GRADE_SPLIT_SPEC.md C1)
   const card = { ...(item as unknown as BoardViewCard), work_kinds: kindSlug ? { name: kindSlug, slug: kindSlug } : null } as BoardViewCard
   const { busyId, act, dialogs } = useCardActs<BoardViewCard>(viewer)
@@ -68,7 +68,7 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
   // editor while it is still being made. The route checks the manager is
   // on this client; the button is offered to both manager roles.
   const [transferOpen, setTransferOpen] = useState(false)
-  const transferable = canTransferEditing({ id: viewer.id, role: viewer.role, clientIds: null }, item as never)
+  const transferable = canTransferEditing({ id: viewer.id, role: viewer.role }, item as never) && !editorAbove
   // NOBODY ON THE CARD (the owner, 16 Sep 2026: "sometimes we have yet to set
   // the editor — make sure the super admin or the AM knows who's on it: no
   // one, and can assign, not just 'not yet'"): the same route, the plain

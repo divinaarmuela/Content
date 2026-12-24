@@ -8,7 +8,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRow, useTable } from '@/lib/db-client'
-import type { Batch, ContentItem, DrivePull, EncodeJob, ItemComment, TeamUser } from '@/lib/db-types'
+import type { Batch, ContentItem, DrivePull, EncodeJob, ItemComment, TeamUser, TeamUserClient } from '@/lib/db-types'
+import { cardPeople, type CardPerson } from '../../../../lib/card-people-core'
+import MentionBox from '../../../MentionBox'
 import { driveTargetOf } from '../../../../lib/card-link-core'
 import { filesOf, pullId, type PullFile } from '../../../../lib/drive-pull-core'
 import { fileRound, roundLabel, versionLabel } from '../../../../lib/edit-round-core'
@@ -48,7 +50,7 @@ export function parsePicks(f: string | null): { id: string; round: number | null
   })
 }
 
-function ClipPanel({ itemId, file, src, streamBase, comments, nameOf, fromClient, one, fromFolder = false, labelOf = roundLabel, state = 'play', poster = null }: {
+function ClipPanel({ itemId, file, src, streamBase, comments, nameOf, fromClient, one, people, fromFolder = false, labelOf = roundLabel, state = 'play', poster = null }: {
   /** what the player has to play: a copy, or none yet (playable-core clipSource) */
   state?: ClipPick['state']
   /** our encoder's still of the clip, shown until it plays */
@@ -65,6 +67,8 @@ function ClipPanel({ itemId, file, src, streamBase, comments, nameOf, fromClient
   nameOf: (uid: string | null | undefined) => string
   fromClient: (uid: string | null | undefined) => boolean
   one: boolean
+  /** who "@" offers */
+  people: CardPerson[]
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const isImage = kindOf(file.mime, file.name) === 'image'
@@ -154,9 +158,9 @@ function ClipPanel({ itemId, file, src, streamBase, comments, nameOf, fromClient
           <div className="flex flex-col gap-2 border-t border-border p-3">
             <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden /> Team only — the client never sees this</p>
             <div className="flex gap-2">
-              <textarea value={text} onChange={e => setText(e.target.value)} rows={2} placeholder="What needs changing here?"
-                onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send() }}
-                className="min-w-0 flex-1 rounded-inner border border-border bg-card px-3 py-2 text-[13px] outline-none focus:border-foreground/40" />
+              <div className="min-w-0 flex-1"><MentionBox value={text} onChange={setText} rows={2} openUp disabled={sending} onSubmit={() => void send()}
+                members={people} placeholder="What needs changing here? Type @ to tag someone"
+                className="w-full rounded-inner border border-border bg-card px-3 py-2 text-[16px] outline-none focus:border-foreground/40 md:text-[13px]" /></div>
               <Button disabled={sending || !text.trim()} onClick={() => void send()} aria-label="Add the comment"
                 className="h-11 w-11 shrink-0 self-end rounded-full bg-foreground p-0 text-background">
                 <Send className="h-4 w-4" aria-hidden />
@@ -200,6 +204,7 @@ export default function ComparePage() {
   const byItem = useMemo(() => ({ item_id: id }), [id])
   const { rows: allComments } = useTable<ItemComment>('item_comments', { by: byItem })
   const { rows: team } = useTable<TeamUser>('team_users')
+  const { rows: clientLinks } = useTable<TeamUserClient>('team_user_clients')
   const { me } = useRole()
   const nameOf = (uid: string | null | undefined) => { const u = team.find(t => t.id === uid); return u ? personLabel(u.name, u.email) : 'Someone' }
   const fromClient = (uid: string | null | undefined) => team.find(t => t.id === uid)?.role === 'client'
@@ -207,6 +212,7 @@ export default function ComparePage() {
     ? visibleComments(me.role as Role, me.id, allComments.map(c => ({ ...c, visibility: String(c.visibility ?? 'internal'), assigned_to: c.assigned_to ?? null, parent_id: c.parent_id ?? null })) as never) as unknown as ItemComment[]
     : [], [allComments, me])
   void canReadClientComments
+  const people = useMemo(() => item ? cardPeople(item as never, team as never, clientLinks as never, me?.id) : [], [item, team, clientLinks, me?.id])
 
   if (loading) return <div className="flex flex-col gap-4"><Skeleton className="h-6 w-40" /><Skeleton className="h-64 w-full" /></div>
   if (!item) return <div className="flex flex-col gap-4"><PageTitle title="Card not found" summary="It may have been deleted, or the link is not quite right." /></div>
@@ -229,7 +235,7 @@ export default function ComparePage() {
             master, masterBytes: f.size ?? null, hls: null, encoded: copy !== master ? copy : null,
             jobsLoaded: !encodeLoading, copyFailed: encodeRows.some(r => r.source_url === master && r.status === 'failed'), fallback: master,
           })
-          return <ClipPanel key={`${f.id}@${fromFolder ? 'folder' : fileRound(f)}`} itemId={id} file={f} src={isImage ? master : pick.src} state={isImage || base ? 'play' : pick.state} poster={isImage ? null : encoderStills(master, encodeRows)?.poster ?? null} streamBase={base} comments={commentsOnClip(visible as never, f.id) as ItemComment[]} nameOf={nameOf} fromClient={fromClient} one={one} fromFolder={fromFolder} labelOf={r => versionLabel(item as never, r)} />
+          return <ClipPanel people={people} key={`${f.id}@${fromFolder ? 'folder' : fileRound(f)}`} itemId={id} file={f} src={isImage ? master : pick.src} state={isImage || base ? 'play' : pick.state} poster={isImage ? null : encoderStills(master, encodeRows)?.poster ?? null} streamBase={base} comments={commentsOnClip(visible as never, f.id) as ItemComment[]} nameOf={nameOf} fromClient={fromClient} one={one} fromFolder={fromFolder} labelOf={r => versionLabel(item as never, r)} />
         })}
       </div>
     </div>

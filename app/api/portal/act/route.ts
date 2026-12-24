@@ -25,6 +25,7 @@ import { withClientAnswerInbox } from '../../../lib/client-answer-inbox'
 import { ANSWER_NOTE_NEEDED, answerChannels, approvedChannels, onePortal } from '../../../lib/one-portal-core'
 import { networkName } from '../../../lib/publish-core'
 import { splitCard } from '../../../lib/split'
+import { passToEditor } from '../../../lib/client-changes'
 import { commentTarget, pictureLabel } from '../../../lib/picture-comment-core'
 
 
@@ -33,8 +34,8 @@ import { commentTarget, pictureLabel } from '../../../lib/picture-comment-core'
  * comment. The share token IS the client's authority — the same bearer model
  * as the shoot answer page — so no login is required, and every action still
  * runs through the exact same state machine and notification fan-out as the
- * dashboard. The gatekeeper rule holds: nothing here ever notifies an editor
- * directly.
+ * dashboard. A change asked for on a finished job goes on to its editor, and the
+ * account managers are told too (the owner, 24 Dec 2026; lib/client-changes.ts).
  */
 
 /** The client's standing portal identity: one hidden team_users row per
@@ -58,8 +59,8 @@ async function portalActor(clientId: string, clientName: string): Promise<TeamUs
   return created as unknown as TeamUser
 }
 
-/** Client comments route to the client's managers — never the editor. */
-async function notifyManagers(clientId: string, item: { id: string; adhoc_post?: unknown }, itemTitle: string, clientName: string, body: string) {
+/** Client comments route to the client's managers; `editorHasIt`: the change is with the editor already. */
+async function notifyManagers(clientId: string, item: { id: string; adhoc_post?: unknown }, itemTitle: string, clientName: string, body: string, editorHasIt = false) {
   const itemId = item.id
   const links = await table<TeamUserClient>('team_user_clients').list({ by: { client_id: clientId } })
   const data = await attachOne(links, 'team_user_id', 'team_users',
@@ -81,7 +82,7 @@ async function notifyManagers(clientId: string, item: { id: string; adhoc_post?:
       subject: `Client comment on ${itemTitle}`,
       bodyHtml: renderEmail(
         `Client comment on ${itemTitle}`,
-        `<p>${escapeHtml(body.slice(0, 500))}</p><p style="color:#a1a1aa;font-size:12px;">From ${escapeHtml(clientName)}'s portal. Review it and assign an editor task if changes are needed.</p>`,
+        `<p>${escapeHtml(body.slice(0, 500))}</p><p style="color:#a1a1aa;font-size:12px;">From ${escapeHtml(clientName)}'s portal. ${editorHasIt ? 'The editor has it and has been told.' : 'Review it and assign an editor task if changes are needed.'}</p>`,
         'Open the item',
         `${DASHBOARD_URL}${itemPath(item, (m as { role?: string | null }).role)}`
       ),
@@ -425,9 +426,11 @@ export async function POST(req: Request) {
     // …and a shoot PLAN can only be decided on when the shoot was actually
     // shared with them: the brief item may sit at client_review while the
     // manager has not yet chosen to show the plan. Same rule as the card.
+    let isPlan = false
     if ((action === 'approve' || action === 'request_changes') && item.work_kind_id && item.batch_id) {
       const kind = await table<WorkKind>('work_kinds').get(item.work_kind_id).catch(() => null)
-      if (kind?.slug === 'shoot_brief') {
+      isPlan = kind?.slug === 'shoot_brief'
+      if (isPlan) {
         const batch = await table<Batch>('batches').get(item.batch_id).catch(() => null)
         if (!planDecidable(batch?.shared_with_client === true, item.status)) {
           return NextResponse.json({ error: NOT_WITH_YOU }, { status: 403 })
@@ -453,6 +456,7 @@ export async function POST(req: Request) {
     // state change (someone acted concurrently) must not leave an orphan note
     // in the thread claiming an action that never happened
     let transitioned: { status?: string } | null = null
+    let editorHasIt = false
     if (action === 'approve' || action === 'request_changes') {
       const to = action === 'approve' ? 'approved_for_scheduling' : 'client_changes_requested'
       transitioned = await performTransition(actor, item as ContentItem, to, {
@@ -477,6 +481,11 @@ export async function POST(req: Request) {
       })
       announceItemChange({ item_id: item.id, client_id: client.id, status: item.status, kind: 'comment' })
     }
+    // …and a change on a finished job is the editor's now, with these words. A shoot plan has no editor to redo it.
+    if (action === 'request_changes' && transitioned && !isPlan) {
+      editorHasIt = await passToEditor(actor, { ...item, ...transitioned, status: 'client_changes_requested' } as ContentItemRow, comment)
+      if (editorHasIt) transitioned = { ...transitioned, status: 'revision_required' }
+    }
 
     if (action === 'approve' || action === 'request_changes') {
       // any note riding along (a preferred posting date, a thank-you, a
@@ -484,7 +493,7 @@ export async function POST(req: Request) {
       if (comment) {
         // AWAITED: on serverless the invocation freezes the moment we return,
         // so fire-and-forget here silently lost the emails
-        await notifyManagers(client.id, item, item.title, speaker, comment).catch(e =>
+        await notifyManagers(client.id, item, item.title, speaker, comment, editorHasIt).catch(e =>
           console.error('portal manager notify error:', e))
         // (the note used to be relayed to every scheduler as well — no longer:
         // no scheduler is on the card until a manager hands it over, 15 Sep 2026)

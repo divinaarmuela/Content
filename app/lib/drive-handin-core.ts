@@ -98,6 +98,8 @@ export type DriveHandIn = {
   /** READY FOR THE CLIENT (the owner, 26 Oct 2026): the link pasted on a new card is the finished work — once it has
    *  landed the card goes past In progress and the quality check straight to With client (drive-handin.ts settle) */
   to_client?: boolean
+  /** a whole new link let in only because the job had not passed its quality check (resubmitRefusal) */
+  resubmit?: boolean
   /** the pieces dropped from this version because they were not in the link */
   retired?: string[]
   /** of file_ids, the ones that are new pieces (the rest are new cuts of pieces already on the card) */
@@ -190,6 +192,22 @@ export function handInRefusal(item: { status?: unknown }, manager: boolean): str
   const status = String(item.status ?? '')
   if (LOCKED_STATUSES.includes(status)) return 'These files are approved — a change is a new version, sent back through the check and the client'
   if (LOOKING_STATUSES.includes(status) && !manager) return 'The quality check or the client is looking at these files — only a manager can change them now'
+  return null
+}
+
+/**
+ * CHANGED THEIR MIND: A DIFFERENT DRIVE LINK (the owner, 24 Dec 2026: "if the editor super admin or anyone changes their
+ * mind for submission allow to reupload the drive link to replace the videos"). Anyone on the team, from the first files
+ * until the quality check has passed them on. Matching videos are replaced, new ones added, missing ones dropped from
+ * this version. Once the client has a version it is not swapped under them, nor under their approval: the job is sent
+ * back first, and the new link is the next version, so what the client saw stays with its comments.
+ * Null = may; else the reason, in plain words.
+ */
+export function resubmitRefusal(item: { status?: unknown }): string | null {
+  const status = String(item.status ?? '')
+  if (status === 'colour_grade') return 'This job is being colour graded. Send it back to the editor first, then submit the new link'
+  if (status === 'client_review' || status === 'client_changes_requested') return 'The client has these videos now. Send the job back to the editor first, then submit the new link as the next version'
+  if (LOCKED_STATUSES.includes(status)) return 'These videos are approved. Send the job back to the editor first, then submit the new link as the next version'
   return null
 }
 

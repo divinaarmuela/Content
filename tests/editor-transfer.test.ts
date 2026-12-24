@@ -24,12 +24,12 @@ const SCHED = { id: 'u-sc', role: 'scheduler', email: 'sc@x.invalid', name: 'Cat
 
 describe('who may transfer, from which stage, to whom (pure)', () => {
   const card = { status: 'draft_uploaded', client_id: 'c1', owner_id: ED.id }
-  it('the client’s account manager or a super admin, while the card is still being edited', () => {
-    expect(canTransferEditing({ id: 'x', role: 'super_admin', clientIds: null }, card)).toBe(true)
-    expect(canTransferEditing({ id: 'x', role: 'account_manager', clientIds: ['c1'] }, card)).toBe(true)
-    expect(transferRefusal({ id: 'x', role: 'account_manager', clientIds: ['c2'] }, card)).toMatch(/account manager on this client/)
-    expect(transferRefusal({ id: 'x', role: 'editor', clientIds: [] }, card)).toMatch(/account manager or a super admin/)
-    expect(transferRefusal({ id: 'x', role: 'general', clientIds: null }, card)).toMatch(/account manager or a super admin/)
+  it('anyone on the team, at any stage; never a client (the owner, 24 Dec 2026: "anyone can do it")', () => {
+    for (const role of ['super_admin', 'account_manager', 'editor', 'general', 'scheduler', 'quality_checker']) {
+      expect(canTransferEditing({ id: 'x', role }, card), role).toBe(true)
+    }
+    expect(transferRefusal({ id: 'x', role: 'client' }, card)).toMatch(/Only the team/)
+    expect(canTransferEditing({ id: 'x', role: '' }, card)).toBe(false)
     for (const status of TRANSFER_STATUSES) expect(canTransferEditing({ id: 'x', role: 'super_admin' }, { ...card, status })).toBe(true)
     // AT ANY STAGE (21 Sep 2026): with the client, approved, scheduled, published — the card can always be moved
     for (const status of ['client_review', 'approved_for_scheduling', 'scheduled', 'published']) {
@@ -158,19 +158,28 @@ describe('the route moves the card, the shoot’s editor follows, the new editor
     const rows = fake.rows('workflow_activity') as { action?: string; detail?: string }[]
     expect(rows.some(a => a.action === 'editing_transferred' && /moved from Sam to Dani/.test(String(a.detail)))).toBe(true)
   })
-  it('the account manager on the client may; one on another client, an editor, a scheduler may not', async () => {
-    fake = seed()
-    h.user = AM; h.clientIds = ['c1']
-    expect((await transfer(ED2.id)).status).toBe(200)
+  it('anyone on the team may; a client may not (24 Dec 2026)', async () => {
+    for (const who of [AM, ED, SCHED]) {
+      fake?.restore?.(); fake = seed()
+      h.user = who
+      expect((await transfer(ED2.id)).status, who.role).toBe(200)
+      expect(card().owner_id).toBe(ED2.id)
+    }
     fake.restore(); fake = seed()
-    h.user = AM2; h.clientIds = ['c2']
-    expect((await transfer(ED2.id)).status).toBe(400)
-    expect(card().owner_id).toBe(ED.id)
-    h.user = ED; h.clientIds = []
-    expect((await transfer(ED2.id)).status).toBe(403)
-    h.user = SCHED; h.clientIds = null
+    h.user = { ...AM, id: 'u-client', role: 'client' }
     expect((await transfer(ED2.id)).status).toBe(403)
     expect(card().owner_id).toBe(ED.id)
+  })
+  it('somebody else moved it first: refused, and their change stays (24 Dec 2026)', async () => {
+    fake = seed()
+    const res = await POST(
+      new Request(`https://x.test/api/production/items/${ITEM}/transfer-editing`, { method: 'POST', body: JSON.stringify({ editor_id: ED2.id, from: 'u-before' }) }),
+      { params: Promise.resolve({ id: ITEM }) },
+    )
+    expect(res.status).toBe(409)
+    expect(card().owner_id).toBe(ED.id)
+    await settle()
+    expect(h.emails).toHaveLength(0)
   })
   it('a scheduler as the target, or the same person again is refused and nothing moves', async () => {
     fake = seed()
@@ -196,7 +205,7 @@ describe('the card page offers it (source pins)', () => {
   const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n')
   it('a manager sees "Transfer the editing job" on the card page, and the dialog posts to the route', () => {
     const page = ((src('app/dashboard/editor/[id]/page.tsx') + src('app/dashboard/editor/[id]/classic/page.tsx')) + src('app/dashboard/board/CardAnswers.tsx'))
-    expect(page).toContain("const transferable = canTransferEditing({ id: viewer.id, role: viewer.role, clientIds: null }, item as never)")
+    expect(page).toContain("const transferable = canTransferEditing({ id: viewer.id, role: viewer.role }, item as never) && !editorAbove")
     expect(page).toContain('Transfer the editing job')
     expect(page).toContain('<TransferEditingDialog open={transferOpen} itemId={item.id} itemTitle={item.title} currentOwnerId={item.owner_id ?? null}')
     const dialog = src('app/dashboard/board/TransferEditingDialog.tsx')

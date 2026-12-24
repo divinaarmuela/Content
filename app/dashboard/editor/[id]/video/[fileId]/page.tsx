@@ -8,7 +8,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRow, useTable } from '@/lib/db-client'
-import type { Batch, ContentItem, DrivePull, EncodeJob, ItemComment, TeamUser } from '@/lib/db-types'
+import type { Batch, ContentItem, DrivePull, EncodeJob, ItemComment, TeamUser, TeamUserClient } from '@/lib/db-types'
+import { cardPeople } from '../../../../../lib/card-people-core'
+import MentionBox from '../../../../MentionBox'
 import { driveTargetOf } from '../../../../../lib/card-link-core'
 import { filesOf, pullId } from '../../../../../lib/drive-pull-core'
 import { kindOf } from '../../../../../lib/files-core'
@@ -119,6 +121,7 @@ export default function VideoReviewPage() {
   const byItem = useMemo(() => ({ item_id: id }), [id])
   const { rows: allComments } = useTable<ItemComment>('item_comments', { by: byItem })
   const { rows: team } = useTable<TeamUser>('team_users')
+  const { rows: clientLinks } = useTable<TeamUserClient>('team_user_clients')
   const { me } = useRole()
   const nameOf = (uid: string | null | undefined) => {
     const u = team.find(t => t.id === uid)
@@ -163,6 +166,8 @@ export default function VideoReviewPage() {
   // copy, and would ask Drive for the file
   useHlsSource(video, isImage || refused || loading || pullsLoading ? null : pick.src)
   const [now, setNow] = useState(0)
+  // a comment pressed on the job opens its video at that second (?t=), once, for the clip the address named
+  const openAt = useRef<{ file: string; at: number } | null>(Number(search.get('t')) > 0 ? { file: params.fileId, at: Number(search.get('t')) } : null)
   const [duration, setDuration] = useState(0)
   const [text, setText] = useState('')
   const [stamp, setStamp] = useState(true)
@@ -285,7 +290,11 @@ export default function VideoReviewPage() {
                 onLoadedData={() => setReady(true)}
                 onCanPlay={() => setReady(true)}
                 onTimeUpdate={e => setNow(e.currentTarget.currentTime)}
-                onLoadedMetadata={e => { setDuration(e.currentTarget.duration || 0); setReady(true) }}
+                onLoadedMetadata={e => {
+                  const v = e.currentTarget, want = openAt.current
+                  setDuration(v.duration || 0); setReady(true)
+                  if (want && want.file === fileId) { openAt.current = null; v.currentTime = Math.min(want.at, Math.max(0, (v.duration || want.at) - 0.1)) }
+                }}
                 onDurationChange={e => setDuration(e.currentTarget.duration || 0)} />
             )}
           </div>
@@ -348,10 +357,11 @@ export default function VideoReviewPage() {
               Stamp the current second{stamp && duration > 0 ? `: ${formatStamp(now)}` : ''}
             </label>
             )}
-            <textarea value={text} onChange={e => setText(e.target.value)} rows={3}
-              placeholder="What needs changing here?"
-              onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send() }}
-              className="w-full rounded-inner border border-border bg-surface px-3 py-2 text-[14px] outline-none" />
+            {/* "@" offers the team here too (24 Dec 2026: "make sure tagging works") — it only read a name typed out in full */}
+            <MentionBox value={text} onChange={setText} rows={3} openUp disabled={sending} onSubmit={() => void send()}
+              members={cardPeople(item as never, team as never, clientLinks as never, me?.id)}
+              placeholder="What needs changing here? Type @ to tag someone"
+              className="w-full rounded-inner border border-border bg-surface px-3 py-2 text-[16px] outline-none md:text-[14px]" />
             <Button disabled={sending || !text.trim()} onClick={() => void send()}
               className="h-11 w-fit rounded-full bg-foreground px-5 text-[14px] font-semibold text-background">
               <Send className="mr-1.5 h-4 w-4" aria-hidden /> {sending ? 'Sending…' : 'Add the comment'}

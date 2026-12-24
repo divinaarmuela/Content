@@ -30,8 +30,6 @@ export const EDITING_ROLES: readonly string[] = ['editor', 'account_manager', 's
 export type TransferViewer = {
   id: string
   role: string
-  /** the clients an account manager is on; null = unrestricted */
-  clientIds?: string[] | null
 }
 
 export type TransferableCard = {
@@ -44,12 +42,9 @@ export type TransferableCard = {
 /** Why a transfer is refused — null when it may go ahead. */
 export function transferRefusal(viewer: TransferViewer, card: TransferableCard): string | null {
   if (card.adhoc_post === true) return 'This is a post, not an edit — hand it to a scheduler instead'
-  if (viewer.role === 'super_admin') return null
-  if (viewer.role === 'account_manager') {
-    if (viewer.clientIds === null || viewer.clientIds === undefined) return null
-    return viewer.clientIds.includes(card.client_id) ? null : 'Only an account manager on this client can transfer its editing'
-  }
-  return 'Transferring the editing job is for the client’s account manager or a super admin'
+  // ANYONE ON THE TEAM (the owner, 24 Dec 2026: "we can reassign the cards to an editor, anyone can do it, make it easy
+  // to use with no breaks"): whoever can open the job can give it to somebody else. Never a client.
+  return !viewer.role || viewer.role === 'client' ? 'Only the team can change who edits this' : null
 }
 
 export function canTransferEditing(viewer: TransferViewer, card: TransferableCard): boolean {

@@ -1,7 +1,7 @@
 'use client'
 
 import { ArchivedList, ArchivedToggle } from '../ui/Archived'
-import { managesClients, personLabel } from '../../lib/identity-core'
+import { personLabel } from '../../lib/identity-core'
 
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -16,30 +16,32 @@ import PageTitle from '../ui/PageTitle'
 import { todayKey } from '../ui/tone'
 import { AccountUnavailable } from '../production/shoot-ui'
 import { useTeamMembers } from '../production/workHooks'
-import { Board, useBoardParams, type BoardCardRow } from '../board/Board'
+import { useBoardParams, type BoardCardRow } from '../board/Board'
+import JobList from './JobList'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { readCardParam } from '../../lib/card-sheet-core'
 import { BoardFilters } from '../board/BoardFilters'
 import { useBoardFilters } from '../board/useBoardFilters'
 import {
-  applyFilters, clientsOnCards, filterWords, filteredEmpty, mayFilterPeople, peopleOnCards, validChoice,
+  applyFilters, clientsOnCards, filterWords, hasFilters, mayFilterPeople, peopleOnCards, validChoice,
 } from '../../lib/people-filter-core'
 import { NewCardDialog } from '../board/BoardDialogs'
 import { BrandTab, BrandTabs } from '../board/BrandTab'
 import { toast } from 'sonner'
 import { flagsOf } from '../../lib/card-flag-core'
-import { EDITOR_LANE_WORDS, reviewerNameOf } from '../../lib/editor-sop-core'
+import { reviewerNameOf } from '../../lib/editor-sop-core'
+import { visibleComments } from '../../lib/comment-access-core'
+import type { Role } from '../../lib/identity-core'
 
 /**
  * THE EDITOR PAGE — the Video Editors SOP, and nothing else (the owner,
  * 11 Sep 2026: "revamp the whole editing page … do what's from that doc").
  *
- * Four columns, the SOP's own: In Progress · For Review · For Handoff ·
- * Done. One card is one shoot's work (or one task a manager made). The face
- * says the client, the shoot, the deadline, "3 of 6 finals in", whether it
- * was acknowledged, and who has it inside For Review. Opening a card gives
- * the SOP's order: Before you start, Work from, Your versions, Quality
- * check and submit, Handover, Blocked, What happened (`EditorCardDrawer`).
+ * ONE LIST, NO COLUMNS (the owner, 24 Dec 2026: "im think of rebuilding this
+ * instead of having columns"): one row a job, with its editor changed right
+ * there, its due date, how many of its files are approved, and what is next
+ * (`JobList`, job-list-core). Opening a job gives its files, every comment on
+ * them, and the SOP's order in the panel (`EditorCardDrawer`).
  *
  * An editor sees only their own cards. An account manager or super admin
  * looking in sees every card still being made and keeps the manager's
@@ -86,17 +88,15 @@ export default function EditorPage() {
   const names = useMemo(
     () => new Map(live.tables.team.rows.map(u => [u.id, personLabel(u.name, u.email)])),
     [live.tables.team.rows])
-  /** the account managers on each client, for the card face */
-  const managersOf = useMemo(() => {
-    const byClient = new Map<string, string[]>()
-    const role = new Map(live.tables.team.rows.map(u => [u.id, u.role]))
-    for (const a of live.tables.assignments.rows) {
-      if (!managesClients(role.get(a.team_user_id))) continue   // a super admin on the client is its AM too (15 Sep 2026)
-      const name = names.get(a.team_user_id)
-      if (name) byClient.set(a.client_id, [...(byClient.get(a.client_id) ?? []), name])
-    }
-    return (clientId: string) => byClient.get(clientId) ?? []
-  }, [live.tables.assignments.rows, live.tables.team.rows, names])
+  /** how many comments this person can read on each job: the client's and the team's, by the one rule the job uses */
+  const commentsOn = useMemo(() => {
+    const out = new Map<string, number>()
+    if (!viewer) return out
+    for (const c of visibleComments(viewer.role as Role, viewer.id, live.tables.itemComments.rows.map(c => ({
+      item_id: c.item_id, author_id: c.author_id, visibility: String(c.visibility ?? 'internal'), assigned_to: c.assigned_to ?? null, parent_id: c.parent_id ?? null, id: c.id,
+    })) as never[]) as { item_id: string }[]) out.set(c.item_id, (out.get(c.item_id) ?? 0) + 1)
+    return out
+  }, [live.tables.itemComments.rows, viewer])
 
   const allCards = useMemo(() => {
     if (!viewer) return [] as BoardCardRow[]
@@ -153,7 +153,8 @@ export default function EditorPage() {
     // with files or without, and the version (16 Sep 2026)
     files: mayFilter ? filter.files ?? null : null,
     version: mayFilter ? filter.version ?? null : null,
-  }), [mayFilter, filter.client, filter.person, filter.files, filter.version, clientRows, peopleRows])
+    priority: mayFilter ? filter.priority ?? null : null,
+  }), [mayFilter, filter.client, filter.person, filter.files, filter.version, filter.priority, clientRows, peopleRows])
   const filterNames = {
     person: chosen.person ? (who.get(chosen.person)?.name ?? null) : null,
     client: chosen.client ? (clientNames.get(chosen.client) ?? null) : null,
@@ -184,10 +185,7 @@ export default function EditorPage() {
     <div className="flex flex-col gap-4">
       <PageTitle
         title="Editor"
-        // ONE LINE (the owner, 22 Oct 2026: "u need to revamp this whole page") — the columns say the rest
-        summary={isManager
-          ? `Everything still being made: ${EDITOR_LANE_WORDS}.`
-          : `Your cards: ${EDITOR_LANE_WORDS}. Press "I am on it" when one lands, hand in the finished files on the card, tick your checks and submit.`}
+        summary={isManager ? 'Every job being made. Press one to open it.' : 'Your jobs. Press one to open it.'}
         actions={viewer && !brand && (
           <div className="flex flex-wrap items-center gap-2">
             <ArchivedToggle count={archivedRows.length} open={showArchived} onToggle={() => setShowArchived(v => !v)} />
@@ -195,7 +193,7 @@ export default function EditorPage() {
             {canCreate && (
               <Button onClick={() => setNewOpen(true)}
                 className="h-10 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90">
-                <Plus className="h-4 w-4" /> New card
+                <Plus className="h-4 w-4" /> New job
               </Button>
             )}
           </div>
@@ -207,33 +205,30 @@ export default function EditorPage() {
       {brand ? (
         <BrandTab brand={brand} />
       ) : !ready ? (
-        <div className="grid gap-2.5 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-48 w-full rounded-card" />)}
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-card" />)}
         </div>
       ) : showArchived ? (
         <ArchivedList kind="card" rows={archivedRows} empty="Nothing archived. A card you archive from its menu waits here, off this page and the client's portal, until you bring it back." />
       ) : (
-        <Board
+        <JobList
           cards={cards}
           viewer={viewer}
-          page="editor"
+          team={live.tables.team.rows}
           names={names}
-          managersOf={managersOf}
-          kinds={live.tables.workKinds.rows}
           today={today}
-          onOpen={c => router.push(`/dashboard/editor/${c.id}`)}
+          commentsOn={commentsOn}
           initialColumn={column}
           show={show}
           onClearShow={clearShow}
-          ariaLabel="Your cards, by stage"
           onAcknowledge={acknowledge}
           filters={mayFilter ? (
             <BoardFilters clients={clientRows} people={peopleRows} value={chosen}
               onClient={filter.setClient} onPerson={filter.setPerson} onClear={filter.clear}
               onFiles={filter.setFiles} onVersion={filter.setVersion} onPriority={filter.setPriority} />
           ) : undefined}
+          narrowed={hasFilters(chosen)}
           filterNote={filterWords(chosen, filterNames, cards.length, allCards.length)}
-          laneEmpty={label => filteredEmpty(label, chosen, filterNames)}
         />
       )}
 

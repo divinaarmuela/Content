@@ -13,11 +13,11 @@ import { useRow, useTable } from '@/lib/db-client'
 import type { EncodeJob } from '@/lib/db-types'
 import HoverClip from '../../../components/media/HoverClip'
 import { encoderStills, needsPreviewCopy, playableUrl } from '../../../lib/playable-core'
-import type { Batch, Client, ContentItem, DriveSeen, DriveSource, TeamUser, WorkKind } from '@/lib/db-types'
+import type { Batch, Client, ContentItem, ItemComment, DriveSeen, DriveSource, TeamUser, WorkKind } from '@/lib/db-types'
 import { STEPS, agoWords, initialsOfName, isEditorCard, stepOf, videoNext, type NextTone } from '../../../lib/editor-preview-core'
 import { KIND_WORDS, OPEN_STATES, STATE_WORDS, gradeStanding, isFootage, isVideo, stageRule, type CutKind, type SeenState } from '../../../lib/drive-scan-core'
 import { assetHistory, assetIdOf, currentFiles, finalFilesOf, isRetiredAt } from '../../../lib/final-files-core'
-import { roundOf } from '../../../lib/edit-round-core'
+import { handInRound, roundOf, versionLabel } from '../../../lib/edit-round-core'
 import { clipApprovalsOf } from '../../../lib/clip-approvals-core'
 import { gradedRoundOf, needsColourGrade } from '../../../lib/colour-grade-core'
 import { formatBytes } from '../../../lib/drive-pull-core'
@@ -25,7 +25,13 @@ import { stackVersions, type Stack, type StackFile } from '../../../lib/version-
 import { editingPortalPath, portalHasWork } from '../../../lib/editing-portal-core'
 import { onePortalPath, workTab } from '../../../lib/one-portal-core'
 import { ColourGradePanel } from '../../board/ColourGradePanel'
-import { HolderTransfer, ManagerActions } from '../../board/CardAnswers'
+import { ManagerActions } from '../../board/CardAnswers'
+import { DriveHandInDialog, DriveHandInStatus, DriveLinkBox } from '../../board/DriveHandIn'
+import { resubmitRefusal } from '../../../lib/drive-handin-core'
+import { FILE_STATE_WORDS, fileStates, jobFiles, type FileState } from '../../../lib/job-list-core'
+import { visibleComments } from '../../../lib/comment-access-core'
+import type { Role } from '../../../lib/identity-core'
+import EditorSelect from '../EditorSelect'
 import FilesToWorkFrom from '../../board/FilesToWorkFrom'
 import { usesMakerDrawer } from '../../../lib/card-sheet-core'
 import { shootCardId } from '../../../lib/deliverable-group-core'
@@ -54,7 +60,7 @@ export default function EditorCard() {
   const router = useRouter()
   const { allowed, me } = usePreviewAccess(true)
   const { row: item, loading } = useRow<ContentItem>('content_items', allowed ? id : null)
-  const { row: client } = useRow<Client>('clients', item?.client_id ? String(item.client_id) : null)
+  const { row: client, loading: clientLoading } = useRow<Client>('clients', item?.client_id ? String(item.client_id) : null)
   const { row: kind, loading: kindLoading } = useRow<WorkKind>('work_kinds', item?.work_kind_id ? String(item.work_kind_id) : null)
   const { row: shoot } = useRow<Batch>('batches', item?.batch_id ? String(item.batch_id) : null)
   const team = useTable<TeamUser>('team_users', { enabled: allowed })
@@ -117,23 +123,33 @@ export default function EditorCard() {
   return (
     <PreviewFrame tabs={false} classicHref={`/dashboard/editor/${id}/classic`} title={item.title} summary={
       <span className="inline-flex flex-wrap items-center gap-2">
-        <span>{client?.name ?? 'No client'}</span>
+        <span>{client?.name ?? (item.client_id && clientLoading ? 'Loading the client…' : 'No client')}</span>
         <span aria-hidden>·</span>
-        {holder
-          ? <span className="inline-flex items-center gap-1.5"><Initials name={holder.name || holder.email} /> {holder.name || holder.email}</span>
-          : <span className="text-muted-foreground">Nobody holds it</span>}
+        <span>{holder ? `Edited by ${holder.name || holder.email}` : 'No editor yet'}</span>
       </span>
     }>
       <Link href="/dashboard/editor" className="mb-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Editor</Link>
+      {/* WHO EDITS IT, CHANGED HERE BY ANYONE (24 Dec 2026) — and the client's own view of the job for whoever writes to them */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        {me && (
+          <label className="flex w-full items-center gap-3 text-[14px] font-semibold sm:w-auto">Editor
+            <EditorSelect item={item} team={team.rows} viewer={{ id: me.id, role: me.role }} label="Editor" className="sm:w-64" />
+          </label>
+        )}
+        {portalLink && (me?.role === 'account_manager' || me?.role === 'super_admin') && (
+          <Button asChild variant="outline" className="h-11 rounded-full px-5 text-[14px] font-semibold md:h-10">
+            <a href={portalLink} target="_blank" rel="noreferrer">See what the client sees <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden /></a>
+          </Button>
+        )}
+      </div>
       <Stepper status={item.status} />
       {/* THE CARD'S BUTTONS, AT THE TOP (the owner, 22 Oct 2026: "the actions should be there and not in the bottom") —
           the same ones the classic card had, so the process does not change */}
       <div className="mt-4 overflow-hidden rounded-card border border-border bg-card">
-        {me && maker && <HolderTransfer item={item} viewer={{ id: me.id, role: me.role }} />}
         {me && !maker && (
           <>
             <ColourGradePanel item={item as never} mayGrade={me.role === 'account_manager' || me.role === 'super_admin' || (me as { colourist?: boolean }).colourist === true} />
-            <ManagerActions item={item} client={client ?? null} kindSlug={kindSlug} portalLink={portalLink}
+            <ManagerActions item={item} client={client ?? null} kindSlug={kindSlug} portalLink={portalLink} editorAbove
               viewer={{ id: me.id, role: me.role, quality_reviewer: (me as { quality_reviewer?: boolean }).quality_reviewer === true, colourist: (me as { colourist?: boolean }).colourist === true }} />
           </>
         )}
@@ -295,6 +311,22 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
   const round = roundOf(item)
   const gradedThisRound = gradedRoundOf(item) === round
   const approvedFiles = new Set(clipApprovalsOf(item).map(a => a.file_id))
+  const [relink, setRelink] = useState(false)
+  // each video's own tag, by the rule the job list counts with (job-list-core)
+  const states = useMemo(() => fileStates(item as never), [item])
+  // how many comments sit on each video, over all its versions
+  const byItem = useMemo(() => ({ item_id: item.id }), [item.id])
+  const { rows: said } = useTable<ItemComment>('item_comments', { by: byItem })
+  const saidOn = useMemo(() => {
+    const m = new Map<string, number>()
+    if (!me) return m
+    const assetOf = new Map(finalFilesOf(item as never).map(f => [f.id, assetIdOf(f)]))
+    for (const c of visibleComments(me.role as Role, me.id, said.map(c => ({ ...c, visibility: String(c.visibility ?? 'internal') })) as never[]) as { video_file_id?: string | null }[]) {
+      const a = c.video_file_id ? assetOf.get(c.video_file_id) : null
+      if (a) m.set(a, (m.get(a) ?? 0) + 1)
+    }
+    return m
+  }, [said, item, me])
   const current = currentFiles(item)
   const posted = useMemo(() => postedFiles(item, posts), [item, posts])
   const scheduled = useMemo(() => scheduledFiles(item, posts), [item, posts])
@@ -402,7 +434,13 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
     return (
       <section className="rounded-card border border-border bg-surface p-5">
         <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Film className="h-4 w-4" aria-hidden /> Videos</h2>
-        <p className="mt-2 text-[14px] text-muted-foreground">No videos yet — they show here as soon as the editor puts them in the card’s Drive link.</p>
+        {me && currentFiles(item).length === 0 && resubmitRefusal(item) === null ? (
+          <div className="mt-3 flex flex-col gap-3">
+            <p className="text-[14px]">Submit the finished files. Paste the Drive link and every video in it comes in as {versionLabel(item as never, handInRound(item as never))}.</p>
+            <DriveLinkBox item={item} round={handInRound(item as never)} label={versionLabel(item as never, handInRound(item as never))} />
+            <DriveHandInStatus item={item as never} />
+          </div>
+        ) : <p className="mt-2 text-[14px] text-muted-foreground">No videos yet. They show here once the finished files are submitted.</p>}
         {/* another card's videos are not listed here at all (the owner, 23 Oct 2026: "open the card whats that") */}
       </section>
     )
@@ -436,10 +474,17 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
           )}
         </div>
       )}
+      <DriveHandInDialog open={relink} onOpenChange={setRelink} item={item as never} replaces={jobFiles(item as never).length}
+        round={handInRound(item as never)} label={versionLabel(item as never, handInRound(item as never))} />
       <div>
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <DriveHandInStatus item={item as never} />
+        <header className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[16px] font-semibold"><Film className="h-4 w-4" aria-hidden /> Videos <span className="text-muted-foreground">({stacks.length})</span></h2>
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            {/* CHANGED THEIR MIND (the owner, 24 Dec 2026): a different link takes the place of these videos. Pressed when it
+                cannot be, it says why and what to do first — never a missing button */}
+            <Button size="sm" variant="outline" className="h-9 rounded-full px-4 text-[13px] font-semibold"
+              onClick={() => { const no = resubmitRefusal(item); if (no) toast.info(no); else setRelink(true) }}>Submit a different Drive link</Button>
             <AiScanning n={rows.filter(r => r.state === 'new' || r.state === 'scanning').length} />
             {stacks.filter(x => x.entries.some(e => e.source === 'card')).length < 2 ? null : selecting
               ? <>
@@ -518,11 +563,14 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
                               so its a lot easier" — and "badges are being overlapped"): the badges that come by themselves sit at
                               the picture's foot, clear of the buttons at its top; the tags people add are under the name */}
                           <StatusBadges graded={!!s.latest.graded}
-                            approved={!!info(s).file && (approvedFiles.has(info(s).file!.id) || ['approved_for_scheduling', 'scheduled', 'published'].includes(String(item.status)))}
+                            state={info(s).file ? states.get(assetIdOf(info(s).file!)) ?? null : null}
                             auto={info(s).file ? chipsOf(item, assetIdOf(info(s).file!), info(s).file!.id, posted, scheduled).filter(c => c.auto) : []} />
                         </span>
                         <span className="flex flex-col gap-1 p-2">
                           <span className="truncate text-[13px] font-semibold">{s.title}</span>
+                          {!!info(s).file && (saidOn.get(assetIdOf(info(s).file!)) ?? 0) > 0 && (
+                            <span className="text-[12px] text-muted-foreground">{saidOn.get(assetIdOf(info(s).file!))} {saidOn.get(assetIdOf(info(s).file!)) === 1 ? 'comment' : 'comments'}</span>
+                          )}
                           {/* no tag under a video at all (the owner, 23 Oct 2026: "each video tags shouldnt be there") — its name only */}
                         </span>
                       </button>
@@ -538,7 +586,7 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
                       {!selecting && info(s).file && (
                         <button type="button" onClick={() => { replaceFor.current = info(s).file!; replaceInput.current?.click() }}
                           className="absolute right-1.5 top-1.5 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-semibold text-background shadow opacity-90 hover:opacity-100">
-                          + New version
+                          Replace
                         </button>
                       )}
                       {!selecting && info(s).file && me && deleteRefusal(item as never, info(s).file!.id, { id: me.id, role: me.role }) === null && (
@@ -579,8 +627,8 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
 }
 
 /** the badges that come by themselves, at the foot of a video's picture — one size, one row, nothing over them */
-function StatusBadges({ graded, approved, auto }: { graded: boolean; approved: boolean; auto: { tag: string; older?: boolean; at?: string | null }[] }) {
-  if (!graded && !approved && auto.length === 0) return null
+function StatusBadges({ graded, state, auto }: { graded: boolean; state: FileState | null; auto: { tag: string; older?: boolean; at?: string | null }[] }) {
+  if (!graded && !state && auto.length === 0) return null
   const pill = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold shadow-sm'
   return (
     <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1 bg-gradient-to-t from-black/50 to-transparent p-1.5 pt-6">
@@ -594,7 +642,11 @@ function StatusBadges({ graded, approved, auto }: { graded: boolean; approved: b
           <Hourglass className="h-3 w-3" aria-hidden />{c.at ? `Scheduled · ${new Date(c.at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short' })}` : 'Scheduled'}
         </span>
       ))}
-      {approved && <span className={`${pill} bg-accent-green text-white`}><Check className="h-3 w-3" aria-hidden />Approved</span>}
+      {state && (
+        <span className={`${pill} ${state === 'approved' ? 'bg-accent-green text-white' : state === 'fix' ? 'bg-accent-red text-white' : state === 'client' ? 'bg-tint-blue text-foreground' : state === 'grade' ? 'bg-muted text-foreground' : 'bg-tint-amber text-foreground'}`} data-file-state={state}>
+          {state === 'approved' && <Check className="h-3 w-3" aria-hidden />}{FILE_STATE_WORDS[state]}
+        </span>
+      )}
       {graded && <span className={`${pill} bg-tint-green text-foreground`}>Graded</span>}
     </span>
   )

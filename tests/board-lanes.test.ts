@@ -18,11 +18,11 @@ describe('the three pages hand the board their page, and the board makes the lan
   // card per shoot in the playbook's own columns (11 Sep 2026)
   // Post approval draws POSTS, not this board of cards (the posting rebuild,
   // 29 Sep 2026): its lanes are pinned in tests/post-approval-page.test.ts
-  it.each([
-    ['app/dashboard/editor/page.tsx', 'editor'],
-  ])('%s says page="%s" and passes no column list', (rel, page) => {
-    const src = code(read(rel))
-    expect(src).toContain(`page="${page}"`)
+  // the Editor page draws one list of jobs, no columns at all (the owner, 24 Dec 2026)
+  it('the Editor page draws the job list and no board', () => {
+    const src = code(read('app/dashboard/editor/page.tsx'))
+    expect(src).toContain('<JobList')
+    expect(src).not.toContain('<Board\n')
     expect(src).not.toMatch(/columns=\{/)
     expect(src).not.toMatch(/pageColumns/)
     // Posted keeps the last two weeks: every page passes today into pageCards

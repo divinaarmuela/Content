@@ -21,7 +21,7 @@ export function BrandTabs({ brand }: { brand: string | null }) {
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-full px-5 text-[13px] font-semibold transition-colors sm:min-h-9 ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`
   return (
     <nav aria-label="Cards or brand" className="flex w-fit rounded-full border border-border bg-surface p-1">
-      <Link href={path} aria-current={!brand ? 'page' : undefined} className={tab(!brand)}>Cards</Link>
+      <Link href={path} aria-current={!brand ? 'page' : undefined} className={tab(!brand)}>{path === '/dashboard/editor' ? 'Jobs' : 'Cards'}</Link>
       <Link href={`${path}?brand=all`} aria-current={brand ? 'page' : undefined} className={tab(!!brand)}>Brand</Link>
     </nav>
   )

@@ -4,7 +4,7 @@ import { requireRole, authzErrorResponse } from '../../../../../lib/authz'
 import { loadItemForUser } from '../../../../../lib/production-access'
 import { canEditItemFields } from '../../../../../lib/item-edit-core'
 import { listDriveHandIn, startDriveHandIn } from '../../../../../lib/drive-handin'
-import { defaultMap } from '../../../../../lib/drive-handin-core'
+import { defaultMap, resubmitRefusal } from '../../../../../lib/drive-handin-core'
 
 /**
  * A VERSION HANDED IN FROM GOOGLE DRIVE (the owner, 30 Sep 2026) — drive-handin-core.ts has the why.
@@ -48,10 +48,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const user = await requireRole('scheduler')
       const { id } = await params
       const item = await loadItemForUser(user, id)
-      if (!canEditItemFields(user, item) && !gradesIt(user, item)) {
+      const body = await req.json().catch(() => ({})) as { url?: unknown; ids?: unknown; map?: unknown }
+      // a whole link is anyone's on the team who can open the job, first time or changing their mind (24 Dec 2026)
+      const wholeLink = user.role !== 'client' && !Array.isArray(body.ids) && resubmitRefusal(item) === null
+      if (!wholeLink && !canEditItemFields(user, item) && !gradesIt(user, item)) {
         return NextResponse.json({ error: 'Only whoever holds this card — or a manager — can hand in its files' }, { status: 403 })
       }
-      const body = await req.json().catch(() => ({})) as { url?: unknown; ids?: unknown; map?: unknown }
       const started = await startDriveHandIn(user, item as never, body)
       if (!started.ok) return NextResponse.json({ error: started.error }, { status: started.status })
       return NextResponse.json({ ok: true, round: started.round, hand_in: started.handIn })

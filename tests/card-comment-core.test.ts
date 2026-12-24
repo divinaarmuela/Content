@@ -68,7 +68,8 @@ describe('the editor drawer and the board card carry the thread (source pins)', 
     const src = readFileSync('app/dashboard/board/EditorCardDrawer.tsx', 'utf8')
     // ONE comments section, drawn by the same component on both drawers (the
     // owner, 13 Sep 2026: "make them the same UI")
-    expect(src).toMatch(/<CardSaid/)
+    // …the job's own is every comment in one list, each with its video and version (24 Dec 2026)
+    expect(src).toMatch(/<JobComments/)
     expect(readFileSync('app/dashboard/board/PostApprovalDetail.tsx', 'utf8')).toMatch(/<CardSaid/)
     expect(readFileSync('app/dashboard/board/CardSaid.tsx', 'utf8')).toMatch(/What was said/)
     expect(src).toMatch(/visibleComments\(/)

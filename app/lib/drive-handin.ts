@@ -5,7 +5,7 @@ import type { TeamUser } from './authz'
 import { filesOf, pullInFlight } from './drive-pull-core'
 import { readDriveTarget, startPull, type DriveTargetFile } from './drive-pull'
 import {
-  DRIVE_WATCH_STATUSES, NOT_SHARED_WORDS, driveHandInsOf, driveLinkTarget, handInPullId, handInRefusal, mergeDriveHandIn, pendingHandIn,
+  DRIVE_WATCH_STATUSES, NOT_SHARED_WORDS, resubmitRefusal, driveHandInsOf, driveLinkTarget, handInPullId, handInRefusal, mergeDriveHandIn, pendingHandIn,
   sanitiseMap, sanitisePicked, settledHandIn, withHandIn, type DriveHandIn, type MergeResult,
 } from './drive-handin-core'
 import { LOOKING_STATUSES, finalFilesChangeRefusal, finalFilesOf, needsAdoption } from './final-files-core'
@@ -58,7 +58,9 @@ export async function startDriveHandIn(user: TeamUser, item: ContentItem, body: 
   const manager = user.role === 'account_manager' || user.role === 'super_admin' || colourist
   // a file uploaded into the card's own Drive folder may be swapped in at any step before approval (the owner, 22 Oct
   // 2026: "in any step of this cards anyone should be able to swap in a new version") — card-upload.ts
-  const mayChange = manager || opts.anyStage === true || opts.anyTime === true
+  // …and a whole new link is anyone's until the quality check has passed the files on (resubmitRefusal, 24 Dec 2026)
+  const resubmit = !Array.isArray(body.ids) && resubmitRefusal(item as never) === null
+  const mayChange = manager || opts.anyStage === true || opts.anyTime === true || resubmit
   // …and at ANY stage, approved too (the owner, 22 Oct 2026: "we can enter files at any given time")
   const anyTime = opts.anyTime === true
   const refusal = anyTime ? null : handInRefusal(item as never, mayChange)
@@ -87,12 +89,15 @@ export async function startDriveHandIn(user: TeamUser, item: ContentItem, body: 
   const handIn: DriveHandIn = {
     id: `${pull}#${now}`, pull_id: pull, link: listing.url, drive_ids: picked.ids, names, map, round, ...(whole ? { whole: true } : {}),
     by: user.id, manager: mayChange, requested_at: now, status: 'copying', ...(anyTime ? { any_time: true } : {}), ...(opts.toClient ? { to_client: true } : {}),
+    ...(resubmit && !manager && !opts.anyStage && !anyTime ? { resubmit: true } : {}),
   }
   const items = table<ContentItem>('content_items')
   const put = await items.claim(item.id, cur => {
     if (!cur) return null
     // the card moved on since it was loaded (approved, with the client): refused inside the write too
     if (!anyTime && handInRefusal(cur as never, mayChange)) return null
+    // …and one let in only as a new link stops being so the moment the job goes on to the grade or the client
+    if (resubmit && !manager && !opts.anyStage && !anyTime && resubmitRefusal(cur as never)) return null
     // a hand-in left 'copying' whose copy is not running any more is superseded by this one
     const list = driveHandInsOf(cur as never).map(h => (h.status === 'copying' ? { ...h, status: 'failed' as const, error: 'Replaced by a newer hand-in from Drive', settled_at: now } : h))
     return { ...cur, drive_handins: withHandIn(list, handIn), updated_at: now } as unknown as ContentItem
@@ -172,6 +177,10 @@ export async function settleDriveHandIn(pullId: string): Promise<{ settled: bool
     // the meantime, the folder is frozen and these files are not put on it
     if (result.ok && h.auto && (!DRIVE_WATCH_STATUSES.includes(String((cur as { status?: unknown }).status ?? '')) || round !== h.round)) {
       result = { ok: false, error: 'New files from the Drive folder were not added — the card moved on past the quality check while they copied. Hand them in again if they are needed.', failed: [] }
+    }
+    // SUBMITTED AGAIN, AND THE JOB MOVED ON WHILE IT COPIED: never swapped under the client or the colourist
+    if (result.ok && h.resubmit === true && resubmitRefusal(cur as never)) {
+      result = { ok: false, error: `The new files were not put on the job. ${resubmitRefusal(cur as never)}.`, failed: [] }
     }
     if (result.ok) {
       // the same server rules a save of the list follows (the audit of 25 Sep 2026)

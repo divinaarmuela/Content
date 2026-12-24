@@ -9,7 +9,7 @@ import { isMarkedDone, mayMarkDone } from '@/app/lib/done-core'
 import { AlertTriangle, Check, ExternalLink, FolderDown, Pencil, Upload, X } from 'lucide-react'
 import { DriveHandInDialog, DriveHandInStatus } from './DriveHandIn'
 import { seesClientWords, visibleComments } from '../../lib/comment-access-core'
-import CardSaid from './CardSaid'
+import JobComments from './JobComments'
 import { managesClients, personLabel, type Role } from '../../lib/identity-core'
 import { Button } from '@/components/ui/button'
 import { useRow, useTable } from '@/lib/db-client'
@@ -82,7 +82,7 @@ const outlineBtn = 'inline-flex h-11 items-center gap-1.5 rounded-full border bo
 const ghostBtn = 'h-11 rounded-full px-4 text-[14px] font-semibold'
 const field = 'min-h-11 rounded-inner border border-border bg-surface px-3 text-[14px] font-normal'
 
-const ED_TABS = ['brief', 'work', 'comments', 'brand', 'history'] as const
+const ED_TABS = ['comments', 'brief', 'work', 'brand', 'history'] as const
 
 export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false }: {
   id: string
@@ -121,29 +121,13 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
     })) as unknown as (ItemComment & { visibility: string; assigned_to: string | null; parent_id: string | null })[])
       .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
   }, [comments, me])
-  // COMMENTS ON A CLIP LIVE ON THE CLIP (the owner, 16 Sep 2026: "the main
-  // card's comments are confusing — we might have multiple comments per
-  // version and it gets clunky and full; make sure it links to them
-  // instead"): the card's thread keeps only what was said about the card;
-  // each clip that has comments is one line with a count and the link to
-  // its page, where the comments sit on the timeline
-  const clipThreads = useMemo(() => {
-    const m = new Map<string, { id: string; name: string; count: number; last: string }>()
-    for (const c of thread) {
-      const fid = (c as { video_file_id?: string | null }).video_file_id
-      if (!fid) continue
-      const e = m.get(fid) ?? { id: fid, name: (c as { video_file_name?: string | null }).video_file_name || 'A clip', count: 0, last: String(c.created_at ?? '') }
-      e.count += 1
-      e.last = String(c.created_at ?? e.last)
-      m.set(fid, e)
-    }
-    return [...m.values()].sort((a, b) => b.last.localeCompare(a.last))
-  }, [thread])
-  // a note that only repeats a clip's comment is that comment, drawn on the clip (22 Sep 2026)
-  const cardThread = useMemo(() => withoutRepeatedNotes(thread as { body?: string | null; video_file_id?: string | null }[]).filter(c => !c.video_file_id) as typeof thread, [thread])
+  // EVERY COMMENT IN ONE LIST, EACH SAYING ITS VIDEO AND VERSION (the owner, 24 Dec 2026: "i thought we would know the
+  // comments too which video its comment and which version right"). From 16 Sep the clips' comments were only a count
+  // and a link here. A note that only repeats a clip's comment is still drawn once, on the clip (22 Sep 2026).
+  const said = useMemo(() => withoutRepeatedNotes(thread as { body?: string | null; video_file_id?: string | null }[]) as typeof thread, [thread])
   const [note, setNote] = useState('')
   // THE CARD IN TABS (21 Sep 2026) — CardTabs.tsx says why; the sections below are where they were
-  const [tab, setTab] = useCardTab('editor', ED_TABS, 'brief')
+  const [tab, setTab] = useCardTab('job', ED_TABS, 'comments')
   const [sendingNote, setSendingNote] = useState(false)
   const [toClient, setToClient] = useState(false)
   const isManager = me?.role === 'account_manager' || me?.role === 'super_admin'
@@ -629,7 +613,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
                 </Button>
               ) : (
                 <Button className={primaryBtn} disabled={busy}
-                  onClick={() => document.getElementById('ed-qc')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                  onClick={() => { setTab('work'); setTimeout(() => document.getElementById('ed-qc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>
                   <Check className="h-4 w-4" aria-hidden /> {roundLabel(handInRound(item as never))} is on the card — tick the checks and submit
                 </Button>
               )}
@@ -719,9 +703,9 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
       </div>
 
       <CardTabs label="The card" value={tab} onChange={setTab} tabs={[
+        { key: 'comments', label: 'Comments', count: said.length },
         { key: 'brief', label: 'Brief' },
         { key: 'work', label: 'Your work' },
-        { key: 'comments', label: 'Comments', count: cardThread.length + clipThreads.reduce((n, t) => n + t.count, 0) },
         { key: 'brand', label: 'Brand' },
         { key: 'history', label: 'What happened', count: history.length },
       ]} />
@@ -1126,36 +1110,17 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
       </div>
 
       <div role="tabpanel" className={tabPanel(tab === 'comments')}>
-      {/* ── 7a. what was said on each clip: one line per clip, the comments on the clip's page ── */}
-      {clipThreads.length > 0 ? (
-        <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-clip-threads">
-          <p id="ed-clip-threads" className={H2}>Comments on the clips</p>
-          <ul className="flex flex-col gap-1">
-            {clipThreads.map(t => (
-              <li key={t.id}>
-                <Link href={reviewPath(item.id, t.id, t.name)} className="flex min-h-11 items-center gap-2 rounded-inner border border-border px-3 text-[13px] hover:bg-muted">
-                  <span className="min-w-0 flex-1 truncate font-semibold" title={t.name}>{t.name}</span>
-                  <span className="shrink-0 text-muted-foreground">{t.count} {t.count === 1 ? 'comment' : 'comments'} · last {formatInZone(t.last, zone, 'short') ?? ''}</span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* ── 7. what was said — the same section the Post approval drawer draws ── */}
-      <section className="border-b border-border" aria-label="What was said">
-        <CardSaid
-          rows={cardThread as never}
-          itemId={item.id}
+      {/* ── 7. what was said, on the whole job and on every video ── */}
+      <section aria-label="Comments">
+        <JobComments
+          rows={said as never} item={item as never}
           nameOf={nameOf} roleOf={uid => team.find(u => u.id === uid)?.role ?? null} meId={me?.id}
           when={iso => formatInZone(iso, zone, 'short') ?? ''}
           isManager={isManager} clientName={client?.name} readsClient={seesClientWords(me?.role ?? null)}
           draft={note} setDraft={setNote} sending={sendingNote} onSend={() => void sendNote()}
           toClient={toClient} setToClient={setToClient}
           mentionable={cardPeople(item, team as never, clientLinks as never, me?.id)}
-          placeholder={managers.length > 0 ? `Write to ${managers.map(m => m.name || m.email).join(', ')}…` : 'Write to the account manager…'}
+          placeholder={isManager ? 'Write a comment. Type @ to tag someone' : 'Write to the account manager. Type @ to tag someone else'}
         />
       </section>
 
