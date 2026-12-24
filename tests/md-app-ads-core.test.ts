@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   TEST_CAMPAIGN_NAME, grantedPermissions, mayDeleteCampaign, missingAdsPermissions, monthTimeRange, parseAdAccounts,
-  parseCampaignInsights, parseCampaigns, parseUserToken, recordedIds, testCampaignParams, totalsOf,
+  parseCampaignInsights, parseCampaigns, parseUserToken, recordedIds, testCampaignParams, campaignStatusWords, parseAccountTotals, viewOnlyAccount,
 } from '../app/lib/md-app-ads-core'
 
 describe('MD App ads, the pure rules (9 Nov 2026)', () => {
@@ -31,7 +31,23 @@ describe('MD App ads, the pure rules (9 Nov 2026)', () => {
       actions: [{ action_type: 'lead', value: '7' }, { action_type: 'onsite_conversion.lead_grouped', value: '7' }, { action_type: 'link_click', value: '40' }, { action_type: 'purchase', value: '2' }],
     }] })
     expect(rows).toEqual([{ campaignId: '1', name: 'Leads', impressions: 1000, reach: 800, clicks: 40, spend: 120.5, conversions: 9 }])
-    expect(totalsOf(rows)).toEqual({ impressions: 1000, reach: 800, clicks: 40, spend: 120.5, conversions: 9 })
+  })
+  it('counts one purchase once, though Meta names it twice', () => {
+    const [r] = parseCampaignInsights({ data: [{ campaign_id: '1', actions: [{ action_type: 'purchase', value: '3' }, { action_type: 'offsite_conversion.fb_pixel_purchase', value: '3' }, { action_type: 'contact', value: '1' }] }] })
+    expect(r.conversions).toBe(4)
+  })
+  it('takes the totals from Meta\'s account row, and zeros when nothing ran', () => {
+    expect(parseAccountTotals({ data: [{ impressions: '10', reach: '7', clicks: '2', spend: '5.25', actions: [{ action_type: 'lead', value: '1' }] }] }))
+      .toEqual({ impressions: 10, reach: 7, clicks: 2, spend: 5.25, conversions: 1 })
+    expect(parseAccountTotals({ data: [] })).toEqual({ impressions: 0, reach: 0, clicks: 0, spend: 0, conversions: 0 })
+  })
+  it('ties Releeph to its own ad account and nobody else', () => {
+    expect(viewOnlyAccount('bf5bd2fe-7e0a-4d1a-9ff2-54e6a0571a91')).toBe('act_1119670301783249')
+    expect(viewOnlyAccount('c1')).toBeNull()
+    expect(viewOnlyAccount('constructor')).toBeNull()
+  })
+  it('says a campaign\'s status in plain words', () => {
+    expect(['ACTIVE', 'PAUSED', undefined].map(campaignStatusWords)).toEqual(['Running', 'Paused', '—'])
   })
   it('creates only a paused campaign with no budget', () => {
     const p = testCampaignParams()

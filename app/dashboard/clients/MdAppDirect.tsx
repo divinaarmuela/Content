@@ -151,7 +151,7 @@ export default function MdAppDirect({ clientId }: { clientId: string }) {
                   <div role="tablist" className="flex gap-1 border-b border-border">
                     {([['inbox', 'Inbox'], ['publish', 'Publish'], ['insights', 'Insights'], ['leads', 'Leads'], ['ads', 'Ads']] as const).map(([k, label]) => (
                       <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)}
-                        className={`-mb-px min-h-11 border-b-2 px-4 text-[14px] font-medium transition-colors ${tab === k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                        className={`-mb-px min-h-11 border-b-2 px-2.5 sm:px-4 text-[14px] font-medium transition-colors ${tab === k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                         {label}
                       </button>
                     ))}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { campaignStatusWords } from '@/app/lib/md-app-ads-core'
 
 /**
  * ADS (9 Nov 2026) — inside the Meta card. Connect ads (Facebook Login, the ads configuration) → pick the ad account →
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button'
  */
 
 type Account = { id: string; name: string; currency: string | null }
-type Status = { ready: boolean; latestMonth?: string | null; connection: { fb_user_name: string | null; connected_at: string; ad_account_id: string | null; granted: string[] | null } | null; accounts: Account[]; error: string | null }
+type Status = { ready: boolean; latestMonth?: string | null; connection: { fb_user_name: string | null; connected_at: string; ad_account_id: string | null; granted: string[] | null } | null; accounts: Account[]; viewOnly?: boolean; error: string | null }
 type Row = { campaignId: string; name: string; impressions: number; reach: number; clicks: number; spend: number; conversions: number }
 type Campaign = { id: string; name: string; status: string; objective: string | null }
 type Results = { rows: Row[]; totals: Omit<Row, 'campaignId' | 'name'>; campaigns: Campaign[]; testIds: string[] }
@@ -37,6 +38,11 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
   }, [clientId])
 
   const account = status && !('loadError' in status) ? status.connection?.ad_account_id ?? null : null
+
+  const viewOnly = !!status && !('loadError' in status) && status.viewOnly === true
+  const own = viewOnly && !('loadError' in status) ? status.accounts[0] ?? null : null
+  const currency = !status || 'loadError' in status ? null : status.accounts.find(a => a.id === account)?.currency ?? null
+  const money = (v: number) => `$${v.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   // Only the answer for the month on screen is shown (9 Nov 2026): the tab opens on last month and then switches to the
   // latest month with spend, and a late answer for the first month used to overwrite the second with zeros.
@@ -86,7 +92,7 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
     <div className="space-y-3 rounded-md border border-border p-3">
       <div>
         <h3 className="text-sm font-medium">Ads</h3>
-        <p className="text-xs text-muted-foreground">The ad account&apos;s results by month. The test campaign is created paused with no budget, so it never runs or spends.</p>
+        <p className="text-xs text-muted-foreground">{viewOnly ? 'This client’s Meta ads, month by month. View only: nothing here can change an ad or spend money.' : 'The ad account’s results by month. The test campaign is created paused with no budget, so it never runs or spends.'}</p>
       </div>
 
       {!status ? <p className="text-sm text-muted-foreground">Loading…</p>
@@ -100,13 +106,17 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
 
             {status.connection && (
               <div className="flex flex-wrap items-end gap-3">
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">Ad account
+                {viewOnly ? (
+                  <div className="flex flex-col gap-1 text-xs text-muted-foreground">Ad account
+                    <span className="flex h-9 items-center text-sm font-medium text-foreground">{own ? `${own.name}${own.currency ? ` (${own.currency})` : ''}` : 'Could not open it'}</span>
+                  </div>
+                ) : <label className="flex flex-col gap-1 text-xs text-muted-foreground">Ad account
                   <select className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={account ?? ''} disabled={!!busy}
                     onChange={e => e.target.value && void post('account', { action: 'account', accountId: e.target.value }, 'Ad account picked')}>
                     <option value="">Pick an ad account…</option>
                     {status.accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.currency ? ` (${a.currency})` : ''}</option>)}
                   </select>
-                </label>
+                </label>}
                 {account && (
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">Month
                     <select className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={month} onChange={e => { setMonthTouched(true); setMonth(e.target.value) }}>
@@ -122,7 +132,7 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
               : (
                 <>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {([['Impressions', n(results.totals.impressions)], ['Reach', n(results.totals.reach)], ['Clicks', n(results.totals.clicks)], ['Spend', `$${results.totals.spend.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`], ['Conversions', n(results.totals.conversions)]] as const).map(([label, value]) => (
+                    {([['Impressions', n(results.totals.impressions)], ['Reach', n(results.totals.reach)], ['Clicks', n(results.totals.clicks)], [currency ? `Spend (${currency})` : 'Spend', money(results.totals.spend)], ['Conversions', n(results.totals.conversions)]] as const).map(([label, value]) => (
                       <div key={label} className="rounded-md bg-muted/50 p-2">
                         <p className="text-[11px] text-muted-foreground">{label}</p>
                         <p className="text-base font-semibold">{value}</p>
@@ -133,16 +143,18 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
                     ? <p className="text-xs text-muted-foreground">No ads ran in {monthWords(month)}.</p>
                     : (
                       <div className="overflow-x-auto">
-                        <table className="w-full text-xs">
-                          <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-2">Campaign</th><th className="pr-2 text-right">Impressions</th><th className="pr-2 text-right">Reach</th><th className="pr-2 text-right">Clicks</th><th className="pr-2 text-right">Spend</th><th className="text-right">Conversions</th></tr></thead>
+                        <table className="w-full min-w-[620px] text-xs">
+                          <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-2">Campaign</th><th className="pr-2">Now</th><th className="pr-2 text-right">Impressions</th><th className="pr-2 text-right">Reach</th><th className="pr-2 text-right">Clicks</th><th className="pr-2 text-right">Spend</th><th className="text-right">Conversions</th></tr></thead>
                           <tbody>{results.rows.map(r => (
-                            <tr key={r.campaignId} className="border-t border-border"><td className="py-1 pr-2">{r.name}</td><td className="pr-2 text-right">{n(r.impressions)}</td><td className="pr-2 text-right">{n(r.reach)}</td><td className="pr-2 text-right">{n(r.clicks)}</td><td className="pr-2 text-right">${r.spend.toFixed(2)}</td><td className="text-right">{n(r.conversions)}</td></tr>
+                            <tr key={r.campaignId} className="border-t border-border"><td className="py-1 pr-2">{r.name}</td><td className="whitespace-nowrap pr-2">{campaignStatusWords(results.campaigns.find(c => c.id === r.campaignId)?.status)}</td><td className="pr-2 text-right">{n(r.impressions)}</td><td className="pr-2 text-right">{n(r.reach)}</td><td className="pr-2 text-right">{n(r.clicks)}</td><td className="pr-2 text-right">{money(r.spend)}</td><td className="text-right">{n(r.conversions)}</td></tr>
                           ))}</tbody>
                         </table>
                       </div>
                     )}
 
-                  <div className="space-y-2 border-t border-border pt-2">
+                  {results.rows.length > 0 && <p className="text-xs text-muted-foreground">Reach at the top counts each person once, so it can be lower than the campaigns added together. Conversions are leads, purchases, sign-ups, contacts, bookings and applications that Meta recorded.</p>}
+
+                  {!viewOnly && <div className="space-y-2 border-t border-border pt-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void post('create', { action: 'create' }, 'Test campaign created (paused)')}>
                         {busy === 'create' ? 'Creating…' : 'Create test campaign (paused)'}
@@ -157,7 +169,7 @@ export default function MdAppAds({ clientId }: { clientId: string }) {
                         </Button>
                       </div>
                     ))}
-                  </div>
+                  </div>}
                 </>
               ))}
           </>

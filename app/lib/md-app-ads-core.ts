@@ -69,6 +69,18 @@ export function allowedAdAccounts<T extends { id: string }>(accounts: readonly T
 }
 
 /**
+ * A REAL CLIENT'S OWN AD ACCOUNT (24 Dec 2026, owner: "we can try for releeph"). Meta approved the app on the 28 Nov
+ * submission. A client listed here shows this ONE account, VIEW ONLY: nothing to pick, no test campaign, no writes.
+ * Tied by id, not by name, because the login behind the connection sees many clients' accounts.
+ */
+export const CLIENT_AD_ACCOUNT: Readonly<Record<string, string>> = {
+  'bf5bd2fe-7e0a-4d1a-9ff2-54e6a0571a91': 'act_1119670301783249', // Releeph → "releeph"
+}
+
+export const viewOnlyAccount = (clientId: string): string | null =>
+  Object.hasOwn(CLIENT_AD_ACCOUNT, clientId) ? CLIENT_AD_ACCOUNT[clientId] : null
+
+/**
  * The latest month that had spend, from /{act}/insights?time_increment=monthly&fields=spend (9 Nov 2026). The card opens
  * on it, so nobody — Meta's reviewer included — lands on a month of zeros because the account's ads are paused today.
  */
@@ -120,31 +132,38 @@ export type CampaignResult = { campaignId: string; name: string; impressions: nu
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
 
+/** Meta reports the same lead, purchase or sign-up under several action names, so each kind takes its largest count. */
+function conversionsOf(actions: unknown): number {
+  const acts: { action_type?: unknown; value?: unknown }[] = Array.isArray(actions) ? actions : []
+  const most = new Map<string, number>()
+  for (const a of acts) {
+    const t = a?.action_type
+    if (typeof t !== 'string' || !CONVERSION_TYPES.has(t)) continue
+    const kind = t.includes('lead') ? 'lead' : t.includes('purchase') ? 'purchase' : t.includes('complete_registration') ? 'registration' : t
+    most.set(kind, Math.max(most.get(kind) ?? 0, num(a.value)))
+  }
+  return [...most.values()].reduce((x, y) => x + y, 0)
+}
+
+/** /act_x/insights?level=account → the month's totals as Meta gives them. Reach is people, so adding campaigns up counts
+ *  a person once per campaign; only Meta's own account figure matches Ads Manager. */
+export function parseAccountTotals(json: unknown): Omit<CampaignResult, 'campaignId' | 'name'> {
+  const data = ((json ?? {}) as { data?: unknown }).data
+  const r = ((Array.isArray(data) ? data[0] : null) ?? {}) as Record<string, unknown>
+  return { impressions: num(r.impressions), reach: num(r.reach), clicks: num(r.clicks), spend: num(r.spend), conversions: conversionsOf(r.actions) }
+}
+
 /** /act_x/insights?level=campaign → one row per campaign. `lead` and `onsite_conversion.lead_grouped` describe the same
  *  leads, so a campaign's conversions take the larger of the two lead counts rather than adding them. */
 export function parseCampaignInsights(json: unknown): CampaignResult[] {
   const data = ((json ?? {}) as { data?: unknown }).data
   if (!Array.isArray(data)) return []
   return data.filter((r: any) => r && r.campaign_id).map((r: any) => {
-    const acts: { action_type: string; value: unknown }[] = Array.isArray(r.actions) ? r.actions : []
-    let leads = 0; let other = 0
-    for (const a of acts) {
-      if (!CONVERSION_TYPES.has(a?.action_type)) continue
-      if (a.action_type.includes('lead')) leads = Math.max(leads, num(a.value))
-      else other += num(a.value)
-    }
     return {
       campaignId: String(r.campaign_id), name: typeof r.campaign_name === 'string' ? r.campaign_name : String(r.campaign_id),
-      impressions: num(r.impressions), reach: num(r.reach), clicks: num(r.clicks), spend: num(r.spend), conversions: leads + other,
+      impressions: num(r.impressions), reach: num(r.reach), clicks: num(r.clicks), spend: num(r.spend), conversions: conversionsOf(r.actions),
     }
   })
-}
-
-export function totalsOf(rows: readonly CampaignResult[]): Omit<CampaignResult, 'campaignId' | 'name'> {
-  return rows.reduce((t, r) => ({
-    impressions: t.impressions + r.impressions, reach: t.reach + r.reach, clicks: t.clicks + r.clicks,
-    spend: Math.round((t.spend + r.spend) * 100) / 100, conversions: t.conversions + r.conversions,
-  }), { impressions: 0, reach: 0, clicks: 0, spend: 0, conversions: 0 })
 }
 
 export type Campaign = { id: string; name: string; status: string; objective: string | null; createdTime: string | null }
@@ -174,4 +193,17 @@ export function mayDeleteCampaign(campaign: Pick<Campaign, 'id' | 'name'> | null
 
 export function recordedIds(v: unknown): string[] {
   return Array.isArray(v) ? v.filter(isCampaignId) : []
+}
+
+/** Meta's campaign status in plain words */
+export function campaignStatusWords(status: string | null | undefined): string {
+  switch (status) {
+    case 'ACTIVE': return 'Running'
+    case 'PAUSED': return 'Paused'
+    case 'ARCHIVED': return 'Archived'
+    case 'DELETED': return 'Deleted'
+    case 'IN_PROCESS': return 'Being set up'
+    case 'WITH_ISSUES': return 'Has a problem'
+    default: return '—'
+  }
 }

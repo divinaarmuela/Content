@@ -6,7 +6,7 @@ import { mdAppReady, MdAppError, saveConnection } from './md-app'
 import { mdAppsecretProof, mdCodeExchangeUrl, mdErrorMessage, mdGraphUrl, mdRedactUrl, type MdAppReady } from './md-app-core'
 import {
   INSIGHT_FIELDS, grantedPermissions, isAdAccountId, isCampaignId, longLivedParams, mayDeleteCampaign, monthTimeRange,
-  allowedAdAccounts, visibleAdAccounts, eighteenMonthRange, latestMonthWithSpend, parseAdAccounts, parseCampaignInsights, parseCampaigns, parseUserToken, recordedIds, testCampaignParams, totalsOf,
+  visibleAdAccounts, eighteenMonthRange, latestMonthWithSpend, parseAdAccounts, parseCampaignInsights, parseAccountTotals, parseCampaigns, parseUserToken, recordedIds, testCampaignParams, viewOnlyAccount,
   type AdAccount, type Campaign, type CampaignResult,
 } from './md-app-ads-core'
 
@@ -73,23 +73,34 @@ async function authOf(clientId: string): Promise<{ auth: Auth; row: MdAppAd }> {
   return { auth: { token: decryptSecret(row.token_encrypted), appSecret: ready.env.appSecret }, row }
 }
 
-export async function adsStatus(clientId: string): Promise<{ connection: PublicAds | null; accounts: AdAccount[]; latestMonth: string | null; error: string | null }> {
+export async function adsStatus(clientId: string): Promise<{ connection: PublicAds | null; accounts: AdAccount[]; latestMonth: string | null; viewOnly: boolean; error: string | null }> {
+  const own = viewOnlyAccount(clientId)
+  const viewOnly = own !== null
   const row = await rows().get(clientId, { fresh: true }).catch(() => null)
-  if (!row) return { connection: null, accounts: [], latestMonth: null, error: null }
+  if (!row) return { connection: null, accounts: [], latestMonth: null, viewOnly, error: null }
   try {
     const { auth } = await authOf(clientId)
     // our team's login: our own ad account only; Meta's reviewer's own login: their own test ad accounts (9 Nov 2026)
-    const all = parseAdAccounts(await get(auth, 'me/adaccounts', { fields: 'id,name,account_status,currency', limit: 50 }))
-    const accounts = visibleAdAccounts(all, row.all_accounts === true)
+    // a real client listed in CLIENT_AD_ACCOUNT: that one account and nothing else (24 Dec 2026)
+    const fields = 'id,name,account_status,currency'
+    const accounts = own
+      ? parseAdAccounts({ data: [await get(auth, own, { fields })] })
+      : visibleAdAccounts(parseAdAccounts(await get(auth, 'me/adaccounts', { fields, limit: 50 })), row.all_accounts === true)
+    const accountId = own ?? row.ad_account_id
     // READ ONLY: which month to open on (latestMonthWithSpend); a failure just opens on last month
-    const latestMonth = row.ad_account_id && isAdAccountId(row.ad_account_id)
-      ? await get(auth, `${row.ad_account_id}/insights`, { fields: 'spend', time_increment: 'monthly', time_range: JSON.stringify(eighteenMonthRange(new Date())), limit: 30 })
+    const latestMonth = accountId && isAdAccountId(accountId)
+      ? await get(auth, `${accountId}/insights`, { fields: 'spend', time_increment: 'monthly', time_range: JSON.stringify(eighteenMonthRange(new Date())), limit: 30 })
         .then(latestMonthWithSpend).catch(() => null)
       : null
-    return { connection: publicRow(row), accounts, latestMonth, error: null }
+    return { connection: { ...publicRow(row), ad_account_id: accountId }, accounts, latestMonth, viewOnly, error: null }
   } catch (e) {
-    return { connection: publicRow(row), accounts: [], latestMonth: null, error: e instanceof Error ? e.message : 'Could not read the ad accounts' }
+    return { connection: publicRow(row), accounts: [], latestMonth: null, viewOnly, error: e instanceof Error ? e.message : 'Could not read the ad accounts' }
   }
+}
+
+/** a real client's ads are looked at, never changed from here */
+function assertNotViewOnly(clientId: string) {
+  if (viewOnlyAccount(clientId)) throw new MdAppError('This client\'s ads are view only here', 403)
 }
 
 /** the ad account must be one this login can see — never an id typed in from outside */
@@ -101,28 +112,30 @@ async function assertAccount(auth: Auth, accountId: string, all = false) {
 }
 
 export async function pickAccount(clientId: string, accountId: string): Promise<void> {
+  assertNotViewOnly(clientId)
   const { auth, row } = await authOf(clientId)
   await assertAccount(auth, accountId, row.all_accounts === true)
   await rows().claim(clientId, cur => (cur ? { ...cur, ad_account_id: accountId } : null))
 }
 
 /** READ ONLY: the month's results per campaign, and every campaign in the account */
-export async function adsResults(clientId: string, month: string): Promise<{ accountId: string; rows: CampaignResult[]; totals: ReturnType<typeof totalsOf>; campaigns: Campaign[]; testIds: string[] }> {
+export async function adsResults(clientId: string, month: string): Promise<{ accountId: string; rows: CampaignResult[]; totals: ReturnType<typeof parseAccountTotals>; campaigns: Campaign[]; testIds: string[] }> {
   const { auth, row } = await authOf(clientId)
-  const accountId = row.ad_account_id
+  const accountId = viewOnlyAccount(clientId) ?? row.ad_account_id
   if (!accountId || !isAdAccountId(accountId)) throw new MdAppError('Pick an ad account first', 409)
   const range = monthTimeRange(month)
   if (!range) throw new MdAppError('Pick a month', 400)
-  const [ins, camps] = await Promise.all([
-    get(auth, `${accountId}/insights`, { level: 'campaign', fields: INSIGHT_FIELDS.join(','), time_range: JSON.stringify(range), limit: 100 }),
-    get(auth, `${accountId}/campaigns`, { fields: 'id,name,status,effective_status,objective,created_time', limit: 50 }),
+  const [ins, camps, total] = await Promise.all([
+    get(auth, `${accountId}/insights`, { level: 'campaign', fields: INSIGHT_FIELDS.join(','), time_range: JSON.stringify(range), limit: 500 }),
+    get(auth, `${accountId}/campaigns`, { fields: 'id,name,status,effective_status,objective,created_time', limit: 200 }),
+    get(auth, `${accountId}/insights`, { level: 'account', fields: INSIGHT_FIELDS.filter(f => !f.startsWith('campaign_')).join(','), time_range: JSON.stringify(range) }),
   ])
-  const results = parseCampaignInsights(ins)
-  return { accountId, rows: results, totals: totalsOf(results), campaigns: parseCampaigns(camps), testIds: recordedIds(row.test_campaign_ids) }
+  return { accountId, rows: parseCampaignInsights(ins), totals: parseAccountTotals(total), campaigns: parseCampaigns(camps), testIds: recordedIds(row.test_campaign_ids) }
 }
 
 /** The ONE write: a PAUSED test campaign, no budget, no ad sets, no ads. Its id is recorded so it alone can be deleted. */
 export async function createTestCampaign(clientId: string): Promise<{ id: string }> {
+  assertNotViewOnly(clientId)
   const { auth, row } = await authOf(clientId)
   const accountId = row.ad_account_id
   if (!accountId || !isAdAccountId(accountId)) throw new MdAppError('Pick an ad account first', 409)
@@ -138,6 +151,7 @@ export async function createTestCampaign(clientId: string): Promise<{ id: string
 
 /** Delete — only a campaign this app created, recorded on this client, still named as the test. */
 export async function deleteTestCampaign(clientId: string, campaignId: string): Promise<void> {
+  assertNotViewOnly(clientId)
   if (!isCampaignId(campaignId)) throw new MdAppError('Unknown campaign', 400)
   const { auth, row } = await authOf(clientId)
   const recorded = recordedIds(row.test_campaign_ids)
