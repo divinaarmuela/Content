@@ -84,11 +84,14 @@ const field = 'min-h-11 rounded-inner border border-border bg-surface px-3 text-
 
 const ED_TABS = ['comments', 'brief', 'work', 'brand', 'history'] as const
 
-export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false }: {
+export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false, simple = false }: {
   id: string
   onClose: () => void
   /** the card's own page draws the folder's files itself, wide (15 Sep 2026) */
   hideFolderFiles?: boolean
+  /** the job's own page (the owner, 24 Dec 2026: "make it simple"): the page already says the name, client and stage,
+   *  so this panel is the comments, with everything else in one Details tab */
+  simple?: boolean
 }) {
   const { me } = useRole()
   const { row: item } = useRow<ContentItem>('content_items', id)
@@ -128,6 +131,8 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
   const [note, setNote] = useState('')
   // THE CARD IN TABS (21 Sep 2026) — CardTabs.tsx says why; the sections below are where they were
   const [tab, setTab] = useCardTab('job', ED_TABS, 'comments')
+  const [brandOpen, setBrandOpen] = useState(false)
+  const on = (k: (typeof ED_TABS)[number]) => (simple && k !== 'comments' ? tab !== 'comments' : tab === k)
   const [sendingNote, setSendingNote] = useState(false)
   const [toClient, setToClient] = useState(false)
   const isManager = me?.role === 'account_manager' || me?.role === 'super_admin'
@@ -572,25 +577,26 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
       {/* ── the header: what, for whom, where it is ── */}
       <div className="flex items-start justify-between gap-3 border-b border-border px-5 pb-4 pt-5">
         <div className="min-w-0">
-          <p className={H2}>{client?.name ?? ''}{(() => { const who = (item as { for_contact_id?: string | null }).for_contact_id; const p = who ? clientPeople.find(c => c.id === who) : null; return p ? ` · for ${p.name}` : '' })()}{shoot ? ` · From the shoot: ${shoot.title}` : ''}</p>
-          <h2 className="text-section-title">{item.title}</h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          {!simple && <p className={H2}>{client?.name ?? ''}{(() => { const who = (item as { for_contact_id?: string | null }).for_contact_id; const p = who ? clientPeople.find(c => c.id === who) : null; return p ? ` · for ${p.name}` : '' })()}{shoot ? ` · From the shoot: ${shoot.title}` : ''}</p>}
+          {!simple && <h2 className="text-section-title">{item.title}</h2>}
+          <div className={`flex flex-wrap items-center gap-2 ${simple ? '' : 'mt-2'}`}>
             {handedTo
               ? <Chip tone="green">{handedTo}</Chip>
-              : <Chip tone="surface">{lane.label}{review ? ` · ${review}` : ''}</Chip>}
+              : !simple && <Chip tone="surface">{lane.label}{review ? ` · ${review}` : ''}</Chip>}
             <Chip tone="muted">{dueWords}</Chip>
             {priorityChip(item) && <Chip tone={priorityChip(item)!.tone}>{priorityChip(item)!.label}</Chip>}
             {flags.risk && <Chip tone="red">At risk: {flags.risk}</Chip>}
             {(holder || isManager) && !frozen && !editing && (
               <button type="button" onClick={openEdit} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border px-3 text-[12px] font-semibold hover:bg-muted">
-                <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit the card
+                <Pencil className="h-3.5 w-3.5" aria-hidden /> {simple ? 'Edit details' : 'Edit the card'}
               </button>
             )}
             {/* MARK DONE lives only in the ⋯ menu on the board card (the owner, 4 Nov 2026: remove it from inside the card) */}
           </div>
           {/* THE NEXT STEP, at the top where it is seen (17 Sep 2026): the hand-in
               sits low in the card, so the one thing to do next is also here */}
-          {holder && submitting && !frozen && !kindLoading && (
+          {/* on a video job's own page the Drive link box beside this IS the first step, so no button repeats it */}
+          {holder && submitting && !frozen && !kindLoading && !(simple && !designCard && !hasFinishedWork(item as never)) && (
             <div className="mt-3" data-next-step>
               {!hasFinishedWork(item as never) ? (
                 <Button className={primaryBtn} disabled={busy}
@@ -614,7 +620,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
               ) : (
                 <Button className={primaryBtn} disabled={busy}
                   onClick={() => { setTab('work'); setTimeout(() => document.getElementById('ed-qc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>
-                  <Check className="h-4 w-4" aria-hidden /> {roundLabel(handInRound(item as never))} is on the card — tick the checks and submit
+                  <Check className="h-4 w-4" aria-hidden /> {simple ? 'Tick the checks and submit' : `${roundLabel(handInRound(item as never))} is on the card — tick the checks and submit`}
                 </Button>
               )}
             </div>
@@ -642,11 +648,11 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
               </div>
             </div>
           )}
-          <p className="mt-2 text-[13px] text-muted-foreground">
+          {!simple && <p className="mt-2 text-[13px] text-muted-foreground">
             {ackRow
               ? `Acknowledged ${formatInZone(String(ackRow.created_at), zone, 'short') ?? ''}`
               : item.owner_id ? 'Not acknowledged yet.' : isManager ? 'Nobody is on this card yet — press Assign an editor.' : 'Nobody is on this card yet.'}
-          </p>
+          </p>}
           {/* GOT THE FOOTAGE (the owner, 14 Sep 2026): once the footage is
               handed over, the editor says they have it — one press, one line */}
           {/* …only on the card the shoot made (16 Sep 2026: a card made by hand
@@ -697,12 +703,15 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
             )}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted">
+        {!simple && <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted">
           <X className="h-[18px] w-[18px]" aria-hidden />
-        </button>
+        </button>}
       </div>
 
-      <CardTabs label="The card" value={tab} onChange={setTab} tabs={[
+      <CardTabs label="The card" value={simple && tab !== 'comments' ? 'brief' : tab} onChange={setTab} tabs={simple ? [
+        { key: 'comments', label: 'Comments', count: said.length },
+        { key: 'brief', label: 'Details' },
+      ] : [
         { key: 'comments', label: 'Comments', count: said.length },
         { key: 'brief', label: 'Brief' },
         { key: 'work', label: 'Your work' },
@@ -710,7 +719,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
         { key: 'history', label: 'What happened', count: history.length },
       ]} />
 
-      <div role="tabpanel" className={tabPanel(tab === 'brief')}>
+      <div role="tabpanel" className={tabPanel(on('brief'))}>
       {/* ── 1. before you start (§2) ── */}
       <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-before">
         <p id="ed-before" className={H2}>Before you start</p>
@@ -732,7 +741,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
 
       {/* the brand has its own tab, open and whole — it was a folded box at the foot of the brief. Drawn when
           opened, so a card that never looks at it never fetches it */}
-      {tab === 'brand' && (
+      {!simple && tab === 'brand' && (
         <div role="tabpanel" className="flex flex-col gap-2 px-5 py-4">
           <p className={H2}>Brand guidelines</p>
           {item.client_id
@@ -741,9 +750,9 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
         </div>
       )}
 
-      <div role="tabpanel" className={tabPanel(tab === 'work')}>
+      <div role="tabpanel" className={tabPanel(on('work'))}>
       {/* ── 2. work from (§1) ── */}
-      <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-from">
+      {!simple && <section className="flex flex-col gap-2 border-b border-border px-5 py-4" aria-labelledby="ed-from">
         <p id="ed-from" className={H2}>Work from</p>
         {/* on the card's page the files box stands on the left, said once (15 Sep 2026) */}
         {hideFolderFiles ? (
@@ -765,7 +774,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
             I assigned it to myself"; "not files"); an editor sees, opens and plays */}
         {!hideFolderFiles && <FilesToWorkFrom item={item as never} isManager={isManager} holder={holder} frozen={frozen} linkOnly showFolderFiles={false} />}
         {/* "Finals go to: this month's Drive folder" stood here until 22 Sep 2026 — the finals are uploaded onto the card now, so it said nothing (the owner: "it's redundant") */}
-      </section>
+      </section>}
 
       {/* ── 3. YOUR FINISHED EDIT (the owner, 14 Sep 2026: "make it simple —
           a Drive link and comments, that's it for the editor"; "only a Drive
@@ -782,7 +791,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
           <div className="flex flex-col gap-2" data-final-files>
             {/* the client asked for changes: an account manager decides first — a hand-in now would not count
                 (30 Sep 2026, the walk) */}
-            {item && <div id="card-upload"><CardDriveUpload ref={cardUpload} itemId={item.id} onAllowed={setDriveFiling} /></div>}
+            {item && <div id="card-upload"><CardDriveUpload ref={cardUpload} itemId={item.id} onAllowed={setDriveFiling} quiet={simple && !designCard} /></div>}
             {!driveFiling && mayFile && !frozen && item?.status !== 'client_changes_requested' && (
               <div className="flex flex-wrap items-center gap-2">
                 {/* the hand-in is a Drive link, copied onto the card as files (30 Sep 2026) — not a second copy of the button
@@ -801,7 +810,8 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
                 </button>
               </div>
             )}
-            <DriveHandInStatus item={item as never} />
+            {/* said once: on a video job's own page it stands over the videos */}
+            {!(simple && !designCard) && <DriveHandInStatus item={item as never} />}
             {stillToReplace(item as never).length > 0 && (
               <p role="status" className="rounded-inner bg-tint-amber p-2.5 text-[13px] font-semibold">
                 {stillToReplace(item as never).length} {stillToReplace(item as never).length === 1 ? 'file needs' : 'files need'} a new version before this can go back. The others stay as they are.
@@ -1109,7 +1119,7 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
 
       </div>
 
-      <div role="tabpanel" className={tabPanel(tab === 'comments')}>
+      <div role="tabpanel" className={tabPanel(on('comments'))}>
       {/* ── 7. what was said, on the whole job and on every video ── */}
       <section aria-label="Comments">
         <JobComments
@@ -1126,7 +1136,14 @@ export default function EditorCardDrawer({ id, onClose, hideFolderFiles = false 
 
       </div>
 
-      <div role="tabpanel" className={tabPanel(tab === 'history')}>
+      <div role="tabpanel" className={tabPanel(on('history'))}>
+      {/* on the job's own page the brand opens on a press, and is fetched only then */}
+      {simple && item.client_id && (
+        <section className="border-b border-border px-5 py-3">
+          <button type="button" aria-expanded={brandOpen} onClick={() => setBrandOpen(o => !o)} className="min-h-11 text-[13px] font-semibold underline underline-offset-4">{brandOpen ? 'Hide the brand guidelines' : 'Show the brand guidelines'}</button>
+          {brandOpen && <BrandCard clientId={item.client_id} />}
+        </section>
+      )}
       {/* ── 8. what happened ── */}
       <section className="flex flex-col gap-2 px-5 py-4" aria-labelledby="ed-history">
         <p id="ed-history" className={H2}>What happened</p>

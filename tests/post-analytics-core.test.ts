@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  EMPTY_METRICS, METRICS_PENDING_LINE, compactCount, isStale, melbourneMonthKey,
+  mayBeDeleted, removedPlatforms, EMPTY_METRICS, METRICS_PENDING_LINE, compactCount, isStale, melbourneMonthKey,
   metricCells, metricForType, metricsPending, monthTotals, monthTotalsLine,
   numberOrNull, shapePostAnalytics, typeTotals, typeTotalsLine, updatedAgo,
 } from '../app/lib/post-analytics-core'
@@ -398,5 +398,26 @@ describe('isStale — when to ask the provider again', () => {
   it('half an hour is the line', () => {
     expect(isStale(new Date(now - 29 * 60_000).toISOString(), now)).toBe(false)
     expect(isStale(new Date(now - 31 * 60_000).toISOString(), now)).toBe(true)
+  })
+})
+
+describe('taken down on the network (24 Dec 2026)', () => {
+  const NOW = Date.parse('2026-12-24T00:00:00Z')
+  it('only where the provider looked and did not find it', () => {
+    expect(removedPlatforms({ platformAnalytics: [
+      { platform: 'facebook', status: 'published', syncStatus: 'synced' },
+      { platform: 'instagram', status: 'published', errorMessage: 'This post was removed from the platform, so it has no analytics.' },
+      { platform: 'linkedin', status: 'published', errorMessage: 'Post not found on platform' },
+      { platform: 'tiktok', status: 'published', errorMessage: 'The API rate limit exceeded. Please try again later' },
+    ] })).toEqual(['instagram', 'linkedin'])
+    expect(removedPlatforms(null)).toEqual([])
+  })
+  it('replaces Open even when an old link is held; no link says so only after a day; a failed one never does', () => {
+    const o = { status: 'published', url: 'https://x.test/1', at: '2026-12-20T00:00:00Z' }
+    expect(mayBeDeleted(o, 'tiktok', ['tiktok'], NOW)).toBe(true)
+    expect(mayBeDeleted(o, 'tiktok', [], NOW)).toBe(false)
+    expect(mayBeDeleted({ ...o, url: null }, 'instagram', [], NOW)).toBe(true)
+    expect(mayBeDeleted({ ...o, url: null, at: '2026-12-23T23:00:00Z' }, 'instagram', [], NOW)).toBe(false)
+    expect(mayBeDeleted({ status: 'failed', at: o.at }, 'tiktok', ['tiktok'], NOW)).toBe(false)
   })
 })

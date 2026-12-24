@@ -12,9 +12,9 @@ import { handInRound, roundOf } from './edit-round-core'
 import { pendingHandIn } from './drive-handin-core'
 import { isMarkedDone } from './done-core'
 
-export type FileState = 'check' | 'grade' | 'client' | 'fix' | 'approved'
+export type FileState = 'check' | 'client' | 'fix' | 'approved'
 export const FILE_STATE_WORDS: Record<FileState, string> = {
-  check: 'To check', grade: 'Colour grade', client: 'With client', fix: 'Needs replacing', approved: 'Approved',
+  check: 'To check', client: 'With client', fix: 'Needs replacing', approved: 'Approved',
 }
 
 export type JobBucket = 'none' | FileState
@@ -22,7 +22,6 @@ export const JOB_FILTERS: readonly { key: 'all' | JobBucket; label: string }[] =
   { key: 'all', label: 'All' },
   { key: 'none', label: 'No files yet' },
   { key: 'check', label: 'To check' },
-  { key: 'grade', label: 'Colour grade' },
   { key: 'client', label: 'With client' },
   { key: 'fix', label: 'Needs replacing' },
   { key: 'approved', label: 'Approved' },
@@ -60,7 +59,6 @@ export function jobFiles(card: JobCard): FinalFile[] {
 function stateOfStage(status: string): FileState {
   if (LOCKED_STATUSES.includes(status)) return 'approved'
   if (status === 'client_review') return 'client'
-  if (status === 'colour_grade') return 'grade'
   if (status === 'client_changes_requested' || status === 'revision_required') return 'fix'
   return 'check'
 }
@@ -113,13 +111,14 @@ export function jobView(card: JobCard): JobView {
     const copying = pendingHandIn(card) !== null
     return { states: all, linkOnly, approved, files, bucket: 'none', next: copying ? 'Files copying in' : card.owner_id ? 'Waiting for files' : 'Needs an editor' }
   }
-  const bucket: FileState = (['fix', 'check', 'grade', 'client'] as const).find(s => count(all, s) > 0) ?? 'approved'
+  const bucket: FileState = (['fix', 'check', 'client'] as const).find(s => count(all, s) > 0) ?? 'approved'
   const n = count(all, bucket)
   const next = isMarkedDone(card) ? 'Done'
     : bucket === 'fix' ? `${n} to replace`
     // the editor still holds it: the files are in, and nobody has been asked to check them
+    // no colour grade on this page (the owner, 24 Dec 2026); a job still with the colourist says who has it, under To check
+    : bucket === 'check' && status === 'colour_grade' ? 'With the colourist'
     : bucket === 'check' ? (status === 'draft_uploaded' || status === 'revision_required' ? 'Ready to send for checking' : `${n} to check`)
-    : bucket === 'grade' ? `${n} to colour grade`
     : bucket === 'client' ? `${n} with client`
     : status === 'scheduled' ? 'Booked in'
     : status === 'published' ? 'Posted'
@@ -131,7 +130,7 @@ export type JobRow<T> = { card: T; view: JobView }
 
 /** how many jobs sit under each filter; a job is counted once, under what it needs next */
 export function jobCounts(rows: readonly { view: JobView }[]): Record<JobFilter, number> {
-  const out = { all: rows.length, none: 0, check: 0, grade: 0, client: 0, fix: 0, approved: 0 } as Record<JobFilter, number>
+  const out = { all: rows.length, none: 0, check: 0, client: 0, fix: 0, approved: 0 } as Record<JobFilter, number>
   for (const r of rows) out[r.view.bucket] += 1
   return out
 }
@@ -163,8 +162,7 @@ export function jobDue(card: JobCard & { due_date?: string | null }, today: stri
 
 /** a board column named in an old link or an Overview tile, as the filter that holds the same jobs */
 export function filterOfColumn(column: string | null | undefined): JobFilter {
-  if (column === 'quality_check') return 'check'
-  if (column === 'colour_grade') return 'grade'
+  if (column === 'quality_check' || column === 'colour_grade') return 'check'
   if (column === 'with_client') return 'client'
   if (['ready_to_post', 'booked', 'posted', 'delivered'].includes(String(column))) return 'approved'
   return 'all'

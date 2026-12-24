@@ -19,7 +19,7 @@ import {
  * hover-only affordance. Every row is a 44px target.
  */
 export default function MentionBox({
-  value, onChange, members, placeholder, rows = 2, disabled, onSubmit, id, textareaRef, className, openUp,
+  value, onChange, members, placeholder, rows = 2, disabled, onSubmit, id, textareaRef, className, openUp, showTagButton = true,
 }: {
   value: string
   onChange: (v: string) => void
@@ -38,6 +38,8 @@ export default function MentionBox({
   className?: string
   /** the list opens ABOVE the box — for a box pinned to the foot of a panel (the to-do panel, 18 Oct 2026) */
   openUp?: boolean
+  /** off where the box itself says to type @ */
+  showTagButton?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null)
   const setRefs = (el: HTMLTextAreaElement | null) => {
@@ -132,7 +134,7 @@ export default function MentionBox({
           ))}
         </ul>
       )}
-      {members.length > 0 && (
+      {showTagButton && members.length > 0 && (
         <button type="button" onClick={tagButton} disabled={disabled}
           className="flex min-h-11 w-fit items-center gap-1.5 rounded-tile px-2 text-secondary-13 text-muted-foreground hover:text-foreground">
           <AtSign className="h-3.5 w-3.5" /> Tag someone

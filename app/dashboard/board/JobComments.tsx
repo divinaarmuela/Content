@@ -64,7 +64,7 @@ export default function JobComments({
   return (
     <div className="flex flex-col gap-4 px-5 py-4" data-job-comments>
       <div className="flex flex-col gap-2">
-        <MentionBox value={draft} onChange={setDraft} rows={3} disabled={sending} onSubmit={onSend}
+        <MentionBox showTagButton={false} value={draft} onChange={setDraft} rows={3} disabled={sending} onSubmit={onSend}
           members={isManager && toClient ? [] : mentionable}
           placeholder={isManager && toClient ? `Write to ${clientName ?? 'the client'}. They see this on their portal` : placeholder}
           className="min-h-11 w-full resize-none rounded-inner border border-border bg-surface p-3 text-[16px] outline-none placeholder:text-muted-foreground focus:border-foreground/40 md:text-[14px]" />
@@ -83,7 +83,7 @@ export default function JobComments({
         </div>
       </div>
 
-      {readsClient && (
+      {readsClient && rows.length > 0 && (
         <div role="group" aria-label="Whose comments" className="flex gap-1.5">
           {TABS.map(t => (
             <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}

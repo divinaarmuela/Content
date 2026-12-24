@@ -61,8 +61,11 @@ function putDirect(uri: string, blob: Blob, start: number, total: number, onByte
   })
 }
 
-export default function CardDriveUpload({ itemId, onAllowed, ref }: {
+export default function CardDriveUpload({ itemId, onAllowed, quiet = false, ref }: {
   itemId: string
+  /** a video job's own page (the owner, 24 Dec 2026: "what is the upload into v1 doing here"): videos come in by Drive
+   *  link, so no upload box — only a replacement on its way, or files that stopped half way and need a press */
+  quiet?: boolean
   /** told once the server has said whether this client's cards upload into Drive — the card hides its older buttons */
   onAllowed?: (allowed: boolean) => void
   ref?: Ref<CardUploadHandle>
@@ -200,8 +203,17 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
     ...(vNode ? flat(vNode.children, `${vName}/`) : []),
   ]
 
+  const unfinished = (state.unfinished ?? []).filter(u => !jobs.some(j => j.upload === u.id))
+  if (quiet && jobs.length === 0 && unfinished.length === 0 && (state.waiting ?? 0) === 0 && !state.folder) return null
+
   return (
-    <section className="rounded-card border border-border bg-card p-5">
+    <section className={quiet ? 'flex flex-col' : 'rounded-card border border-border bg-card p-5'}>
+      {quiet && state.folder && (
+        <a href={state.folder.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-semibold underline underline-offset-4">
+          Open the Drive folder <ExternalLink className="h-3 w-3" aria-hidden />
+        </a>
+      )}
+      {!quiet && <>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-[15px] font-semibold">This card’s Drive folder</h2>
         {state.folder ? (
@@ -220,7 +232,6 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
         Anyone with the link can view it. Files go in from this card, so Drive always matches the card.
       </p>
 
-      <>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
             <span className="font-semibold">Upload into</span>
             <select value={target ?? ''} onChange={e => setTarget(e.target.value || null)} className="rounded-inner border border-border bg-background px-2 py-1.5">
@@ -235,10 +246,10 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
             <Upload className="h-5 w-5 text-muted-foreground" aria-hidden />
             <p className="text-[13px]">Drop videos here, or</p>
             <Button size="sm" onClick={() => input.current?.click()} className="h-9 rounded-full px-4 text-[13px] font-semibold">Choose files</Button>
-            <input ref={input} type="file" multiple accept="video/*,image/*,application/pdf" className="hidden" onChange={e => void start([...(e.target.files ?? [])])} />
             <p className="text-[12px] text-muted-foreground">New files go into {vName} in Drive and onto the card. To add a new version of a video, press “+ New version” on it. Keep this page open until it says done.</p>
           </div>
-      </>
+      </>}
+      <input ref={input} type="file" multiple accept="video/*,image/*,application/pdf" className="hidden" onChange={e => void start([...(e.target.files ?? [])])} />
 
       {jobs.length > 0 && (
         <ul className="mt-4 flex flex-col gap-2">
@@ -264,14 +275,15 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
         </ul>
       )}
 
-      {(state.unfinished ?? []).filter(u => !jobs.some(j => j.upload === u.id)).length > 0 && (
+      {unfinished.length > 0 && (
         <div className="mt-4 rounded-inner bg-tint-amber/40 px-3 py-2 text-[13px]">
           <p className="font-semibold">Not finished yet — pick these files again and they carry on where they stopped</p>
           <ul className="mt-1">
-            {(state.unfinished ?? []).filter(u => !jobs.some(j => j.upload === u.id)).map(u => (
+            {unfinished.map(u => (
               <li key={u.id}>{u.name} — {formatBytes(u.received)} of {u.size ? formatBytes(u.size) : '?'} sent{u.replaces ? ' (a new version — press “+ New version” on that video and pick it again)' : ''}</li>
             ))}
           </ul>
+          {quiet && <button type="button" onClick={() => input.current?.click()} className="min-h-11 font-semibold underline underline-offset-4">Pick them again</button>}
         </div>
       )}
       {(state.waiting ?? 0) > 0 && !busy && (
@@ -285,7 +297,7 @@ export default function CardDriveUpload({ itemId, onAllowed, ref }: {
         </div>
       )}
 
-      {state.folder && (
+      {!quiet && state.folder && (
         <div className="mt-5 border-t border-border pt-4">
           <div className="flex items-center gap-2">
             <h3 className="mr-auto text-[13px] font-semibold">Folders</h3>

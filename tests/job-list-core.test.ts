@@ -14,7 +14,8 @@ const states = (c: JobCard) => [...fileStates(c).values()]
 describe('each file wears its own tag', () => {
   it('follows the job’s stage', () => {
     expect(states(card({ status: 'quality_check' }))).toEqual(['check', 'check', 'check'])
-    expect(states(card({ status: 'colour_grade' }))).toEqual(['grade', 'grade', 'grade'])
+    // no colour grade on this page (24 Dec 2026): the job is still found, under To check
+    expect(jobView(card({ status: 'colour_grade' }))).toMatchObject({ bucket: 'check', next: 'With the colourist' })
     expect(states(card())).toEqual(['client', 'client', 'client'])
     for (const status of ['approved_for_scheduling', 'scheduled', 'published']) expect(states(card({ status }))).toEqual(['approved', 'approved', 'approved'])
   })
@@ -58,7 +59,7 @@ describe('what the job needs next', () => {
       { card: card(), due_date: null },
       { card: card({ status: 'quality_check' }), due_date: '2026-12-30' },
     ].map(r => { const c = { ...r.card, due_date: r.due_date }; return { card: c, view: jobView(c) } })
-    expect(jobCounts(rows)).toEqual({ all: 3, none: 0, check: 1, grade: 0, client: 1, fix: 0, approved: 1 })
+    expect(jobCounts(rows)).toEqual({ all: 3, none: 0, check: 1, client: 1, fix: 0, approved: 1 })
     expect(sortJobs(rows).map(r => r.view.bucket)).toEqual(['check', 'client', 'approved'])
     expect(jobMatches('reel park', 'Spring reel', 'Park Noire', 'Sam')).toBe(true)
     expect(jobMatches('reel dani', 'Spring reel', 'Park Noire', 'Sam')).toBe(false)

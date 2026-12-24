@@ -364,3 +364,25 @@ export function isStale(syncedAt: string | null | undefined, now: number = Date.
   if (Number.isNaN(t)) return true
   return now - t > minutes * 60_000
 }
+
+/* ── TAKEN DOWN ON THE NETWORK (the owner, 24 Dec 2026: "sometimes post published but it got deleted on instagram … if
+ * its not found put a line here, post may have been deleted, instead of open") ── */
+
+export const MAY_BE_DELETED = 'Post may have been deleted'
+const GONE_WORDS = /removed from the platform|not found on platform|has not returned this post/i
+
+/** the networks where the provider looked for the post and it was not there. Any other trouble (a timeout, a rate
+ *  limit, no numbers yet) is not that. */
+export function removedPlatforms(raw: unknown): string[] {
+  const list = (raw as { platformAnalytics?: unknown } | null)?.platformAnalytics
+  return (Array.isArray(list) ? list : []).filter(p => p && p.status !== 'failed' && GONE_WORDS.test(String(p.errorMessage ?? p.error ?? '')))
+    .map(p => String(p.platform ?? '').toLowerCase()).filter(Boolean)
+}
+
+/** what stands where "Open" would: the provider could not find it, or a day on there is still no link to it */
+export function mayBeDeleted(o: { status?: unknown; url?: string | null; at?: string | null }, platform: string, removed: readonly string[], nowMs: number): boolean {
+  if (o.status !== 'published' && o.status !== 'duplicate') return false
+  if (removed.includes(platform.toLowerCase())) return true
+  const at = Date.parse(String(o.at ?? ''))
+  return !o.url && Number.isFinite(at) && nowMs - at > 24 * 3_600_000
+}

@@ -9,6 +9,7 @@ import { Clock, Eye, Pencil, Plus, Trash2, Wand2, X, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AssetVersion, ClientContact, ContentItem, EncodeJob, PostComment, PostVersion, SocialAccount, SocialPost } from '@/lib/db-types'
 import { useRow, useTable } from '@/lib/db-client'
+import { MAY_BE_DELETED, mayBeDeleted } from '@/app/lib/post-analytics-core'
 import OnePortalPostLine from './OnePortalPostLine'
 import { accountSections, ownerLabel } from '../../../lib/account-owner-core'
 import { copiesReadyAt, earliestSafeTime } from '@/app/lib/encode-eta-core'
@@ -193,6 +194,17 @@ export default function PostWindow({
     return live ?? a
   }, [live, answered, id])
   const itemId = seed?.itemId ?? saved?.source_item_id ?? null
+  // taken down on the network since it went out: said where "Open" would be (the owner, 24 Dec 2026)
+  const [removed, setRemoved] = useState<string[]>([])
+  const posted = saved?.stage === 'posted'
+  useEffect(() => {
+    setRemoved([])
+    if (!id || !posted) return
+    let off = false
+    void fetch(`/api/posts/${id}/removed`).then(r => (r.ok ? r.json() : null))
+      .then((j: { removed?: string[] } | null) => { if (!off && j?.removed) setRemoved(j.removed) }).catch(() => undefined)
+    return () => { off = true }
+  }, [id, posted])
   const { row: itemRow } = useRow<ContentItem>('content_items', itemId)
   // THE NAME CAN BE CHANGED HERE (PostName, 27 Nov 2026): the name just saved, then the card's live one, then the
   // name the window was opened with — which used to win, and would have kept showing the old name after a rename
@@ -1617,9 +1629,11 @@ export default function PostWindow({
                   <PlatformIcon platform={platform} size={16} className="rounded-full" />
                   <span className="font-semibold">{networkName(platform)}</span>
                   <span className="text-muted-foreground">
-                    {o.status === 'published' || o.status === 'duplicate' ? 'live' : o.status === 'failed' ? `did not go out${o.error ? ` — ${o.error}` : ''}` : 'waiting for the network'}
+                    {o.status === 'published' || o.status === 'duplicate' ? (mayBeDeleted(o, platform, removed, nowMs) ? 'posted' : 'live') : o.status === 'failed' ? `did not go out${o.error ? ` — ${o.error}` : ''}` : 'waiting for the network'}
                   </span>
-                  {o.url && <a href={o.url} target="_blank" rel="noreferrer" className="ml-auto underline">Open ↗</a>}
+                  {mayBeDeleted(o, platform, removed, nowMs)
+                    ? <span className="ml-auto text-right text-accent-red-deep" data-may-be-deleted>{MAY_BE_DELETED}</span>
+                    : o.url && <a href={o.url} target="_blank" rel="noreferrer" className="ml-auto underline">Open ↗</a>}
                 </li>
               ))}
             </ul>

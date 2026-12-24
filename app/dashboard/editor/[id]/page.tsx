@@ -145,7 +145,7 @@ export default function EditorCard() {
       <Stepper status={item.status} />
       {/* THE CARD'S BUTTONS, AT THE TOP (the owner, 22 Oct 2026: "the actions should be there and not in the bottom") —
           the same ones the classic card had, so the process does not change */}
-      <div className="mt-4 overflow-hidden rounded-card border border-border bg-card">
+      <div className="mt-4 overflow-hidden rounded-card border border-border bg-card empty:hidden">
         {me && !maker && (
           <>
             <ColourGradePanel item={item as never} mayGrade={me.role === 'account_manager' || me.role === 'super_admin' || (me as { colourist?: boolean }).colourist === true} />
@@ -172,7 +172,7 @@ export default function EditorCard() {
           {/* its own scroll, so its sticky tab bar sticks inside it — not over the app's top bar (the owner, 22 Oct
               2026: "the bars are overriden") — and it never runs off the bottom of the screen */}
           <div className="overflow-y-auto overflow-x-hidden rounded-card border border-border bg-card xl:max-h-[calc(100vh-6rem)]">
-            <EditorCardDrawer key={id} id={id} onClose={() => router.push('/dashboard/editor')} hideFolderFiles />
+            <EditorCardDrawer key={id} id={id} onClose={() => router.push('/dashboard/editor')} hideFolderFiles simple />
           </div>
         </aside>
       </div>
@@ -190,16 +190,19 @@ function Initials({ name }: { name: string | null | undefined }) {
 }
 
 function Stepper({ status }: { status: unknown }) {
-  const at = stepOf(status)
+  // colour grade is not drawn here (the owner, 24 Dec 2026); a job at it is past the check and not yet with the client
+  const steps = STEPS.filter(s => s !== 'Colour grade')
+  const on = STEPS[stepOf(status)]
+  const at = on === undefined ? -1 : steps.indexOf(on === 'Colour grade' ? 'Quality check' : on)
   return (
     <ol className="flex flex-wrap items-center gap-2" aria-label="Where this card is">
-      {STEPS.map((s, i) => (
+      {steps.map((s, i) => (
         <li key={s} className="flex items-center gap-2">
           <span aria-current={i === at ? 'step' : undefined}
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${i < at ? 'bg-tint-green' : i === at ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}>
             {i < at && <Check className="h-3.5 w-3.5" aria-hidden />}{s}
           </span>
-          {i < STEPS.length - 1 && <span aria-hidden className="h-px w-4 bg-border" />}
+          {i < steps.length - 1 && <span aria-hidden className="h-px w-4 bg-border" />}
         </li>
       ))}
     </ol>
@@ -494,11 +497,12 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
               : <Button size="sm" variant="outline" onClick={() => setSelecting(true)} className="h-9 rounded-full px-4 text-[13px] font-semibold">Select to compare</Button>}
           </span>
         </header>
-        <label className="mb-3 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5">
+        {/* a search only once there are enough videos to need one */}
+        {(stacks.length > 6 || query) && <label className="mb-3 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5">
           <Search className="h-4 w-4 text-muted-foreground" aria-hidden />
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a video by its file name"
             aria-label="Find a video by its file name" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
-        </label>
+        </label>}
         {q && shown.length === 0 && <p className="mb-3 text-[13px] text-muted-foreground">No video here has “{query.trim()}” in its name.</p>}
         {ordered.length > 1 && (
           <nav aria-label="Folders" className="mb-3 flex flex-wrap gap-1.5">
@@ -643,7 +647,7 @@ function StatusBadges({ graded, state, auto }: { graded: boolean; state: FileSta
         </span>
       ))}
       {state && (
-        <span className={`${pill} ${state === 'approved' ? 'bg-accent-green text-white' : state === 'fix' ? 'bg-accent-red text-white' : state === 'client' ? 'bg-tint-blue text-foreground' : state === 'grade' ? 'bg-muted text-foreground' : 'bg-tint-amber text-foreground'}`} data-file-state={state}>
+        <span className={`${pill} ${state === 'approved' ? 'bg-accent-green text-white' : state === 'fix' ? 'bg-accent-red text-white' : state === 'client' ? 'bg-tint-blue text-foreground' : 'bg-tint-amber text-foreground'}`} data-file-state={state}>
           {state === 'approved' && <Check className="h-3 w-3" aria-hidden />}{FILE_STATE_WORDS[state]}
         </span>
       )}

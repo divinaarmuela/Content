@@ -34,10 +34,10 @@ import EditorSelect, { type SelectPerson } from './EditorSelect'
 
 /** the coloured mark each file wears, here and on the job's own page */
 export const STATE_BAR: Record<FileState, string> = {
-  check: 'bg-accent-amber', grade: 'bg-muted-foreground', client: 'bg-accent-blue', fix: 'bg-accent-red', approved: 'bg-accent-green',
+  check: 'bg-accent-amber', client: 'bg-accent-blue', fix: 'bg-accent-red', approved: 'bg-accent-green',
 }
 export const STATE_PILL: Record<JobBucket, string> = {
-  none: 'bg-muted text-foreground', check: 'bg-tint-amber', grade: 'bg-muted', client: 'bg-tint-blue', fix: 'bg-tint-red', approved: 'bg-tint-green',
+  none: 'bg-muted text-foreground', check: 'bg-tint-amber', client: 'bg-tint-blue', fix: 'bg-tint-red', approved: 'bg-tint-green',
 }
 
 const COLS = 'md:grid md:grid-cols-[minmax(0,1fr)_180px_120px_150px_190px_44px] md:items-center md:gap-4'

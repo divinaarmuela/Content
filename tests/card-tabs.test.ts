@@ -11,11 +11,13 @@ describe('the card in tabs (21 Sep 2026)', () => {
   it('the editor’s and designer’s card: comments, brief, your work, brand, what happened', () => {
     const src = readFileSync('app/dashboard/board/EditorCardDrawer.tsx', 'utf8')
     expect(src).toContain("const ED_TABS = ['comments', 'brief', 'work', 'brand', 'history'] as const")
-    for (const k of ['brief', 'work', 'comments', 'history']) expect(src).toContain(`className={tabPanel(tab === '${k}')}`)
+    for (const k of ['brief', 'work', 'comments', 'history']) expect(src).toContain(`className={tabPanel(on('${k}'))}`)
+    // the job's own page: Comments, and one Details tab holding the rest (24 Dec 2026)
+    expect(src).toContain("simple && k !== 'comments' ? tab !== 'comments' : tab === k")
     // the comment box stays mounted behind its tab, so a half-written note survives a look at the brief
-    expect(src.indexOf("className={tabPanel(tab === 'comments')}")).toBeLessThan(src.indexOf('<JobComments'))
+    expect(src.indexOf("className={tabPanel(on('comments'))}")).toBeLessThan(src.indexOf('<JobComments'))
     // the brand is fetched only when its tab is opened
-    expect(src).toContain("{tab === 'brand' && (")
+    expect(src).toContain("{!simple && tab === 'brand' && (")
   })
 
   it('the post approval card: the decision stays above the tabs', () => {

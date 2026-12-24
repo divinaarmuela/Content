@@ -63,7 +63,7 @@ describe('the next step at the top of the card (17 Sep 2026)', () => {
   it('the drawer puts the hand-in, or the road to submit, under the title', () => {
     const s = readFileSync('app/dashboard/board/EditorCardDrawer.tsx', 'utf8')
     expect(s).toContain('data-next-step')
-    expect(s).toContain('{holder && submitting && !frozen && !kindLoading && (')
+    expect(s).toContain('{holder && submitting && !frozen && !kindLoading && !(simple && !designCard && !hasFinishedWork(item as never)) && (')
     // the top button hands in from Google Drive (the owner, 30 Sep 2026: "it's at the bottom, I have to scroll")
     expect(s).toContain('if (filesCard) { setDriveOpen(true); return }')
     expect(s).toContain('Hand in from Google Drive — {roundLabel(handInRound(item as never))}')

@@ -115,6 +115,28 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
   const awaitingHand = String(item.status) === 'approved_for_scheduling' && item.deliver_only !== true
     && ['account_manager', 'super_admin', 'general'].includes(viewer.role)
   if (!primary && more.length === 0 && !withClient && !transferable && !awaitingHand && !isManager) return null
+  const settings = (
+    <>
+      {/* the one portal: an edit or design shows there on its own; a manager may take it off (2 Oct 2026) */}
+      {(viewer.role === 'account_manager' || viewer.role === 'super_admin') && (client as { portal_one?: unknown } | null)?.portal_one === true && (
+        <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-[13px]" data-portal-hidden>
+          <input type="checkbox" className="h-4 w-4 accent-foreground" disabled={savingHidden}
+            checked={(item as { portal_hidden?: unknown }).portal_hidden === true}
+            onChange={e => void setPortalHidden(e.target.checked)} />
+          <span>Take it off the client&apos;s portal — they will not see it there.</span>
+        </label>
+      )}
+      {isManager && !frozen && (
+        <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-[13px]" data-deliver-only>
+          <input type="checkbox" className="h-4 w-4 accent-foreground" disabled={savingDeliver}
+            checked={deliverOnly(item as { deliver_only?: unknown }, client as { posts_own_content?: unknown } | null)}
+            onChange={e => void setDeliverOnly(e.target.checked)} />
+          <span>Delivery only — the client posts this themselves. It ends at their approval; nothing goes to a scheduler.</span>
+          {client?.posts_own_content === true && item.deliver_only == null && <span className="text-muted-foreground">(the client’s setting)</span>}
+        </label>
+      )}
+    </>
+  )
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3" aria-label="Your answers on this card">
       {primary && (
@@ -164,24 +186,18 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
         <TransferEditingDialog open={transferOpen} itemId={item.id} itemTitle={item.title} currentOwnerId={item.owner_id ?? null}
           viewerId={viewer.id} onClose={() => setTransferOpen(false)} design={design} />
       )}
-      {/* the one portal: an edit or design shows there on its own; a manager may take it off (2 Oct 2026) */}
-      {(viewer.role === 'account_manager' || viewer.role === 'super_admin') && (client as { portal_one?: unknown } | null)?.portal_one === true && (
-        <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-[13px]" data-portal-hidden>
-          <input type="checkbox" className="h-4 w-4 accent-foreground" disabled={savingHidden}
-            checked={(item as { portal_hidden?: unknown }).portal_hidden === true}
-            onChange={e => void setPortalHidden(e.target.checked)} />
-          <span>Take it off the client&apos;s portal — they will not see it there.</span>
-        </label>
-      )}
-      {isManager && !frozen && (
-        <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-[13px]" data-deliver-only>
-          <input type="checkbox" className="h-4 w-4 accent-foreground" disabled={savingDeliver}
-            checked={deliverOnly(item as { deliver_only?: unknown }, client as { posts_own_content?: unknown } | null)}
-            onChange={e => void setDeliverOnly(e.target.checked)} />
-          <span>Delivery only — the client posts this themselves. It ends at their approval; nothing goes to a scheduler.</span>
-          {client?.posts_own_content === true && item.deliver_only == null && <span className="text-muted-foreground">(the client’s setting)</span>}
-        </label>
-      )}
+      {/* on the job's own page the two settings wait behind one line (24 Dec 2026); one that is on is said there */}
+      {editorAbove
+        ? isManager && (!frozen || (client as { portal_one?: unknown } | null)?.portal_one === true) && (
+          <details className="w-full">
+            <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-muted-foreground hover:text-foreground">
+              {['More options', (item as { portal_hidden?: unknown }).portal_hidden === true ? 'Off the client’s portal' : null,
+                deliverOnly(item as { deliver_only?: unknown }, client as { posts_own_content?: unknown } | null) ? 'Delivery only' : null].filter(Boolean).join(' · ')}
+            </summary>
+            {settings}
+          </details>
+        )
+        : settings}
       {dialogs}
     </div>
   )
