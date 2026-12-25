@@ -13,7 +13,7 @@ import {
 } from './post-stage-core'
 import {
   clientRoundEmail, clientRoundKey, dueApprovalReminder, moveWords,
-  planMoveEmails, recipientsFor, reminderWords, roundOutcomeWords, scheduledDirectMaker,
+  planMoveEmails, recipientsFor, failuresToTell, FAILURE_MOVES, FAILURE_EMAIL_WINDOW_MS, reminderWords, roundOutcomeWords, scheduledDirectMaker,
   teamPostPath, type RoundPost, type Roster, type TeamPerson, type Words,
 } from './post-notify-core'
 import { inboxAddress } from './client-answer-inbox-core'
@@ -179,6 +179,7 @@ export async function notifyPostMove(input: {
       action: plan.action, from: plan.from, to: plan.to, version: plan.event.version,
       effects, post, roster, actorId: actor?.id ?? null, now,
       inbox: inboxAddress(process.env.CLIENT_ANSWER_INBOX),
+      note: plan.event.note ?? null,
     })
     if (!planned.ok) return { told: [], skipped: planned.reason }
     if (planned.emails.length === 0) return { told: [], skipped: 'This move tells nobody' }
@@ -268,6 +269,47 @@ export async function sendApprovalReminders(now: Date = new Date()): Promise<{ c
     }
   }
   return { checked: rows.length, sent }
+}
+
+/**
+ * ONE EMAIL, ONE HOUR AFTER A POST DID NOT GO OUT, AND THAT IS IT (the owner, 25 Dec 2026). Run by the publish
+ * dispatcher's 10-minute sweep. Told only if the post is still failed an hour on — a re-send that went out, or a post
+ * someone already re-booked or deleted, tells nobody. Keyed on the failure's rev, so it is sent once.
+ */
+export async function sendFailedPostEmails(now: Date = new Date()): Promise<{ checked: number; sent: number }> {
+  const since = new Date(now.getTime() - FAILURE_EMAIL_WINDOW_MS - 24 * 60 * 60_000).toISOString()
+  const events = await table<PostEvent>('post_events').list({ where: e => String(e.at ?? '') >= since })
+  const due = failuresToTell(events, now)
+  let sent = 0
+  for (const ev of due) {
+    try {
+      const row = await table<SocialPost>('social_posts').get(ev.post_id)
+      const post = row ? readPostState(row as unknown as Record<string, unknown>) : null
+      if (!post) continue
+      // nothing since but the recorder's own news on the same attempt, and still not out everywhere
+      const later = events.filter(e => e.post_id === ev.post_id && e.rev > ev.rev && !FAILURE_MOVES.has(e.action) && e.action !== 'link_jobs')
+      if (later.length > 0) continue
+      const stillFailed = post.stage === 'ready' ? Boolean(post.problem) : post.stage === 'posted' && Boolean(post.problem)
+      if (!stillFailed) continue
+      const action = post.stage === 'ready' ? 'record_failed' : 'record_partial'
+      const r = await notifyPostMove({
+        plan: {
+          action: action as PostAction,
+          from: ev.from as PostEventRow['from'],
+          to: post.stage,
+          effects: [{ when: 'after', kind: 'notify', to: 'schedulers', action: action as PostAction }],
+          event: { ...(ev as unknown as PostEventRow), rev: ev.rev },
+        },
+        post,
+        actor: null,
+        now,
+      })
+      sent += r.told.filter(t => t.result === 'sent').length
+    } catch (e) {
+      console.error('failed-post email:', ev.post_id, e)
+    }
+  }
+  return { checked: due.length, sent }
 }
 
 /* ── the client's round ─────────────────────────────────────────────────── */
@@ -418,6 +460,8 @@ export async function sendPostNotice(notice: {
   event: PostEventRow
   previous_time?: string | null
 }): Promise<void> {
+  // A POST THAT DID NOT GO OUT IS TOLD ONE HOUR LATER, ONCE (sendFailedPostEmails), not now (the owner, 25 Dec 2026)
+  if (FAILURE_MOVES.has(notice.action)) return
   await notifyPostMove({
     previousTime: notice.previous_time ?? null,
     plan: {

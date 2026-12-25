@@ -224,6 +224,17 @@ export const publishDispatcher = inngest.createFunction(
           return -1
         }
       })(),
+      // A POST THAT DID NOT GO OUT: one email, one hour after, and that is it (the owner, 25 Dec 2026). Same
+      // function, no re-sync (CLAUDE.md trap 5b).
+      failed_told: await (async () => {
+        try {
+          const { sendFailedPostEmails } = await import('../lib/post-notify')
+          return (await sendFailedPostEmails()).sent
+        } catch (e) {
+          console.error('[publish dispatcher] could not send failed-post emails:', e instanceof Error ? e.message : e)
+          return -1
+        }
+      })(),
       // ONE PORTAL (docs/ONE_PORTAL_SPEC.md R7): a "Wait for the client" post the client has not approved comes
       // off 15 minutes before its time. Reads only clients on the one portal; nobody else is touched.
       // ONE PORTAL (R6): a booked post the client was asked about and has not answered — the client's account

@@ -31,9 +31,6 @@ function label(due: string, today: string): string {
   return 'due tomorrow'
 }
 
-/** How far back a failed post is still worth telling somebody about. */
-const FAILED_LOOKBACK_DAYS = 30
-
 /**
  * One pass over everything with a due date that is tomorrow or earlier and
  * still unfinished — AND everything whose post did not go out. Called by the
@@ -84,44 +81,9 @@ export async function runDueReminders(): Promise<{ items: number; emails: number
   )
   const items = withKinds as unknown as DueItem[]
 
-  /**
-   * Posts that did not go out.
-   *
-   * The job carries the reason it failed; the item carries who to tell. An
-   * item already in the due list is not gathered twice — it gets its own
-   * email below either way, and two emails about one card in one morning is
-   * how people start ignoring both.
-   */
-  const failedSince = new Date(Date.now() - FAILED_LOOKBACK_DAYS * 86_400_000).toISOString()
-  const failedJobs = await table<PublishJobRow>('publish_jobs').list({
-    by: { status: 'failed' },
-    where: j => Boolean(j.content_item_id) && String(j.updated_at ?? '') >= failedSince,
-    limit: 200,
-  })
-  // A FAILURE A LATER SEND PUT RIGHT IS NOT A POST THAT DID NOT GO OUT (1 Oct 2026: "Jordan self flimed" failed
-  // once for LinkedIn at 2:28 pm, was booked again and went out at 3:33 pm — and seven people were told at 8 am it
-  // did not go out, with 29 more mornings of the same to come). Only a card whose NEWEST job failed is told about.
-  const failedItemIds = [...new Set(failedJobs.map(j => String(j.content_item_id)))]
-  const laterJobs = failedItemIds.length
-    ? await table<PublishJobRow>('publish_jobs').list({
-        where: j => failedItemIds.includes(String(j.content_item_id)) && j.status !== 'failed',
-        limit: 1000,
-      })
-    : []
-  const reasonByItem = new Map<string, string>()
-  for (const [id, j] of newestFailedByItem([...failedJobs, ...laterJobs])) reasonByItem.set(id, String(j.error ?? '').trim())
-  const seen = new Set(items.map(i => i.id))
-  const stuckIds = [...reasonByItem.keys()].filter(id => !seen.has(id))
-  const stuckRows = stuckIds.length
-    ? await table<ContentItem>('content_items').list({
-        where: r => stuckIds.includes(r.id) && !r.archived_at, limit: 200,
-      })
-    : []
-  const stuck = (await attachOne(
-    await attachOne(stuckRows, 'client_id', 'clients', ['name']),
-    'work_kind_id', 'work_kinds', ['slug'],
-  )) as unknown as DueItem[]
-
+  // POSTS THAT DID NOT GO OUT ARE NOT IN THIS SWEEP ANY MORE (the owner, 25 Dec 2026: six old failures were emailed
+  // every weekday morning). Each is told once, one hour after it failed — sendFailedPostEmails in post-notify.ts.
+  const stuck: DueItem[] = []
   if (items.length === 0 && stuck.length === 0) return { items: 0, emails: 0 }
 
   const everyone = [...items, ...stuck]
@@ -188,47 +150,6 @@ export async function runDueReminders(): Promise<{ items: number; emails: number
             ? '<p>It is approved and waiting to be scheduled.</p>'
             : '<p>It has not reached scheduling yet.</p>'),
           'Open the item',
-          `${DASHBOARD_URL}${itemPath(item, person.role)}`
-        ),
-      })
-      if (result === 'sent') emails++
-    }
-  }
-
-  /**
-   * And the posts that did not go out.
-   *
-   * Everyone who could do something about it: the schedulers (the assigned
-   * ones, if the handoff named any), the person the card belongs to, and the
-   * client's manager. The reason is the one the job recorded, in the words
-   * the encoder and the provider used, because that is what tells a scheduler
-   * whether to re-export the video or just try again.
-   */
-  for (const item of stuck) {
-    const reason = reasonByItem.get(item.id) ?? ''
-    const recipients = new Map<string, Person>()
-    const raw = (item as unknown as { scheduler_ids?: unknown }).scheduler_ids
-    const assigned = Array.isArray(raw) ? (raw as string[]) : []
-    const pool = assigned.length > 0 ? schedulers.filter(s => assigned.includes(s.id)) : schedulers
-    for (const s of (pool.length > 0 ? pool : schedulers)) recipients.set(s.id, s)
-    const owner = item.owner_id ? owners.get(item.owner_id) : undefined
-    if (owner) recipients.set(owner.id, owner)
-    for (const m of managersByClient.get(item.client_id) ?? []) recipients.set(m.id, m)
-
-    for (const person of recipients.values()) {
-      const result = await notify({
-        eventType: 'publish_failed',
-        entityType: 'content_item',
-        entityId: `${item.id}#failed#${today}`,
-        recipientId: person.id,
-        recipientEmail: person.email,
-        subject: `Did not go out: ${item.title}`,
-        bodyHtml: renderEmail(
-          `${item.title} — did not go out`,
-          `<p><strong>${item.title}</strong> for ${item.clients?.name ?? 'a client'} did not go out.</p>` +
-          (reason ? `<p>What went wrong: ${reason}</p>` : '') +
-          '<p>Open the post to fix it and send it again.</p>',
-          'Open the post',
           `${DASHBOARD_URL}${itemPath(item, person.role)}`
         ),
       })

@@ -38,7 +38,8 @@ const publishJob = (over: Record<string, unknown> = {}): Row => ({
   timezone: 'Australia/Melbourne', scheduled_for: null, attempts: 1,
   error: 'Could not prepare a copy for Instagram — try a smaller export',
   created_at: '2026-09-07T00:00:00.000Z',
-  updated_at: new Date().toISOString(),
+  // failed yesterday: the one morning it is told
+  updated_at: new Date(Date.now() - 86_400_000).toISOString(),
   ...over,
 } as unknown as Row)
 
@@ -59,61 +60,21 @@ let fake: ReturnType<typeof seedDb>
 beforeEach(() => { emails = [] })
 afterEach(() => fake?.restore())
 
-describe('the morning sweep', () => {
-  it('tells the scheduler and the card’s owner that a post did not go out', async () => {
-    fake = base()
-    const out = await runDueReminders()
-    expect(out.items).toBe(1)
-
-    const to = emails.map(e => e.recipientEmail).sort()
-    expect(to).toEqual(['u-owner@example.invalid', 'u-sched@example.invalid'])
-    expect(String(emails[0].subject)).toBe('Did not go out: Spring campaign film')
-    // the reason the job recorded, so a scheduler knows whether to re-export
-    // the video or simply try again — and a way back to the post
-    expect(String(emails[0].bodyHtml)).toContain('Could not prepare a copy for Instagram')
-    // the reader's own board with the card open (14 Sep 2026), never the old card page
-    expect(String(emails[0].bodyHtml)).toContain('?card=item-1')
-    expect(String(emails[0].bodyHtml)).not.toContain('/dashboard/production/item-1')
-    // once per day, whatever the sweep is re-run
-    expect(String(emails[0].entityId)).toMatch(/^item-1#failed#/)
+describe('the 8 am sweep says NOTHING about a post that did not go out (the owner, 25 Dec 2026)', () => {
+  it('a failed post, yesterday or a week ago, is not in the morning email — it was told once, an hour after', async () => {
+    for (const days of [1, 5, 20]) {
+      emails = []
+      fake = base({ publish_jobs: [publishJob({ updated_at: new Date(Date.now() - days * 86_400_000).toISOString() })] })
+      expect(await runDueReminders()).toEqual({ items: 0, emails: 0 })
+      expect(emails).toEqual([])
+      fake.restore()
+    }
   })
 
-  it('says nothing when the post went out', async () => {
-    fake = base({ publish_jobs: [publishJob({ status: 'published', error: null })] })
-    expect(await runDueReminders()).toEqual({ items: 0, emails: 0 })
-    expect(emails).toEqual([])
-  })
-
-  it('does not send twice for a card that is also overdue', async () => {
+  it('an overdue card is still reminded as before', async () => {
     fake = base({ content_items: [item({ status: 'in_editing', due_date: '2026-08-01' })] })
     await runDueReminders()
-    const subjects = emails.map(e => String(e.subject))
-    expect(subjects.every(s => s.startsWith('Overdue'))).toBe(true)
-  })
-
-  it('honours the handoff: an item assigned to schedulers reminds those schedulers', async () => {
-    fake = base({ content_items: [item({ scheduler_ids: ['u-sched'] })] })
-    await runDueReminders()
-    expect(emails.map(e => e.recipientEmail).sort())
-      .toEqual(['u-owner@example.invalid', 'u-sched@example.invalid'])
-  })
-})
-
-describe('a failure a later send put right (1 Oct 2026: "Jordan self flimed" went out at 3:33 pm, seven people were told at 8 am it had not)', () => {
-  it('is not said: the newest job for the card went out', async () => {
-    fake = base({ publish_jobs: [
-      publishJob({ id: 'pj-1', created_at: '2026-09-30T04:28:30.789Z', error: 'Could not prepare a copy for LinkedIn' }),
-      publishJob({ id: 'pj-2', status: 'published', error: null, created_at: '2026-09-30T04:36:12.122Z' }),
-    ] })
-    await runDueReminders()
-    expect(emails.filter(e => e.eventType === 'publish_failed')).toEqual([])
-  })
-  it('is still said when the newest attempt failed too', async () => {
-    fake = base({ publish_jobs: [
-      publishJob({ id: 'pj-1', status: 'published', error: null, created_at: '2026-09-29T00:00:00.000Z' }),
-      publishJob({ id: 'pj-2', created_at: '2026-09-30T00:00:00.000Z' }),
-    ] })
-    await runDueReminders()
-    expect(emails.filter(e => e.eventType === 'publish_failed').length).toBeGreaterThan(0)
+    expect(emails.length).toBeGreaterThan(0)
+    expect(emails.every(e => String(e.subject).startsWith('Overdue'))).toBe(true)
   })
 })

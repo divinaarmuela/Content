@@ -260,6 +260,16 @@ export const EMAILED_MOVES: ReadonlySet<string> = new Set([
   'booking_failed', 'record_failed', 'record_partial',
 ])
 
+/** The client's own answers, every one emailed to the same group. An approval only when it came with a comment. */
+const CLIENT_NO = new Set(['client_not_approved', 'client_ask_change'])
+const CLIENT_YES = new Set(['client_ok', 'client_ok_book', 'client_ok_some', 'client_approve'])
+export function isClientWord(action: string, note: string | null, post: Pick<PostState, 'client_review'>): boolean {
+  if (CLIENT_NO.has(action)) return true
+  if (!CLIENT_YES.has(action)) return false
+  const said = (note ?? '').trim() || (post.client_review?.verdict === 'approved' ? String(post.client_review?.note ?? '').trim() : '')
+  return said.length > 0
+}
+
 export function planMoveEmails(input: {
   action: PostAction | string
   from: PostStage
@@ -272,12 +282,34 @@ export function planMoveEmails(input: {
   now: string | number | Date
   /** the address that hears every client answer (client-answer-inbox-core); null adds nobody */
   inbox?: string | null
+  /** the note that came with the move — an approval WITH a comment is emailed, a plain one is not */
+  note?: string | null
 }): MoveEmailPlan {
   // ONLY WHAT NEEDS SOMEBODY IS EMAILED (the owner, 10 Dec 2026, after Raven: "I get flooded with notifications about
   // all the contents I've scheduled … only on contents that didn't push through" — "no more notifications for everyone
   // for this, including super admin" — "only not approved and comments okay"). 587 "Booked in" emails went out in the
   // week before. Every other move is still on the post, its Log and the board; it is just not an email.
-  if (!EMAILED_MOVES.has(String(input.action))) return { ok: true, emails: [] }
+  const clientWord = isClientWord(String(input.action), input.note ?? null, input.post)
+  if (!EMAILED_MOVES.has(String(input.action)) && !clientWord) return { ok: true, emails: [] }
+  // ONE GROUP HEARS EVERY WORD FROM THE CLIENT (the owner, 25 Dec 2026: "make everything here consistent", "also add
+  // the approved with a comment"): not approved, a change asked, approved with a comment — the client's account
+  // managers, the post's creator, whoever holds it, and the client-answer inbox. Same people for each.
+  if (clientWord) {
+    const problem = factProblem(input.action, input.post, input.version)
+    if (problem) return { ok: false, reason: problem }
+    const out: MoveEmail[] = []
+    const seen = new Set<string>()
+    const add = (people: TeamPerson[], target: MoveEmail['target']) => {
+      for (const p of people) if (!seen.has(p.id)) { seen.add(p.id); out.push({ person: p, target }) }
+    }
+    const holder = input.post.assigned_to ?? input.post.created_by
+    if (holder) add(recipientsFor('person', input.post, input.roster, input.actorId, holder), 'person')
+    if (input.post.created_by && input.post.created_by !== holder) add(recipientsFor('person', input.post, input.roster, input.actorId, input.post.created_by), 'person')
+    add(recipientsFor('account_managers', input.post, input.roster, input.actorId), 'account_managers')
+    const inbox = inboxPerson(input.roster.people, input.inbox === undefined ? CLIENT_ANSWER_INBOX : input.inbox)
+    if (inbox && reachable(inbox) && inbox.id !== input.actorId) add([inbox], 'account_managers')
+    return { ok: true, emails: out }
+  }
   const targets = input.effects.filter((e): e is Extract<PostEffect, { kind: 'notify' }> => e.kind === 'notify')
   const next = nextPersonId({ from: input.from, to: input.to }, input.post, input.actorId, input.now)
   if (targets.length === 0 && !next) return { ok: true, emails: [] }
@@ -378,8 +410,8 @@ export function moveWords(action: PostAction | string, target: MoveEmail['target
     }
     case 'client_approve':
       return {
-        subject: `The client approved: ${title}`,
-        lines: [`The client approved ${title}.`, `Book it in${atWhen(when)}.`],
+        subject: note ? `The client approved, with a comment: ${title}` : `The client approved: ${title}`,
+        lines: [note ? `The client approved ${title}, and left a comment: ${note}` : `The client approved ${title}.`, `Book it in${atWhen(when)}.`],
         cta: 'Book it in',
       }
     case 'team_decides':
@@ -645,4 +677,44 @@ export function roundOutcomeWords(results: readonly { email: string; result: str
   const failed = results.filter(r => r.result !== 'sent' && r.result !== 'duplicate').map(r => r.email)
   if (sent.length === 0) return `Nothing was sent — ${joinNames(failed)} could not be emailed. Nothing has changed on the post. Try again, or copy the link and send it yourself.`
   return `Emailed ${joinNames(sent)}.` + (failed.length ? ` Could not email ${joinNames(failed)} — send them the link yourself.` : '')
+}
+
+/* ── a post that did not go out: ONE email, one hour after (the owner, 25 Dec 2026) ── */
+
+/** The failure moves that are told an hour later, never at the moment they land. */
+export const FAILURE_MOVES: ReadonlySet<string> = new Set(['record_failed', 'record_partial'])
+/** Moves that start a fresh attempt: a failure after one of these is a new failure, told again. */
+const ATTEMPT_MOVES: ReadonlySet<string> = new Set(['book', 'schedule_direct', 'post_now', 'change_time', 'booking_done', 'client_ok_book'])
+export const FAILURE_EMAIL_DELAY_MS = 60 * 60_000
+/** Past this the sweep has missed its moment: say nothing rather than email an old failure (the six of Dec 2026). */
+export const FAILURE_EMAIL_WINDOW_MS = 3 * 60 * 60_000
+
+type FailureEvent = { post_id: string; rev: number; action: string; at: string }
+
+/**
+ * "Make it one hour after the failure and that's it" (the owner, 25 Dec 2026, after six old failures were emailed
+ * every weekday morning). Per post: the FIRST failure since its last attempt, once it is an hour old and under three
+ * hours old — a later record_partial of the same attempt is the same failure, so it is never told twice. The outbox
+ * key is that event's rev, so a re-run of the sweep sends nothing new. Whether the post is still failed an hour on is
+ * the caller's check, on the live row.
+ */
+export function failuresToTell<E extends FailureEvent>(events: readonly E[], now: Date): E[] {
+  const byPost = new Map<string, E[]>()
+  for (const e of events) {
+    const list = byPost.get(e.post_id) ?? []
+    list.push(e)
+    byPost.set(e.post_id, list)
+  }
+  const out: E[] = []
+  const t = now.getTime()
+  for (const list of byPost.values()) {
+    list.sort((a, b) => a.rev - b.rev)
+    let lastAttempt = -1
+    for (const e of list) if (ATTEMPT_MOVES.has(e.action)) lastAttempt = e.rev
+    const first = list.find(e => e.rev > lastAttempt && FAILURE_MOVES.has(e.action))
+    if (!first) continue
+    const age = t - Date.parse(first.at)
+    if (age >= FAILURE_EMAIL_DELAY_MS && age < FAILURE_EMAIL_WINDOW_MS) out.push(first)
+  }
+  return out
 }

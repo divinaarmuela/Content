@@ -25,6 +25,7 @@ describe('nothing archived is emailed about', () => {
   it('the due reminders never pick an archived card', () => {
     const s = readFileSync('app/lib/due-reminders.ts', 'utf8')
     expect(s).toContain('r.due_date <= tomorrow && !r.archived_at')
-    expect(s).toContain('stuckIds.includes(r.id) && !r.archived_at')
+    // failed posts left this sweep (25 Dec 2026): told once, an hour after, by sendFailedPostEmails
+    expect(s).not.toContain('stuckIds')
   })
 })
