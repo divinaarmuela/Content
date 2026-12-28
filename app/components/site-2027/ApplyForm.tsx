@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { visitUtm, readFirstVisit } from '@/app/lib/utm-core'
 
 /**
  * THE Q1 2027 APPLICATION (the owner's handoff, 28 Dec 2026): four steps, a live summary, and the contact details the
@@ -33,7 +34,14 @@ export default function ApplyForm() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])),
-          model: pick.category, need: pick.outcome, budget: pick.investment, timeline: pick.start,
+          // ON LEADS (checked 28 Dec 2026): `model` reads as "Service" there, so the category rides with the goal in
+          // Needs ("More bookings & enquiries · Health & Clinics"); Budget and Timeline are their own columns
+          model: null,
+          need: [pick.outcome, pick.category].filter(Boolean).join(' · '),
+          budget: `${pick.investment} ex GST / month`,
+          timeline: pick.start,
+          // the ad, first visit and page, as the contact form sends them — a lead from an ad keeps its campaign
+          utm: visitUtm(), first_visit: readFirstVisit(), page: window.location.pathname,
         }),
       })
       const j = await res.json().catch(() => ({}))

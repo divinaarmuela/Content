@@ -27,10 +27,10 @@ describe('where the badge shows', () => {
 describe('the navbar\'s pages', () => {
   it('the home card lists the REAL navbar: the eight under Services, then Work, Journal, Events, About, Contact, Book a call', () => {
     // MdNav draws from the same list, so the two cannot drift
-    const nav = readFileSync('app/components/md-nav/MdNav.tsx', 'utf8')
-    expect(nav).toContain('const SERVICES = MD_NAV_SERVICES')
-    expect(nav).toContain('const LINKS = MD_NAV_LINKS')
-    expect(nav).toContain('Book a call')
+    // (28 Dec 2026) every page's bar is the 2027 nav, and its Services menu is the same shared list
+    expect(readFileSync('app/components/md-nav/MdNav.tsx', 'utf8')).toContain('<Nav2027 />')
+    const nav = readFileSync('app/components/site-2027/Nav2027.tsx', 'utf8')
+    expect(nav).toContain('MD_NAV_SERVICES.map')
     expect(SITE_AGENT_SERVICES.map(l => l.label)).toEqual(['Strategy & Consulting', 'Branding Suite', 'Custom Websites', 'Content & Visibility', 'Campaign Shoots', 'Hospitality', 'Attribution Tracking', 'AI Agents'])
     expect(SITE_AGENT_LINKS.map(l => l.label)).toEqual(['Work', 'Journal', 'Events', 'About', 'Contact', 'Book a call'])
     expect(SITE_AGENT_LINKS.at(-1)).toEqual({ label: 'Book a call', href: '/book-call?cta=chat' })
