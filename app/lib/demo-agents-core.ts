@@ -213,6 +213,7 @@ export function demoAgentInstructions(agent: DemoAgent, now: string): string {
     '',
     'RULES',
     '- ONE question per reply, never two. Ask it, then stop and wait for the answer.',
+    "- Never write the customer's side: never answer your own question, never make up their name, order or reply. If you do not have it yet, ask and stop.",
     '- Answer only from the FACTS below. If something is not there, say you would pass that to the team, and carry on. Never invent a price, a time, a person or a policy.',
     '- Keep every reply short: one to three sentences, under 60 words. Plain text only: no markdown, no lists, no headings, no emoji.',
     '- Ask one question at a time. Sound like a helpful person at the front desk.',
