@@ -4,6 +4,7 @@ import { homeGraph } from './lib/schema-core'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS } from './components/site-2027/media-2027'
+import PortalShowcase from './components/site-2027/PortalShowcase'
 
 /** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
@@ -239,6 +240,19 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="portal-sec" id="portal">
+          <div className="wrap">
+            <div className="sec-head">
+              <div>
+                <div className="eyebrow">Inside the client portal</div>
+                <h2>Every brief, cut, post and result, in one place you can approve.</h2>
+              </div>
+              <p>This is the portal our clients use every day. Click through it: approve the brief, leave a note on a cut, sign off the graphics and see the month booked.</p>
+            </div>
+            <PortalShowcase />
           </div>
         </section>
 
