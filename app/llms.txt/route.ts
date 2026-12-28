@@ -1,4 +1,5 @@
 import { buildLlmsTxt } from '../lib/llms-core'
+import { postPath } from '../lib/case-studies-core'
 import { ORG_DESCRIPTION } from '../lib/schema-core'
 import { getSiteProjects } from '../lib/websiteData'
 import { getJournalPosts } from '../lib/journalPosts'
@@ -26,7 +27,7 @@ export async function GET() {
     summary: ORG_DESCRIPTION,
     services: SERVICE_PAGES.map(([path, m]) => ({ path, title: String(m.title), description: String(m.description ?? '') })),
     work: projects.map(p => ({ path: `/work/${p.slug}`, title: `${p.name} — case study`, description: p.desc })),
-    journal: posts.map(p => ({ path: `/journal/${p.slug}`, title: p.title, description: p.standfirst })),
+    journal: posts.map(p => ({ path: postPath(p), title: p.title, description: p.standfirst })),
   })
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 }

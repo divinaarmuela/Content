@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSitemapEntries, STATIC_ROUTES } from '../app/lib/sitemap-core'
+import { CASE_STUDIES } from '../app/lib/case-studies-core'
 import {
   blogPostGraph, caseStudyGraph, graphIds, homeGraph, isPlaceholderAnswer, journalIndexGraph,
   publishableFaqs, serializeJsonLd, serviceGraph, SERVICES, ORG_ID, WEBSITE_ID, type Graph,
@@ -11,7 +12,8 @@ describe('sitemap entries', () => {
       caseStudies: [{ slug: 'pattons' }, { slug: 'pattons' }, { slug: 'Bad Slug' }],
       posts: [{ slug: 'a-post', publishedAt: '2026-07-14' }, { slug: 'b-post', publishedAt: null }],
     })
-    expect(e.length).toBe(STATIC_ROUTES.length + 3)
+    // + /case-studies and our own case studies (29 Dec 2026)
+    expect(e.length).toBe(STATIC_ROUTES.length + 3 + 1 + CASE_STUDIES.length)
     expect(e[0]).toEqual({ url: 'https://www.mdmmarketing.com.au/' })
     expect(e.find(x => x.url.endsWith('/journal/a-post'))?.lastModified).toBe('2026-07-14')
     expect(e.find(x => x.url.endsWith('/journal/b-post'))).not.toHaveProperty('lastModified')

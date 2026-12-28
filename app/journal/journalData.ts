@@ -1,7 +1,9 @@
 export type ArticleSection = {
   heading?: string
   paragraphs: string[]
-  callout?: string
+  callout?: string  /** pictures in the section (29 Dec 2026, the Wix posts' inline pictures): after paragraph `after` (0-based),
+   *  or at the section's end */
+  images?: { src: string; alt: string; after?: number }[]
 }
 
 export type Article = {

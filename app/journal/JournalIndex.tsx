@@ -1,5 +1,6 @@
 'use client'
 
+import { postPath } from '../lib/case-studies-core'
 import { useMemo, useState } from 'react'
 import Reveal from '../components/lama/Reveal'
 import Rule from '../components/lama/Rule'
@@ -131,7 +132,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
       {/* ── FEATURED ── */}
       {featured && (
         <section className="px-6 pt-[clamp(40px,6vh,72px)] sm:px-10">
-          <a href={`/journal/${featured.slug}`} className="group block text-cream no-underline">
+          <a href={postPath(featured)} className="group block text-cream no-underline">
             {featured.coverUrl && (
               <div className="relative overflow-hidden rounded-[14px]">
                 <SiteMedia
@@ -205,7 +206,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
             {visible.map(post => (
               <li key={post.slug} className="group">
                 <a
-                  href={`/journal/${post.slug}`}
+                  href={postPath(post)}
                   className={`grid grid-cols-1 items-baseline gap-x-8 gap-y-2 py-6 ${SANS} text-cream no-underline md:grid-cols-[1fr_auto_auto]`}
                 >
                   <h3 className="font-lamah font-medium leading-[1.2] tracking-[-0.02em] text-[clamp(1.1rem,2vw,1.6rem)] transition-opacity duration-300 group-hover:opacity-60">

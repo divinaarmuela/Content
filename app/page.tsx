@@ -3,7 +3,8 @@ import JsonLd from './components/json-ld/JsonLd'
 import { homeGraph } from './lib/schema-core'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
-import { FILMS, SHOWREEL } from './components/site-2027/media-2027'
+import { FILMS } from './components/site-2027/media-2027'
+import HeroVideo from './components/site-2027/HeroVideo'
 import PortalShowcase from './components/site-2027/PortalShowcase'
 import ClinicResults from './components/site-2027/ClinicResults'
 import Reviews2027 from './components/site-2027/Reviews2027'
@@ -46,7 +47,7 @@ export default function HomePage() {
         <header className="hero">
           {/* THE HERO IS THE SHOWREEL IN COLOUR (the owner, 28 Dec 2026: the old site's hero, not grey) */}
           <div className="hero-video" aria-hidden>
-            <video src={SHOWREEL.src} poster={SHOWREEL.poster} autoPlay muted loop playsInline preload="auto" />
+            <HeroVideo />
           </div>
           <div className="wrap">
             <div className="hero-top">
@@ -68,7 +69,6 @@ export default function HomePage() {
               <div><b>From $4,500+ ex GST / month</b><span>Monthly partnerships</span></div>
               <div><b>Limited Q1 2027 intake</b><span>By application</span></div>
             </div>
-            <div className="hero-credit">MD Media showreel</div>
           </div>
         </header>
 
@@ -79,7 +79,6 @@ export default function HomePage() {
               <div className="proof-photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/clinic-treatment-still.jpg" alt="Melbourne Laser & Skin Clinic treatment still, photographed by MD Media" />
-                <span>Melbourne Laser &amp; Skin Clinic</span>
               </div>
               <div>
                 <div className="lbl">Featured Client Case Study</div>
@@ -91,7 +90,7 @@ export default function HomePage() {
                 <div className="lbl">The results</div>
                 <ClinicResults />
                 <div className="baseline">Meta-reported conversion data.</div>
-                <a href="/work#clinic" className="read" style={{ display: 'inline-block', marginTop: 16 }}>Read the case study <span>→</span></a>
+                <a href="/case-studies/luxe-laser-skin-solutions" className="read" style={{ display: 'inline-block', marginTop: 16 }}>Read the case study <span>→</span></a>
               </div>
             </div>
           </div>

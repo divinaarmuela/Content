@@ -99,6 +99,7 @@ export default async function WorkPage() {
                     <ClinicResults />
                     <div className="baseline">Meta-reported conversion data.</div>
                   </div>
+                  <a href="/case-studies/luxe-laser-skin-solutions" className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>
                 </div>
               </article>
             </div>

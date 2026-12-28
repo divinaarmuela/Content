@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { isCaseStudyCategory } from '../../lib/case-studies-core'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { blogPostGraph } from '../../lib/schema-core'
 import { archivo, sometype, interTight } from '../../components/lama/fonts'
@@ -58,9 +59,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const { slug } = await params
   const [post, all] = await Promise.all([getJournalPost(slug), getJournalPosts()])
   if (!post) notFound()
+  // a case study lives in its own section now (29 Dec 2026); its old journal address moves there for good
+  if (isCaseStudyCategory(post.category)) permanentRedirect(`/case-studies/${post.slug}`)
 
-  const index = all.findIndex(p => p.slug === post.slug)
-  const next = all[(index + 1) % all.length]
+  const rest = all.filter(p => !isCaseStudyCategory(p.category) || p.slug === post.slug)
+  const next = rest[(rest.findIndex(p => p.slug === post.slug) + 1) % rest.length]
 
   return (
     <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable} bg-ink min-h-screen`}>

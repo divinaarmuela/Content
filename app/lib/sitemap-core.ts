@@ -1,3 +1,4 @@
+import { CASE_STUDIES, postPath } from './case-studies-core'
 /**
  * The sitemap's URL list — pure, no imports (app/sitemap.ts feeds it the CMS records).
  *
@@ -36,7 +37,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** Static routes, then every published case study and journal post. Bad or repeated slugs are dropped. */
 export function buildSitemapEntries(input: {
   caseStudies: { slug: string }[]
-  posts: { slug: string; publishedAt?: string | null }[]
+  posts: { slug: string; category?: string | null; publishedAt?: string | null }[]
 }): SitemapEntry[] {
   const out: SitemapEntry[] = []
   const seen = new Set<string>()
@@ -48,6 +49,9 @@ export function buildSitemapEntries(input: {
   }
   STATIC_ROUTES.forEach(p => add(p))
   for (const c of input.caseStudies) if (SLUG.test(c.slug)) add(`/work/${c.slug}`)
-  for (const p of input.posts) if (SLUG.test(p.slug)) add(`/journal/${p.slug}`, p.publishedAt)
+  add('/case-studies')
+  for (const c of CASE_STUDIES) add(`/case-studies/${c.slug}`, c.publishedAt)
+  // a journal post filed as a case study lives under /case-studies (its /journal address redirects there)
+  for (const p of input.posts) if (SLUG.test(p.slug)) add(postPath(p), p.publishedAt)
   return out
 }

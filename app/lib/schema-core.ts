@@ -334,3 +334,39 @@ export function graphIds(graph: Graph): { defined: string[]; referenced: string[
   graph['@graph'].forEach(n => walk(n, true))
   return { defined, referenced }
 }
+
+/** A case study page under /case-studies (29 Dec 2026): an Article about the client, its FAQ when the page shows one. */
+export function caseStudyArticleGraph(p: {
+  slug: string; headline: string; title: string; description: string; client: string
+  image?: string | null; publishedAt?: string | null; faqs?: readonly Faq[]
+}): Graph {
+  const path = `/case-studies/${p.slug}`
+  const url = abs(path)
+  const image = p.image ? imageOrNull(p.image.startsWith('http') ? p.image : abs(p.image)) : null
+  const date = p.publishedAt && /^\d{4}-\d{2}-\d{2}/.test(p.publishedAt) ? p.publishedAt : null
+  const faqs = p.faqs ?? []
+  const extra: Node[] = [{
+    '@type': 'Article', '@id': `${url}#article`, url, headline: p.headline, description: p.description, inLanguage: 'en-AU',
+    about: { '@type': 'Organization', name: p.client },
+    ...(image ? { image } : {}), ...(date ? { datePublished: date } : {}),
+    author: ref(ORG_ID), publisher: ref(ORG_ID), mainEntityOfPage: ref(`${url}#webpage`),
+  }]
+  if (faqs.length) extra.push({ '@type': 'FAQPage', '@id': `${url}#faq`, url, isPartOf: ref(`${url}#webpage`), mainEntity: faqEntities(faqs) })
+  return pageGraph({
+    path, name: p.title, description: p.description,
+    crumbs: [{ name: 'Case studies', path: '/case-studies' }, { name: p.client, path }],
+    page: { mainEntity: ref(`${url}#article`) },
+    extra,
+  })
+}
+
+/** The /case-studies index. */
+export function caseStudiesIndexGraph(opts: { title: string; description: string; studies: ListEntry[] }): Graph {
+  const url = abs('/case-studies')
+  return pageGraph({
+    path: '/case-studies', name: opts.title, description: opts.description, type: 'CollectionPage',
+    crumbs: [{ name: 'Case studies', path: '/case-studies' }],
+    page: { mainEntity: ref(`${url}#case-studies`) },
+    extra: [itemList(`${url}#case-studies`, 'MD Media case studies', opts.studies)],
+  })
+}

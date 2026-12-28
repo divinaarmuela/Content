@@ -1,0 +1,68 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import JsonLd from '../../components/json-ld/JsonLd'
+import { caseStudyArticleGraph } from '../../lib/schema-core'
+import { CASE_STUDIES, POST_EXTRAS, isCaseStudyCategory } from '../../lib/case-studies-core'
+import { formatPostDate, getJournalPost, getJournalPosts } from '../../lib/journalPosts'
+import CaseStudyArticle, { type CaseStudyView } from '../CaseStudyArticle'
+
+export const revalidate = 300
+
+const SITE = 'https://www.mdmmarketing.com.au'
+
+async function find(slug: string) {
+  const own = CASE_STUDIES.find(c => c.slug === slug)
+  if (own) return { kind: 'own' as const, own }
+  const post = await getJournalPost(slug)
+  if (post && isCaseStudyCategory(post.category)) return { kind: 'post' as const, post }
+  return null
+}
+
+export async function generateStaticParams() {
+  const posts = await getJournalPosts()
+  return [...CASE_STUDIES.map(c => ({ slug: c.slug })), ...posts.filter(p => isCaseStudyCategory(p.category)).map(p => ({ slug: p.slug }))]
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const f = await find(slug)
+  if (!f) return {}
+  const url = `${SITE}/case-studies/${slug}`
+  const title = f.kind === 'own' ? f.own.metaTitle : `${f.post.title} | MD Media`
+  const description = f.kind === 'own' ? f.own.metaDescription : f.post.standfirst
+  return {
+    title, description, robots: 'index, follow',
+    alternates: { canonical: url },
+    openGraph: { type: 'article', url, title, description, siteName: 'MD Media Marketing', locale: 'en_AU' },
+  }
+}
+
+export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const f = await find(slug)
+  if (!f) notFound()
+  let v: CaseStudyView
+  let graph
+  if (f.kind === 'own') {
+    const c = f.own
+    v = { client: c.client, kicker: c.kicker, headline: c.headline, dateLabel: formatPostDate(c.publishedAt), intro: c.intro, services: c.services,
+      cover: c.cover, heroVideos: c.heroVideos, sections: c.sections, results: c.results, faqs: c.faqs, related: c.related }
+    graph = caseStudyArticleGraph({ slug, headline: c.headline, title: c.metaTitle, description: c.metaDescription, client: c.client, image: c.cover?.src, publishedAt: c.publishedAt, faqs: c.faqs })
+  } else {
+    const p = f.post
+    const client = p.title.split(/[:|]/)[0].replace(/case study/i, '').trim() || p.title
+    const extra = POST_EXTRAS[slug] ?? {}
+    // the post's opening (no heading) is the page's intro: its lines in the title block, its "• " list as what we did,
+    // its pictures across the page after the film
+    const [first, ...rest] = p.sections
+    const opening = first && !first.heading ? first : null
+    const intro = opening ? opening.paragraphs.filter(x => !x.startsWith('• ')) : []
+    const services = opening ? opening.paragraphs.filter(x => x.startsWith('• ')).map(x => x.slice(2)) : []
+    const sections = opening ? [...(opening.images?.length ? [{ paragraphs: [], images: opening.images }] : []), ...rest] : p.sections
+    v = { client, kicker: p.standfirst, headline: p.title, dateLabel: p.dateLabel, intro: intro.length ? intro : [p.standfirst], services,
+      cover: p.coverUrl ? { src: p.coverUrl, alt: p.title } : null, heroVideo: extra.heroVideo ?? null, sections,
+      related: extra.related ?? [['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']] }
+    graph = caseStudyArticleGraph({ slug, headline: p.title, title: p.title, description: p.standfirst, client, image: p.coverUrl, publishedAt: p.publishedAt })
+  }
+  return <CaseStudyArticle v={v} graph={<JsonLd graph={graph} />} />
+}

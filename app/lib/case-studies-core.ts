@@ -1,0 +1,173 @@
+/**
+ * CASE STUDIES, THEIR OWN SECTION OF THE SITE (29 Dec 2026). /case-studies lists them; /case-studies/<slug> is one.
+ *
+ * Two kinds live here:
+ *  - written for the section, kept in code below (Luxe Laser & Skin Solutions, from the owner's brief of 29 Dec 2026);
+ *  - journal posts filed under the "Case study" category in the CMS (BAS Foods, recovered from the old Wix blog
+ *    with its pictures). Their old /journal/<slug> address answers 308 to /case-studies/<slug>.
+ *
+ * No em or en dashes in the copy (house rule for the website).
+ */
+import type { Faq } from './schema-core'
+
+export type CaseStudySection = {
+  heading?: string
+  paragraphs: string[]
+  bullets?: string[]
+  images?: { src: string; alt: string; after?: number }[]
+  /** short muted loops shown as a strip under the section (vertical social videos) */
+  videos?: CaseStudyVideo[]
+}
+
+export type CaseStudyVideo = { src: string; poster: string; label: string }
+
+export type CaseStudy = {
+  slug: string
+  client: string
+  /** the browser tab and search result */
+  metaTitle: string
+  metaDescription: string
+  /** over the client's name: what we did */
+  kicker: string
+  headline: string
+  intro: string[]
+  services: string[]
+  cover: { src: string; alt: string } | null
+  /** the full-width strip under the title: the client's own videos, playing (instead of the cover) */
+  heroVideos?: CaseStudyVideo[]
+  sections: CaseStudySection[]
+  /** the four before and after cards, when the study has them */
+  results?: 'luxe'
+  faqs?: Faq[]
+  related?: [label: string, href: string][]
+  publishedAt: string
+}
+
+/** Is this journal post a case study? (its category in the CMS) */
+export function isCaseStudyCategory(category: string | null | undefined): boolean {
+  return /^case[\s-]?stud(y|ies)$/i.test(String(category ?? '').trim())
+}
+
+/** Where a journal post lives: a case study under /case-studies, everything else under /journal. */
+export function postPath(p: { slug: string; category?: string | null }): string {
+  return isCaseStudyCategory(p.category) ? `/case-studies/${p.slug}` : `/journal/${p.slug}`
+}
+
+export const CASE_STUDIES: CaseStudy[] = [
+  {
+    slug: 'luxe-laser-skin-solutions',
+    client: 'Luxe Laser & Skin Solutions',
+    metaTitle: 'Laser & Skin Clinic Marketing Case Study | MD Media',
+    metaDescription: 'See how MD Media helped a Melbourne laser and skin clinic improve Meta ads performance, with 90% more reported purchases and 4.22x ROAS in October.',
+    kicker: 'Brand positioning, performance content and Meta advertising',
+    headline: 'Helping a Melbourne laser and skin clinic grow its online bookings',
+    intro: [
+      'When Luxe Laser & Skin Solutions came to MD Media, the challenge was to turn interest in its treatments into appointments.',
+      'The clinic offered a range of laser, skin and body services, but each appealed to a different customer. We needed to make those differences clear in the advertising, give people enough information to make a booking decision and understand which campaigns were worth investing in.',
+    ],
+    services: ['Brand positioning and messaging', 'Content strategy and production', 'Meta ads management', 'Treatment landing pages', 'Conversion tracking and optimisation'],
+    cover: { src: '/2027/clinic-treatment-still.jpg', alt: 'A facial treatment at Luxe Laser & Skin Solutions, photographed by MD Media' },
+    // the clinic's own published Reels, made by MD Media (cut to short silent loops, 29 Dec 2026)
+    heroVideos: [
+      { src: '/case-studies/luxe/v1.mp4', poster: '/case-studies/luxe/v1.jpg', label: 'Laser hair removal, in the treatment room' },
+      { src: '/case-studies/luxe/v2.mp4', poster: '/case-studies/luxe/v2.jpg', label: 'A facial, with the offer on screen' },
+      { src: '/case-studies/luxe/v3.mp4', poster: '/case-studies/luxe/v3.jpg', label: 'Skin tightening, the result' },
+      { src: '/case-studies/luxe/v4.mp4', poster: '/case-studies/luxe/v4.jpg', label: 'The laser, explained' },
+    ],
+    sections: [
+      {
+        heading: 'About',
+        images: [{ src: '/case-studies/luxe/p3.jpg', alt: 'The Luxe Laser & Skin Solutions mark, lit on the clinic wall' }],
+        paragraphs: [
+          'Based in Coburg, Melbourne, Luxe Laser & Skin Solutions offers laser hair removal, skin needling, facial treatments, lymphatic drainage and teeth whitening.',
+          'For a clinic with this range of services, marketing needs to address different levels of familiarity with treatments, from someone researching laser for the first time to an existing client ready to rebook.',
+        ],
+      },
+      {
+        heading: 'The brief',
+        images: [{ src: '/case-studies/luxe/p1.jpg', alt: 'Gift vouchers handed over at the Luxe front desk' }],
+        paragraphs: [
+          'The priority was online appointment acquisition.',
+          'Early account performance was around 1x Meta-reported return on ad spend, and we needed to understand which services, audiences and messages could support more efficient growth.',
+          'Sending every interested person directly to a booking page also left little room to explain a treatment or answer common questions before asking them to commit.',
+          'We began with awareness and booking campaigns, using the early results to guide subsequent creative and audience tests. The aim was to build a repeatable approach to attracting new customers and bringing interested or existing customers back.',
+        ],
+      },
+      {
+        heading: 'Strategy and positioning',
+        images: [{ src: '/case-studies/luxe/p2.jpg', alt: 'A lymphatic drainage treatment at Luxe' }],
+        paragraphs: [
+          'We positioned the clinic around treatment knowledge, the experience of visiting the clinic and clear reasons to book. Instead of relying on discounts alone, we developed content that explained what a treatment involves, addressed common concerns and showed the people and technology behind the service. Offers then gave interested customers a reason to act.',
+        ],
+      },
+      {
+        heading: 'Content pillars',
+        paragraphs: [],
+        bullets: [
+          'Treatment demonstrations: Show the actual experience, from facials and lymphatic drainage to laser hair removal, so customers know what to expect.',
+          'Education and reassurance: Explain the equipment, treatment process and common questions in straightforward language.',
+          'Customer concerns: Build messages around practical reasons people consider treatments, including shaving, irritation and skincare goals.',
+          'Offers and booking prompts: Use seasonal promotions, treatment packages and reminders to encourage action among people already considering a visit.',
+        ],
+        videos: [
+          { src: '/case-studies/luxe/v5.mp4', poster: '/case-studies/luxe/v5.jpg', label: 'Education: the team on camera' },
+          { src: '/case-studies/luxe/v6.mp4', poster: '/case-studies/luxe/v6.jpg', label: 'Customer concerns: choosing treatments' },
+          { src: '/case-studies/luxe/v7.mp4', poster: '/case-studies/luxe/v7.jpg', label: 'Reassurance: what laser feels like' },
+        ],
+      },
+      {
+        heading: 'Audience testing and paid acquisition',
+        paragraphs: [
+          'We tested broad Melbourne audiences alongside more specific groups, including women aged 18 to 34, women aged 35 to 55 and men aged 25 to 45.',
+          "Men's creative focused on relevant services such as laser hair removal and teeth whitening.",
+          'We separated prospecting from retargeting and rebooking so that someone discovering the clinic did not necessarily receive the same message as someone already familiar with it.',
+          'We reviewed creative performance against purchase volume, cost per purchase and conversion value.',
+          'Ads that continued to perform as spend increased received greater emphasis, while less efficient combinations were reduced or reworked. Seasonal campaigns, including Black Friday, were tested within this structure.',
+        ],
+      },
+      {
+        heading: 'From the ad to the appointment',
+        images: [{ src: '/case-studies/luxe/p5.jpg', alt: 'The Soprano Titanium laser at Luxe, close up' }],
+        paragraphs: [
+          'We introduced dedicated treatment landing pages rather than relying solely on a direct booking link.',
+          'These pages gave customers space to understand the treatment, consider the offer and decide whether to book or enquire about a consultation.',
+          'We also worked on the connection between the booking journey and Meta conversion tracking to improve the feedback available for campaign optimisation.',
+        ],
+      },
+      {
+        heading: 'The results',
+        images: [
+          { src: '/case-studies/luxe/p4.jpg', alt: 'Laser hair removal under way at Luxe' },
+          { src: '/case-studies/luxe/p6.jpg', alt: 'A facial being prepared at Luxe' },
+        ],
+        paragraphs: [
+          'Between August and October 2026, Meta-reported purchases increased from 388 to 736, a rise of approximately 90%, while ad spend increased by approximately 60%. Cost per reported purchase fell from A$11.14 to A$9.39, and tracked conversion value rose from A$14,625 to A$29,174. Reported ROAS increased from 3.38x to 4.22x.',
+          'The account also reached a reported monthly ROAS peak of 6.59x in July 2026. The August to October comparison shows how purchase volume and reported efficiency developed during a later period of increased investment.',
+        ],
+      },
+    ],
+    results: 'luxe',
+    faqs: [
+      ['How can Meta ads help a laser and skin clinic attract customers?', 'Meta ads can introduce treatments to local audiences, explain the experience through video and encourage interested people to book or enquire. Retargeting can also reach people who have previously interacted with the clinic.'],
+      ['Why use a dedicated landing page for clinic advertising?', 'A treatment landing page gives prospective customers information about the service and offer before they enter the booking process. It also creates an opportunity to measure engagement and improve the customer journey.'],
+      ['How does MD Media measure clinic advertising performance?', 'We review spend, reported purchases, cost per purchase and tracked conversion value alongside campaign, audience and creative performance. Booking and payment records are needed to independently verify actual appointments and revenue.'],
+    ],
+    related: [
+      ['Strategy & Consulting', '/services/strategy'],
+      ['Content & Visibility', '/services/content-visibility'],
+      ['Campaign Shoots', '/campaign-shoots'],
+      ['Attribution Tracking', '/services/attribution-tracking'],
+    ],
+    publishedAt: '2026-12-29',
+  },
+]
+
+export const LUXE_PATH = '/case-studies/luxe-laser-skin-solutions'
+
+/** What a journal-post case study gets on its page beyond the CMS text: the film at the top, the services links. */
+export const POST_EXTRAS: Record<string, { heroVideo?: { src: string; poster: string }; related?: [string, string][] }> = {
+  'bas-foods-mediterranean-grocery-case-study-melbourne': {
+    heroVideo: { src: '/videos/work/basfoods.mp4', poster: '/videos/work/basfoods.jpg' },
+    related: [['Branding Suite', '/services/branding-suite'], ['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']],
+  },
+}
