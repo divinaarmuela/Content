@@ -23,14 +23,16 @@ export const metadata: Metadata = {
   },
 }
 
-const BRANDS: [string, string, string][] = [
-  ['Longines', 'wide', 'Swatch Group Switzerland hero video'],
-  ['Raffaele Ciuca', 'serif', '70th Anniversary hero documentary'],
-  ['PMI', '', 'Hero Event Highlights Video'],
-  ['Park Noire', 'light', 'Campaign & brand positioning'],
-  ['Bond Street Dental', 'serif', 'AHPRA-compliant clinical content'],
-  ['Addicted to Audio', '', 'Product & production shoots'],
-  ['Bare Society Laser', 'light', 'Launch and content'],
+// THE CLIENTS' LOGOS (the owner, 28 Dec 2026: "use proper logos", "if you don't find them, make them"): Park Noire,
+// Bond St and A to A are their own files; Longines, Raffaele Ciuca, PMI and Bare Society are drawn wordmarks
+const BRANDS: [string, string, string, number][] = [
+  ['Longines', '/2027/logos/longines.svg', 'Swatch Group Switzerland hero video', 26],
+  ['Raffaele Ciuca', '/2027/logos/raffaele-ciuca.svg', '70th Anniversary hero documentary', 58],
+  ['PMI', '/2027/logos/pmi.svg', 'Hero Event Highlights Video', 44],
+  ['Park Noire', '/2027/logos/park-noire.png', 'Campaign & brand positioning', 22],
+  ['Bond Street Dental', '/2027/logos/bond-st-dental.png', 'AHPRA-compliant clinical content', 26],
+  ['Addicted to Audio', '/2027/logos/addicted-to-audio.png', 'Product & production shoots', 54],
+  ['Bare Society Laser', '/2027/logos/bare-society-laser.svg', 'Launch and content', 40],
 ]
 
 export default function HomePage() {
@@ -131,8 +133,9 @@ export default function HomePage() {
               <div className="note">Established brands across luxury, events and lifestyle</div>
             </div>
             <div className="brand-grid">
-              {BRANDS.map(([n, s, t]) => (
-                <div className="brand" key={n}><div className={`wm ${s}`.trim()}>{n}</div><div className="tag">{t}</div></div>
+              {BRANDS.map(([n, logo, t, h]) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <div className="brand" key={n}><div className="wm"><img src={logo} alt={`${n} logo`} style={{ height: h }} loading="lazy" /></div><div className="tag">{t}</div></div>
               ))}
             </div>
           </div>

@@ -484,3 +484,9 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .visual.has-film > :not(.film){position:relative;z-index:1}
 .h27 .visual.has-film .film-full ~ *{visibility:hidden}
 .h27 .sel-card .card-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.h27 .brand .wm{height:60px;display:flex;align-items:center;justify-content:center}
+.h27 .brand .wm img{width:auto;max-width:100%;display:block;object-fit:contain}
+/* the film plays in the frame; the frame's words step aside so its controls can be used */
+.h27 .visual.has-film > :not(.film){pointer-events:none}
+.h27 .film::after{display:none}
+.h27 .visual.has-film > .film{position:absolute;inset:0;z-index:0}

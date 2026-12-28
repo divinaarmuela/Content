@@ -54,8 +54,8 @@ export default async function WorkPage() {
               return (
                 <article className={`proj${alt ? ' alt' : ''}`} id={p.id} key={p.id}>
                   <div className={`visual ${p.v} has-photo${p.id === 'longines' || p.id === 'park-noire' ? ' has-film' : ''}`}>
-                    {p.id === 'longines' && <Film2027 film="longines" label="Play the Longines film" />}
-                    {p.id === 'park-noire' && <Film2027 film="park" label="Play the clip" />}
+                    {p.id === 'longines' && <Film2027 film="longines" />}
+                    {p.id === 'park-noire' && <Film2027 film="park" />}
                     <div className="idx"><span>( {p.n} ) {p.kind}</span><span className="badge">Featured</span></div>
                     <div style={alt ? { textAlign: 'right' } : undefined}><div className={`big ${p.bigStyle ?? ''}`.trim()}>{p.big}</div><div className="cap">{p.cap}</div></div>
                   </div>
@@ -72,7 +72,7 @@ export default async function WorkPage() {
             <div className="next-grid">
               <article className="proj" id="raffaele-ciuca">
                 <div className="visual v-rc has-photo has-film">
-                  <Film2027 film="rc" label="Play the film" />
+                  <Film2027 film="rc" />
                   <div className="idx"><span>( 04 ) Documentary</span><span className="badge">Featured</span></div>
                   <div><div className="big serif" style={{ fontSize: 34 }}>Raffaele Ciuca</div><div className="cap">70th Anniversary Heritage Documentary &amp; Campaign</div></div>
                 </div>
