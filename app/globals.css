@@ -5985,3 +5985,6 @@ a.ed-row:hover .ed-row-arw { opacity: 1; transform: translate(3px, -3px); color:
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+
+/* SiteMedia's loading shimmer (28 Dec 2026): sweeps the light band across a clip that has not started yet */
+@keyframes siteMediaLoading { from { background-position: center, 150% 0 } to { background-position: center, -150% 0 } }

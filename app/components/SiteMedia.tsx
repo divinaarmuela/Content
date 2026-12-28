@@ -27,6 +27,17 @@ import { siteStream } from '../lib/site-stream-core'
  * was shot in — a vertical film renders vertical.
  */
 
+const LOADING_LABEL = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="40"><text x="110" y="25" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" letter-spacing="3" fill="rgba(249,244,235,0.7)">LOADING FILM…</text></svg>')
+/** the shimmer behind a clip that has not started: the label in the middle, a light band sweeping across */
+const LOADING: React.CSSProperties = {
+  backgroundColor: '#141414',
+  backgroundImage: `url("data:image/svg+xml,${LOADING_LABEL}"), linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 50%, rgba(255,255,255,0) 70%)`,
+  backgroundRepeat: 'no-repeat, no-repeat',
+  backgroundPosition: 'center, -150% 0',
+  backgroundSize: 'auto, 200% 100%',
+  animation: 'siteMediaLoading 1.6s ease-in-out infinite',
+}
+
 /** Should this device spend bandwidth on decorative video? */
 function shouldPlayVideo(): boolean {
   if (typeof window === 'undefined') return false
@@ -72,6 +83,12 @@ export default function SiteMedia({
   const [ratio, setRatio] = useState<number | null>(null)
   const style = adapt ? { aspectRatio: String(ratio ?? fallbackRatio) } : undefined
 
+  // WHILE A CLIP LOADS IT SAYS SO (the owner, 28 Dec 2026: "if video is not loading don't just show a hard image, say
+  // something like loading"): a soft moving shimmer and "Loading film…" until the first frame plays. A device that will
+  // not play decorative video keeps the still, since nothing is coming.
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => { setWaiting(!!autoPlay && isVideoUrl(src) && shouldPlayVideo()) }, [autoPlay, src])
+
   useEffect(() => {
     const el = ref.current
     if (!el || !autoPlay || !shouldPlayVideo()) return
@@ -96,7 +113,7 @@ export default function SiteMedia({
       <video
         ref={ref}
         src={stream ? undefined : src}
-        poster={still}
+        poster={waiting ? undefined : still}
         preload="metadata"
         loop
         muted
@@ -104,7 +121,8 @@ export default function SiteMedia({
         playsInline
         aria-label={alt}
         className={className}
-        style={style}
+        style={waiting ? { ...style, ...LOADING } : style}
+        onPlaying={() => setWaiting(false)}
         onLoadedMetadata={adapt ? e => {
           const v = e.currentTarget
           if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
