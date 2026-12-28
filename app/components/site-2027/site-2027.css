@@ -437,3 +437,14 @@ body:has(.h27 .nav.open) .sa{display:none}
 body:has(.h27 .nav.open){overflow:hidden}
 /* no zoom on the phone while typing (the owner, 28 Dec 2026): iOS zooms into any field under 16px */
 .h27 .form-fields input{font-size:16px}
+/* "on phone I clicked it, it's only showing at the top" (28 Dec 2026): the open menu was part of the page, so
+   opened lower down it sat at the top of the page, off screen. Open, the bar and its links are fixed to the screen. */
+@media (max-width:1100px){
+  .h27 .nav.open{position:fixed;top:0;left:0;right:0;z-index:1000;background:#0B0B0B}
+  .h27 .nav.open .navlinks{position:fixed;top:84px;left:0;right:0;bottom:0;height:auto}
+}
+@media (max-width:1100px){
+  /* the bar's backdrop-filter makes it the box its fixed children measure from: off while the menu is open */
+  .h27 .nav.open,.h27.h27-bar .nav.open{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .h27 .nav.open .navlinks{height:calc(100dvh - 84px)}
+}
