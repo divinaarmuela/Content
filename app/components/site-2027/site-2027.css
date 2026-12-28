@@ -464,3 +464,23 @@ body:has(.h27 .nav.open){overflow:hidden}
 }
 .h27 .proof-sec{background:#0B0B0B;padding:56px 0}
 .h27 .proof-sec .proof{margin-top:0}
+/* THE FILMS (28 Dec 2026): the hero's own loop, and a film in a project's frame */
+.h27 .hero{background:none;position:relative;overflow:hidden}
+.h27 .hero-video{position:absolute;inset:0;z-index:0;overflow:hidden;background:#0B0B0B}
+.h27 .hero-video video{width:100%;height:100%;object-fit:cover;display:block}
+.h27 .hero-video::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg, rgba(11,11,11,.86) 0%, rgba(11,11,11,.66) 46%, rgba(11,11,11,.40) 100%),
+  linear-gradient(180deg, rgba(11,11,11,.55) 0%, rgba(18,18,18,.22) 38%, rgba(11,11,11,.85) 100%)}
+.h27 .hero > .wrap{position:relative;z-index:1}
+.h27 .film{position:absolute;inset:0;z-index:0;background:#0B0B0B}
+.h27 .film video{width:100%;height:100%;object-fit:cover;display:block}
+.h27 .film:not(.film-full)::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,11,.35),rgba(11,11,11,.15) 40%,rgba(11,11,11,.75));pointer-events:none}
+.h27 .film-full{z-index:5}
+.h27 .film-full video{object-fit:contain;background:#000}
+.h27 .film-play{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border:1px solid rgba(249,244,235,.5);background:rgba(11,11,11,.45);backdrop-filter:blur(6px);color:var(--cream);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.h27 .film-play:hover{background:rgba(11,11,11,.7)}
+.h27 .film-play .play{width:0;height:0;border-left:9px solid var(--cream);border-top:6px solid transparent;border-bottom:6px solid transparent;border-radius:0;background:none;position:static}
+.h27 .film-close{position:absolute;z-index:6;top:10px;right:10px;width:36px;height:36px;border:1px solid rgba(249,244,235,.4);background:rgba(11,11,11,.6);color:var(--cream);font-size:20px;line-height:1;cursor:pointer}
+.h27 .visual.has-film > :not(.film){position:relative;z-index:1}
+.h27 .visual.has-film .film-full ~ *{visibility:hidden}
+.h27 .sel-card .card-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

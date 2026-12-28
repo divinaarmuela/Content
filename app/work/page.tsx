@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import JsonLd from '../components/json-ld/JsonLd'
 import { workIndexGraph } from '../lib/schema-core'
 import { getSiteProjects } from '../lib/websiteData'
+import Film2027 from '../components/site-2027/Film2027'
 import Site2027, { Footer2027 } from '../components/site-2027/Site2027'
 
 /** THE 2027 WORK PAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
@@ -52,7 +53,9 @@ export default async function WorkPage() {
               const alt = i % 2 === 1
               return (
                 <article className={`proj${alt ? ' alt' : ''}`} id={p.id} key={p.id}>
-                  <div className={`visual ${p.v} has-photo`}>
+                  <div className={`visual ${p.v} has-photo${p.id === 'longines' || p.id === 'park-noire' ? ' has-film' : ''}`}>
+                    {p.id === 'longines' && <Film2027 film="longines" label="Play the Longines film" />}
+                    {p.id === 'park-noire' && <Film2027 film="park" label="Play the clip" />}
                     <div className="idx"><span>( {p.n} ) {p.kind}</span><span className="badge">Featured</span></div>
                     <div style={alt ? { textAlign: 'right' } : undefined}><div className={`big ${p.bigStyle ?? ''}`.trim()}>{p.big}</div><div className="cap">{p.cap}</div></div>
                   </div>
@@ -68,7 +71,8 @@ export default async function WorkPage() {
 
             <div className="next-grid">
               <article className="proj" id="raffaele-ciuca">
-                <div className="visual v-rc has-photo">
+                <div className="visual v-rc has-photo has-film">
+                  <Film2027 film="rc" label="Play the film" />
                   <div className="idx"><span>( 04 ) Documentary</span><span className="badge">Featured</span></div>
                   <div><div className="big serif" style={{ fontSize: 34 }}>Raffaele Ciuca</div><div className="cap">70th Anniversary Heritage Documentary &amp; Campaign</div></div>
                 </div>

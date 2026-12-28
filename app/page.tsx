@@ -3,6 +3,7 @@ import JsonLd from './components/json-ld/JsonLd'
 import { homeGraph } from './lib/schema-core'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
+import { FILMS } from './components/site-2027/media-2027'
 
 /** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
@@ -38,6 +39,10 @@ export default function HomePage() {
       <JsonLd graph={homeGraph({ name: String(metadata.title), description: String(metadata.description) })} />
       <main>
         <header className="hero">
+          {/* THE HERO IS THE RAFFAELE CIUCA FILM (the owner, 28 Dec 2026): a silent loop, the still until it loads */}
+          <div className="hero-video" aria-hidden>
+            <video src={FILMS.rc.hero} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="auto" />
+          </div>
           <div className="wrap">
             <div className="hero-top">
               <div className="eyebrow">Melbourne Growth &amp; Production Partner · Q1 2027 Intake Open (Limited Spots)</div>
@@ -57,7 +62,7 @@ export default function HomePage() {
               <div><b>From $4,500+ ex GST / month</b><span>Monthly partnerships</span></div>
               <div><b>Limited Q1 2027 intake</b><span>By application</span></div>
             </div>
-            <div className="hero-credit">Hero still · Raffaele Ciuca, Armadale · 70th Anniversary photography</div>
+            <div className="hero-credit">Hero film · Raffaele Ciuca 70th Anniversary Film Premiere</div>
           </div>
         </header>
 
@@ -102,6 +107,7 @@ export default function HomePage() {
               <a className="sel-card" href="/work#raffaele-ciuca">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/raffaele-ciuca-atelier.jpg" alt="Raffaele Ciuca atelier still from the 70th Anniversary shoot" loading="lazy" />
+                <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
@@ -109,6 +115,7 @@ export default function HomePage() {
               <a className="sel-card longines" href="/work#longines">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/longines-wrist.jpg" alt="Longines watch still from the Swatch Group Longines film" loading="lazy" />
+                <video className="card-video" src={FILMS.longines.preview} poster={FILMS.longines.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
                 <div className="kicker">Longines · Swatch Group</div>
                 <h3>Longines</h3>
                 <p>Hero video approved by Switzerland HQ.</p>
