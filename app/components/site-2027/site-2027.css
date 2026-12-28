@@ -422,3 +422,16 @@
 /* "why is services link a bit lower than the rest" (28 Dec 2026): its dropdown box added a line box under it */
 .h27 .drop{display:flex;align-items:center}
 .h27 .drop > a{display:block}
+/* THE PHONE MENU (the owner's screenshot, 28 Dec 2026): the services sat beside "Services" (the row-alignment fix
+   made .drop a row), the page showed through, and the chat bubble sat on the links. One solid column, full height. */
+@media (max-width:1100px){
+  .h27 .navlinks{background:#0B0B0B;height:calc(100dvh - 84px);overflow-y:auto;padding:8px 28px 40px;-webkit-overflow-scrolling:touch}
+  .h27 .drop{flex-direction:column;align-items:flex-start;width:100%}
+  .h27 .drop-menu{padding:0 0 10px 16px;border-left:1px solid var(--line);margin-left:2px}
+  .h27 .drop-menu a{padding:10px 0;font-size:12px;color:var(--muted)}
+  .h27 .navlinks > a,.h27 .drop > a{font-size:13px;padding:14px 0;width:100%;border-bottom:1px solid var(--line)!important}
+  .h27 .navlinks .cta{width:100%;text-align:center;border:1px solid var(--line-2)!important;margin-top:20px}
+  .h27 .navlinks a.active{border-bottom-color:var(--line)!important;color:var(--cream)}
+}
+body:has(.h27 .nav.open) .sa{display:none}
+body:has(.h27 .nav.open){overflow:hidden}
