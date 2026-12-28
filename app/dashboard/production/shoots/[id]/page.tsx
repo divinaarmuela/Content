@@ -29,6 +29,7 @@ import {
 } from './ShootSop'
 import { STAGE_LABEL, createdWords, rowsFor, shootDetailsText, shootStage, stampWords, type ShootStage } from '../../../../lib/shoot-sop-core'
 import { sanitiseCanvasCards, type CanvasCard, type ReferenceMedia, type ShotRow } from '../../../../lib/batch-brief-core'
+import { createOpQueue, type OpQueue } from '../../../../lib/canvas-op-queue'
 import { createCoalescer } from '../../../../lib/coalesce-core'
 import { readBin } from '../../../../lib/canvas-bin-core'
 import Chip from '../../../ui/Chip'
@@ -65,6 +66,27 @@ export default function ShootPage({ params }: { params: Promise<{ id: string }> 
   const { id } = use(params)
   const router = useRouter()
   const [batch, setBatch] = useState<Batch | null>(null)
+  // ONE SAVE AT A TIME, CHANGES GATHERED (canvas-op-queue, 29 Dec 2026), as on Boards: several pictures dropped
+  // at once used to send several saves at once, each rewriting the board from its own copy, so one could undo another
+  const canvasQueueRef = useRef<OpQueue<CanvasCard> | null>(null)
+  if (!canvasQueueRef.current) {
+    canvasQueueRef.current = createOpQueue<CanvasCard>(async op => {
+      const res = await fetch(`/api/production/batches/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ canvas_op: op }),
+      })
+      if (!res.ok) {
+        toast.error('Could not save the canvas')
+        void load()
+        return false
+      }
+      const json = await res.json()
+      setBatch(b => (b ? { ...b, canvas_cards: json.canvas_cards, canvas_removed: json.canvas_removed } : b))
+      return true
+    })
+  }
+  const saveCanvasOp = (op: CanvasOp) => canvasQueueRef.current!.push(op)
   const [items, setItems] = useState<ItemLite[]>([])
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   // the details shown to select when the browser would not take the copy — declared with the other state,
@@ -505,21 +527,7 @@ export default function ShootPage({ params }: { params: Promise<{ id: string }> 
                 references={canvasRefs}
                 canEdit
                 clientName={batch.clients?.name}
-                onOp={async (op: CanvasOp) => {
-                  const res = await fetch(`/api/production/batches/${id}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ canvas_op: op }),
-                  })
-                  if (!res.ok) {
-                    toast.error('Could not save the canvas')
-                    void load()
-                    return false
-                  }
-                  const json = await res.json()
-                  setBatch(b => (b ? { ...b, canvas_cards: json.canvas_cards, canvas_removed: json.canvas_removed } : b))
-                  return true
-                }}
+                onOp={saveCanvasOp}
                 removed={readBin(batch.canvas_removed)}
                 onRestore={async (ids: string[]) => {
                   const res = await fetch(`/api/production/batches/${id}`, {

@@ -663,3 +663,4 @@ body:has(.h27 .nav.open){overflow:hidden}
 @media (max-width:560px){.h27 .cr-d{font-size:22px}.h27 .cr-card{padding:14px}}
 .h27 .menu-btn{font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;border-radius:999px;padding:8px 16px;border:1px solid rgba(255,255,255,.28);transition:background-color .35s ease,color .35s ease,border-color .35s ease}
 .h27 .menu-btn:hover,.h27 .menu-btn[aria-expanded="true"]{background:var(--cream);color:var(--bg);border-color:var(--cream)}
+.h27 .cr-d{font-variant-numeric:tabular-nums}
