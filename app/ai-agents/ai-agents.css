@@ -441,3 +441,38 @@
 /* the ring belongs to the whole message bar, not to the bare input inside it */
 .aia .aia-app .aia-form input:focus-visible { outline: none; }
 .aia .aia-form:focus-within { box-shadow: 0 0 0 2px var(--p-accent-flat); }
+
+/* ── NO TYPEWRITER LOOK (29 Dec 2026, a client: "the fonts and boxes around the buttons look very AI") ──────────────
+   Shared by /ai-agents and /services/attribution-tracking. Labels are the site's sans (Inter Tight) at weight 500, not
+   the mono face; buttons are soft pills in the body face whose colours invert on hover with an eased fade, as on the
+   homepage. Mono stays only where a card imitates a URL or record id (attribution.css .f-url, .f-record-h). */
+.aia { --aia-sans: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; }
+.aia .hm-mono { font-family: var(--aia-sans); font-size: 12px; letter-spacing: 0.04em; font-weight: 500; }
+.aia .hm-label { font-size: 14px; letter-spacing: 0; text-transform: none; }
+.aia .aia-stats a.hm-mono { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; }
+.aia .aia-hc-when.hm-mono, .aia .aia-hc-foot.hm-mono { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+
+.aia .aia-cta { gap: 8px; min-height: 48px; padding: 14px 26px; font-family: var(--aia-sans); font-size: 15px; font-weight: 500; letter-spacing: -0.005em;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(249, 244, 235, 0.28); color: var(--hm-ink);
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+.aia .aia-cta:hover { background: var(--hm-ink); border-color: var(--hm-ink); color: var(--hm-bg); }
+.aia .aia-cta.aia-cta-fill { background: var(--hm-ink); border-color: var(--hm-ink); color: var(--hm-bg); }
+.aia .aia-cta.aia-cta-fill:hover { background: transparent; border-color: var(--hm-ink); color: var(--hm-ink); }
+.aia .aia-cta span { transition: transform .2s ease; }
+.aia .aia-cta:hover span { transform: translateX(3px); }
+.aia .aia-cta-text { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--aia-sans); font-weight: 500; }
+
+/* the lists lost their "( 01 )" counters: one column now */
+.aia .aia-rowlist li { grid-template-columns: minmax(0, 1fr); }
+.aia .aia-how .aia-how-n { font-family: var(--aia-sans); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+/* inside the phone mock-ups: the graphite spec sheet, its job numbers and the trades corner button, in the sans face */
+.aia .aia-sheet-head { font-family: var(--aia-sans); font-size: 11.5px; letter-spacing: 0.04em; }
+.aia .aia-kicker { letter-spacing: 0.04em; font-weight: 500; }
+.aia .aia-sheet .aia-herorows { font-family: var(--aia-sans); }
+.aia .aia-job-n { font-family: var(--aia-sans); font-size: 13px; font-weight: 500; }
+.aia [data-theme='trades'] .aia-launch { font-family: var(--aia-sans); font-size: 14.5px; letter-spacing: 0; text-transform: none; }
+
+@media (max-width: 560px) {
+  .aia .aia-hero-ctas .aia-cta-fill, .aia .aia-cta-end { width: 100%; justify-content: center; }
+}

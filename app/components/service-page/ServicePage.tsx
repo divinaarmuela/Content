@@ -1,8 +1,9 @@
 import MdNav from '../md-nav/MdNav'
 import MdFooter from '../md-footer/MdFooter'
 import LogoWall from '../logo-wall/LogoWall'
-import { archivo, sometype } from '../lama/fonts'
+import { archivo, sometype, interTight } from '../lama/fonts'
 import './service-page.css'
+import './service-page-27.css'
 import LazyLoop from '../lazy-loop/LazyLoop'
 
 /**
@@ -84,7 +85,6 @@ function Slot({ media }: { media: Media }) {
   return <div className="cv-placeholder">{media.label}</div>
 }
 
-const pad = (i: number) => String(i + 1).padStart(2, '0')
 
 export default function ServicePage(p: ServicePageProps) {
   const me = SERVICE_LINKS[p.current]
@@ -92,14 +92,14 @@ export default function ServicePage(p: ServicePageProps) {
           <section className="cv-wrap cv-sec">
             <div className="cv-split">
               <h2 className="cv-eyebrow">Selected work</h2>
-              <a className="cv-view" href="/work">( All work )</a>
+              <a className="cv-view" href="/work">All work <span aria-hidden="true">→</span></a>
             </div>
             <div className={`cv-work${p.work.some(w => w.media.laptop || w.media.laptopImage) ? ' cv-work-pairs' : ''}`}>
               {p.work.map((w, i) => (
                 <a key={w.name} href={w.href} className="cv-card" {...(/^https?:/.test(w.href) ? { target: '_blank', rel: 'noreferrer noopener' } : {})}>
                   <div className={`cv-card-media${(w.media.laptop || w.media.laptopImage) ? ' cv-card-pair' : w.media.device ? ' cv-card-device' : ''}`}><Slot media={w.media} /></div>
                   <span className="cv-card-cap">
-                    <span>( {pad(i)} ) {w.name}{' '}↗</span>
+                    <span className="cv-card-name">{w.name} <span className="cv-arw" aria-hidden="true">→</span></span>
                     {w.builtSite && <span className="cv-card-site">Website we built · {new URL(w.href).hostname.replace(/^www\./, '')}</span>}
                     {w.desc && <span className="cv-card-desc">{w.desc}</span>}
                     {w.stack && (
@@ -114,13 +114,13 @@ export default function ServicePage(p: ServicePageProps) {
           </section>
   )
   return (
-    <div className={`${archivo.variable} ${sometype.variable}`}>
+    <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <MdNav />
-      <main className="cv">
+      <main className="cv cv-27">
         {p.heroSide ? (
           <div className="cv-wrap cv-head cv-head-side">
             <div className="cv-side-text">
-              <p className="cv-crumb"><a href="/services">Services</a> / ( {me.n} ) {me.name}</p>
+              <p className="cv-crumb"><a href="/services">Services</a> / {me.name}</p>
               <h1 className="cv-h1">{me.name}</h1>
               <p className="cv-lead">{p.lead}</p>
             </div>
@@ -128,10 +128,10 @@ export default function ServicePage(p: ServicePageProps) {
           </div>
         ) : (
         <div className="cv-wrap cv-head">
-          <p className="cv-crumb"><a href="/services">Services</a> / ( {me.n} ) {me.name}</p>
+          <p className="cv-crumb"><a href="/services">Services</a> / {me.name}</p>
           <h1 className="cv-h1">{me.name}</h1>
           <div className={`cv-hero${p.hero.device ? ' cv-hero-device' : ''}`}><Slot media={p.hero} /></div>
-          {p.heroLink && <a className="cv-hero-link" href={p.heroLink.href} target="_blank" rel="noreferrer noopener">{p.heroLink.label}{' '}↗</a>}
+          {p.heroLink && <a className="cv-hero-link" href={p.heroLink.href} target="_blank" rel="noreferrer noopener">{p.heroLink.label} <span aria-hidden="true">→</span></a>}
         </div>
         )}
 
@@ -165,7 +165,6 @@ export default function ServicePage(p: ServicePageProps) {
             {p.covered.map((c, i) => {
               const inner = (
                 <>
-                  <span className="cv-idx">{pad(i)}</span>
                   <span className="cv-row-t">{c.title}</span>
                   <span className="cv-row-d">{c.desc}</span>
                 </>
@@ -180,7 +179,7 @@ export default function ServicePage(p: ServicePageProps) {
           <ol className="cv-steps">
             {p.steps.map(([t, d], i) => (
               <li key={t}>
-                <span className="cv-idx">[ {pad(i)} ]</span>
+                <span className="cv-idx">{i + 1}</span>
                 <h3>{t}</h3>
                 <p>{d}</p>
               </li>
@@ -197,7 +196,7 @@ export default function ServicePage(p: ServicePageProps) {
                 <a className="cv-row cv-row-link" href={SERVICE_LINKS[r.key].href}>
                   <span className="cv-row-t">{SERVICE_LINKS[r.key].name}</span>
                   <span className="cv-row-d">{r.desc}</span>
-                  <span className="cv-view">( View )</span>
+                  <span className="cv-view">View <span aria-hidden="true">→</span></span>
                 </a>
               </li>
             ))}
@@ -212,7 +211,7 @@ export default function ServicePage(p: ServicePageProps) {
             <blockquote className="cv-quote">“{p.quote.text}”</blockquote>
             <p className="cv-cite">
               <span>{p.quote.who}</span>
-              {p.quote.tags.map((t, i) => <span key={t}>({pad(i)}) {t}</span>)}
+              {p.quote.tags.map(t => <span key={t} className="cv-tag">{t}</span>)}
             </p>
           </section>
         )}
@@ -237,8 +236,8 @@ export default function ServicePage(p: ServicePageProps) {
             {Object.entries(SERVICE_LINKS).map(([key, s]) => (
               <li key={key}>
                 {key === p.current
-                  ? <span aria-current="page" className="cv-current"><span>{s.name}</span><span className="cv-idx">{s.n}</span></span>
-                  : <a href={s.href}><span>{s.name}</span><span className="cv-idx">{s.n}</span></a>}
+                  ? <span aria-current="page" className="cv-current"><span>{s.name}</span></span>
+                  : <a href={s.href}><span>{s.name}</span><span className="cv-arw" aria-hidden="true">→</span></a>}
               </li>
             ))}
           </ul>
@@ -246,8 +245,10 @@ export default function ServicePage(p: ServicePageProps) {
 
         <section className="cv-wrap cv-cta">
           <p>Have a project in mind?</p>
-          <a href={CALENDLY}>( Book a call )</a>
-          <a href="mailto:hello@mdmmarketing.com.au">( hello@mdmmarketing.com.au )</a>
+          <span className="cv-cta-btns">
+            <a className="cv-btn cv-btn-primary" href={CALENDLY}>Book a call <span aria-hidden="true">→</span></a>
+            <a className="cv-btn cv-btn-soft" href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a>
+          </span>
         </section>
       </main>
 

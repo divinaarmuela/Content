@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import JsonLd from '../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../lib/schema-core'
-import { archivo, sometype } from '../components/lama/fonts'
+import { archivo, sometype, interTight } from '../components/lama/fonts'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import '../components/home-v2/home.css'
@@ -66,7 +66,7 @@ const steps: [string, string][] = [
 
 export default function AiAgentsPage() {
   return (
-    <div className={`hm aia ${archivo.variable} ${sometype.variable}`}>
+    <div className={`hm aia ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <JsonLd graph={serviceGraph({ path: '/ai-agents', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(faq) })} />
       <MdNav />
       <main>
@@ -80,7 +80,7 @@ export default function AiAgentsPage() {
             <h1>Every enquiry answered. <em>In seconds.</em></h1>
             <p className="aia-hero-lede">Your customers ask at 11 pm and expect an answer now, not tomorrow morning. We build an AI agent for your website that replies day and night, takes the booking or the enquiry, and hands your team a ready job.</p>
             <div className="aia-hero-ctas">
-              <a className="aia-cta aia-cta-fill" href={BOOK}>Get one for your business</a>
+              <a className="aia-cta aia-cta-fill" href={BOOK}>Get one for your business <span aria-hidden="true">→</span></a>
               <a className="aia-cta-text" href="#try">Try one first ↓</a>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function AiAgentsPage() {
             <h2 className="aia-h2">Why your business needs one.</h2>
             <ol className="aia-rowlist">
               {why.map(([t, d], i) => (
-                <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>
+                <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>
               ))}
             </ol>
           </div>
@@ -122,7 +122,7 @@ export default function AiAgentsPage() {
             <h2 className="aia-h2">Built for you. Paired with your site.</h2>
             <ol className="aia-rowlist">
               {built.map(([t, d], i) => (
-                <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>
+                <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>
               ))}
             </ol>
           </div>
@@ -132,7 +132,7 @@ export default function AiAgentsPage() {
           <p className="hm-mono hm-label">How we build yours</p>
           <ol className="aia-how">
             {steps.map(([t, d], i) => (
-              <li key={t}><span className="hm-mono">( 0{i + 1} )</span><h2>{t}</h2><p>{d}</p></li>
+              <li key={t}><span className="aia-how-n">{i + 1}</span><h2>{t}</h2><p>{d}</p></li>
             ))}
           </ol>
         </div>
@@ -142,11 +142,11 @@ export default function AiAgentsPage() {
             <h2 className="aia-h2">Fair questions.</h2>
             <ol className="aia-rowlist">
               {faq.map(([t, d], i) => (
-                <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>
+                <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>
               ))}
             </ol>
           </div>
-          <a className="aia-cta aia-cta-end" href={BOOK}>Book a 10-minute call</a>
+          <a className="aia-cta aia-cta-end" href={BOOK}>Book a 10-minute call <span aria-hidden="true">→</span></a>
         </div>
       </main>
       <MdFooter />

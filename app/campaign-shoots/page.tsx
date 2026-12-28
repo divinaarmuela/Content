@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import JsonLd from '../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../lib/schema-core'
-import { archivo, sometype } from '../components/lama/fonts'
+import { archivo, sometype, interTight } from '../components/lama/fonts'
 import LogoWall from '../components/logo-wall/LogoWall'
 import MdFooter from '../components/md-footer/MdFooter'
 import MdNav from '../components/md-nav/MdNav'
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 }
 
 const CALENDLY = '/book-call'
-const pad = (i: number) => String(i + 1).padStart(2, '0')
+const stepNo = (i: number) => String(i + 1)
 
 // Display order from the copy: ecommerce first, then finance/property/trades/health, then hospitality.
 const PROOF_BRANDS = [
@@ -111,7 +111,7 @@ const FAQ_UNFINISHED = ['Who owns the content, and can I run it in ads?']
 function BookButton({ dark = false }: { dark?: boolean }) {
   return (
     <a className={`cs-btn${dark ? ' cs-btn-dark' : ''}`} href={CALENDLY}>
-      Book your intro call ↗
+      Book your intro call <span aria-hidden="true">→</span>
     </a>
   )
 }
@@ -122,7 +122,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 export default function CampaignShootsPage() {
   return (
-    <div className={`cs ${archivo.variable} ${sometype.variable}`}>
+    <div className={`cs ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <JsonLd graph={serviceGraph({ path: '/campaign-shoots', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(faqs as [string, string][], FAQ_UNFINISHED) })} />
       <MdNav band />
 
@@ -144,14 +144,14 @@ export default function CampaignShootsPage() {
 
         {/* 2 — who it's for */}
         <section className="cs-wrap cs-sec">
-          <Label>01 — Who it’s for</Label>
+          <Label>Who it’s for</Label>
           <div className="cs-two">
             <div>
               <h2 className="cs-h3">This is for you if</h2>
               <ol className="cs-list">
-                <li><span>01</span>You release drops or collections on a schedule</li>
-                <li><span>02</span>Your launch content runs out halfway through the drop</li>
-                <li><span>03</span>You’d rather run the business than run a shoot</li>
+                <li><span>1</span>You release drops or collections on a schedule</li>
+                <li><span>2</span>Your launch content runs out halfway through the drop</li>
+                <li><span>3</span>You’d rather run the business than run a shoot</li>
               </ol>
             </div>
             <div className="cs-dim">
@@ -167,7 +167,7 @@ export default function CampaignShootsPage() {
         {/* 3 — the problem */}
         <section className="cs-dark">
           <div className="cs-wrap cs-sec">
-            <Label><span>02 — The problem</span><span>Launch content</span><span>Week 3 of 12</span></Label>
+            <Label><span>The problem</span><span>Launch content</span><span>Week 3 of 12</span></Label>
             <h2 className="cs-h2">Your drop lasts 3 months.<br />Your content lasts 3 weeks.</h2>
             <div className="cs-copy">
               <p>You shoot for launch and post the lot in the first fortnight. Then you spend the rest of the season recycling the same 6 photos, or shooting on your phone between orders.</p>
@@ -177,7 +177,6 @@ export default function CampaignShootsPage() {
               {[1, 2, 3, 4].map(n => (
                 <figure key={n}>
                   <LazyLoop src={`/videos/campaign-shoots/still-0${n}`} label={`Campaign shoot clip ${n}`} />
-                  <figcaption>/0{n}</figcaption>
                 </figure>
               ))}
             </div>
@@ -186,14 +185,14 @@ export default function CampaignShootsPage() {
 
         {/* 4 — how it works */}
         <section className="cs-wrap cs-sec">
-          <Label>03 — How it works</Label>
+          <Label>How it works</Label>
           <h2 className="cs-h2">You send the box.<br />We do the rest.</h2>
           <div className="cs-how">
           <LazyLoop className="cs-how-media" src="/videos/campaign-shoots/how" label="On location during an MD Media campaign shoot" />
           <ol className="cs-steps">
             {steps.map(([t, d], i) => (
               <li key={t}>
-                <span className="cs-num">{pad(i)}</span>
+                <span className="cs-num">{stepNo(i)}</span>
                 <h3>{t}</h3>
                 {d && <p>{d}</p>}
               </li>
@@ -206,7 +205,7 @@ export default function CampaignShootsPage() {
         {/* 5 — what you get */}
         <section className="cs-dark">
           <div className="cs-wrap cs-sec">
-            <Label>04 — Per shoot</Label>
+            <Label>Per shoot</Label>
             <h2 className="cs-h2">What you get</h2>
             <div className="cs-cards">
               {deliverables.map(d => (
@@ -223,7 +222,7 @@ export default function CampaignShootsPage() {
         {/* 5b — product shots */}
         <section className="cs-sec cs-prodsec">
           <div className="cs-wrap">
-            <Label><span>05 — Product shots</span><span>Alia Fragrance</span><span>Anagen Beauty</span><span>Luxurious Beauty</span></Label>
+            <Label><span>Product shots</span><span>Alia Fragrance</span><span>Anagen Beauty</span><span>Luxurious Beauty</span></Label>
             <h2 className="cs-h2">Product shots too.</h2>
             <div className="cs-copy cs-copy-light">
               <p>The same team shoots the product on its own: the hero bottle, the texture, the packaging, the clean shot for your store. Shot in the same session as the campaign, so it all matches.</p>
@@ -238,7 +237,7 @@ export default function CampaignShootsPage() {
 
         {/* 6 — proof */}
         <section className="cs-wrap cs-sec">
-          <Label>06 — Proof</Label>
+          <Label>Proof</Label>
           <h2 className="cs-h2">Shot by the team behind</h2>
           <LogoWall tone="light" hideTitle title="Shot by the team behind" brands={PROOF_BRANDS} textOnly={['Layer & Loom']} />
           <BookButton dark />
@@ -248,7 +247,7 @@ export default function CampaignShootsPage() {
         <section className="cs-wrap cs-sec cs-about">
           <LazyLoop className="cs-about-media" src="/videos/campaign-shoots/bts" label="Behind the scenes and the result, Releeph campaign shoot" />
           <div>
-            <Label><span>07 — About</span><span>Martin &amp; Divina</span></Label>
+            <Label><span>About</span><span>Martin &amp; Divina</span></Label>
             <h2 className="cs-h2">Who’s running<br />your shoot</h2>
             <div className="cs-copy cs-copy-light">
               <p>MD Media is Martin and Divina, with a production team of 14. Martin runs production: the crew, the casting and the set. Divina runs the strategy, so every shot has a job once it’s live.</p>
@@ -257,7 +256,7 @@ export default function CampaignShootsPage() {
             <div className="cs-crew">
               <p className="cs-label"><span>Your shoot crew</span><span>14 people</span></p>
               <ol>
-                {crew.map((c, i) => <li key={c}><span>{pad(i)}</span>{c}</li>)}
+                {crew.map(c => <li key={c}>{c}</li>)}
               </ol>
             </div>
           </div>
@@ -267,16 +266,16 @@ export default function CampaignShootsPage() {
         <section className="cs-dark">
           <div className="cs-wrap cs-sec cs-two">
             <div>
-              <Label>08 — The call</Label>
+              <Label>The call</Label>
               <h2 className="cs-h3 cs-h3-big">What happens on the call</h2>
               <ol className="cs-list">
-                <li><span>01</span>You book a 15-minute intro call.</li>
-                <li><span>02</span>Tell me what’s dropping next, when, and where you sell.</li>
-                <li><span>03</span>If we’re a fit, we book a proper call and I show you shoots like yours. If we’re not, I’ll tell you.</li>
+                <li><span>1</span>You book a 15-minute intro call.</li>
+                <li><span>2</span>Tell me what’s dropping next, when, and where you sell.</li>
+                <li><span>3</span>If we’re a fit, we book a proper call and I show you shoots like yours. If we’re not, I’ll tell you.</li>
               </ol>
             </div>
             <div>
-              <Label>09 — FAQ</Label>
+              <Label>FAQ</Label>
               <div className="cs-faq">
                 {faqs.map(([q, a], i) => (
                   <details key={q} open={i === 0}>

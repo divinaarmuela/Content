@@ -7,6 +7,7 @@ import SlotPicker from '../components/booking/SlotPicker'
 import ServiceCopy from '../components/booking/ServiceCopy'
 import HoldTimer from '../components/booking/HoldTimer'
 import { isUsablePhone } from '../lib/booking-core'
+import styles from './events.module.css'
 
 /**
  * Booking for The Room, on the events page itself.
@@ -25,7 +26,8 @@ type Service = {
   requires_payment: boolean; location: string | null
 }
 
-const MONO = 'var(--font-space-mono), monospace'
+/** the page's body face: no typewriter labels (29 Dec 2026, "the fonts look very AI") */
+const SANS = "var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 /**
  * Widths that grow with the screen.
@@ -47,7 +49,9 @@ const CARD_W = 'min(100%, clamp(520px, 44vw, 660px))'
  * large monitor "What's included" read as fine print.
  */
 const TITLE_S = 'clamp(1.15rem, 1.9vw, 1.9rem)'
-const LABEL_S = 'clamp(11px, 0.85vw, 13px)'
+const LABEL_S = 'clamp(13px, 0.9vw, 14px)'
+/** short step labels: body face, medium weight, barely tracked */
+const label: React.CSSProperties = { fontFamily: SANS, fontSize: LABEL_S, fontWeight: 500, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.5)' }
 const COPY_S = 'clamp(0.875rem, 1.05vw, 1.05rem)'
 const line = 'rgba(255,255,255,0.16)'
 
@@ -59,8 +63,8 @@ const longDay = (d: string) =>
 // 16px exactly: iOS Safari zooms the whole page when a focused input is
 // smaller than that, which throws the layout around mid-booking
 const field: React.CSSProperties = {
-  width: '100%', background: 'transparent', border: `1px solid ${line}`,
-  color: '#fff', padding: '13px 14px', fontSize: '16px', outline: 'none',
+  width: '100%', background: 'transparent', border: `1px solid ${line}`, borderRadius: 12,
+  color: '#fff', padding: '13px 14px', fontSize: '16px', fontFamily: 'inherit', outline: 'none',
 }
 
 type Listed = {
@@ -170,7 +174,7 @@ export default function EventBooking() {
     // wrong place and then gets shoved as the real content arrives.
     return (
       <div style={{ minHeight: 420, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: 'rgba(255,255,255,0.5)', fontFamily: MONO, fontSize: 12 }}>Loading…</p>
+        <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>Loading…</p>
       </div>
     )
   }
@@ -186,19 +190,19 @@ export default function EventBooking() {
 
   if (done) {
     return (
-      <div ref={topRef} style={{ width: CARD_W, margin: '0 auto', border: `1px solid ${line}`, padding: 28, textAlign: 'left', scrollMarginTop: 90 }}>
-        <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.5)' }}>YOU&rsquo;RE IN</p>
+      <div ref={topRef} style={{ width: CARD_W, margin: '0 auto', border: `1px solid ${line}`, borderRadius: 14, padding: 28, textAlign: 'left', scrollMarginTop: 90 }}>
+        <p style={{ ...label, textTransform: 'uppercase' }}>You&rsquo;re in</p>
         <p style={{ marginTop: 12, fontSize: '1.05rem', lineHeight: 1.5 }}>
           {service?.name ?? "Your session"} — {new Date(done.start_at).toLocaleString('en-AU', {
             weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
           })}
         </p>
         <p style={{ marginTop: 10, color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>
-          Confirmation sent to {form.email}. Reference <span style={{ fontFamily: MONO }}>{done.ref}</span>.
+          Confirmation sent to {form.email}. Reference <span style={{ fontWeight: 500, color: '#fff' }}>{done.ref}</span>.
         </p>
-        <a href={`/book/manage/${done.ref}`}
-          style={{ display: 'inline-block', marginTop: 18, fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.14em', color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.4)' }}>
-          CHANGE OR CANCEL
+        <a href={`/book/manage/${done.ref}`} className={styles.textLink}
+          style={{ display: 'inline-block', marginTop: 18 }}>
+          Change or cancel
         </a>
       </div>
     )
@@ -206,8 +210,8 @@ export default function EventBooking() {
 
   if (expired) {
     return (
-      <div style={{ width: CARD_W, margin: '0 auto', border: `1px solid ${line}`, padding: 28, textAlign: 'left' }}>
-        <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.5)' }}>HOLD EXPIRED</p>
+      <div style={{ width: CARD_W, margin: '0 auto', border: `1px solid ${line}`, borderRadius: 14, padding: 28, textAlign: 'left' }}>
+        <p style={{ ...label, textTransform: 'uppercase' }}>Hold expired</p>
         <p style={{ marginTop: 12, fontSize: '1.05rem', lineHeight: 1.5 }}>That seat was released</p>
         <p style={{ marginTop: 10, color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', lineHeight: 1.6 }}>
           We hold a seat for 30 minutes while you pay. Yours ran out, so it went back
@@ -215,8 +219,8 @@ export default function EventBooking() {
         </p>
         <button type="button"
           onClick={() => { setExpired(false); setPayment(null); setPick(null); void load() }}
-          style={{ marginTop: 18, background: '#fff', color: '#000', border: 'none', padding: '13px 22px', fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', cursor: 'pointer' }}>
-          PICK ANOTHER TIME
+          className={styles.btn} style={{ marginTop: 18 }}>
+          Pick another time
         </button>
       </div>
     )
@@ -225,7 +229,7 @@ export default function EventBooking() {
   if (payment) {
     return (
       <div ref={topRef} style={{ width: FLOW_W, margin: '0 auto', textAlign: 'left', scrollMarginTop: 90 }}>
-        <div style={{ fontFamily: MONO, marginBottom: 14 }}>
+        <div style={{ marginBottom: 14 }}>
           <HoldTimer expiresAt={payment.expiresAt} onExpired={() => setExpired(true)} tone="event" />
         </div>
         <EmbeddedPayment
@@ -248,8 +252,8 @@ export default function EventBooking() {
       <div ref={topRef} style={{ width: CATALOGUE_W, margin: '0 auto', textAlign: 'left', scrollMarginTop: 90 }}>
         {groups.map(g => (
           <div key={g.name} style={{ marginBottom: 36 }}>
-            <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.45)', marginBottom: 14 }}>
-              {g.name.toUpperCase()}
+            <p style={{ ...label, textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', marginBottom: 14 }}>
+              {g.name}
             </p>
             {g.items.map(c => (
               <button key={c.slug} type="button" onClick={() => setSlug(c.slug)}
@@ -275,8 +279,8 @@ export default function EventBooking() {
                   <span style={{ display: 'block', fontSize: 'clamp(1rem, 1.25vw, 1.25rem)' }}>
                     {c.price_cents > 0 ? `A$${(c.price_cents / 100).toLocaleString('en-AU', { maximumFractionDigits: 0 })}` : 'Free'}
                   </span>
-                  <span style={{ display: 'block', fontFamily: MONO, fontSize: 10, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.45)' }}>
-                    {c.duration_min >= 60 ? `${Math.floor(c.duration_min / 60)}H${c.duration_min % 60 ? ` ${c.duration_min % 60}M` : ''}` : `${c.duration_min}M`}
+                  <span style={{ display: 'block', fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+                    {c.duration_min >= 60 ? `${Math.floor(c.duration_min / 60)}h${c.duration_min % 60 ? ` ${c.duration_min % 60}m` : ''}` : `${c.duration_min}m`}
                   </span>
                 </span>
               </button>
@@ -295,18 +299,18 @@ export default function EventBooking() {
     <div ref={topRef} style={{ width: FLOW_W, margin: '0 auto', textAlign: 'left', scrollMarginTop: 90 }}>
       <button type="button"
         onClick={() => { setSlug(null); setService(null); setDays([]); setPick(null) }}
-        style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.14em', cursor: 'pointer', padding: 0, marginBottom: 18 }}>
-        ← ALL SESSIONS
+        style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', fontFamily: SANS, fontSize: 14, fontWeight: 500, cursor: 'pointer', padding: '10px 0', minHeight: 44, marginBottom: 8 }}>
+        ← All sessions
       </button>
       <p style={{ fontSize: TITLE_S, marginBottom: 8, lineHeight: 1.2 }}>{service.name}</p>
-      <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.5)', marginBottom: 26 }}>
-        {price} · {service.duration_min} MIN{service.location ? ` · ${service.location.toUpperCase()}` : ''}
+      <p style={{ fontSize: LABEL_S, color: 'rgba(255,255,255,0.55)', marginBottom: 26 }}>
+        {price} · {service.duration_min} min{service.location ? ` · ${service.location}` : ''}
       </p>
       {/* what's included / what you receive — the same copy /book shows.
           Somebody deciding on a session needs this BEFORE the calendar, not
           after they have already picked a time. */}
       <div style={{ borderTop: `1px solid ${line}`, paddingTop: 20, marginBottom: 30 }}>
-        <ServiceCopy copy={service.description} headingFont={MONO} size={COPY_S} />
+        <ServiceCopy copy={service.description} headingFont={SANS} size={COPY_S} />
       </div>
       {days.length === 0 && (
         <p style={{ color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 }}>
@@ -314,8 +318,8 @@ export default function EventBooking() {
           <a href="mailto:contact@mdmmarketing.com.au" style={{ color: '#fff' }}>contact@mdmmarketing.com.au</a>.
         </p>
       )}
-      <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.5)', marginBottom: 16 }}>
-        1 · CHOOSE A TIME
+      <p style={{ ...label, marginBottom: 16 }}>
+        1 · Choose a time
       </p>
       <SlotPicker
         days={days}
@@ -328,8 +332,8 @@ export default function EventBooking() {
 
       {pick && (
         <>
-          <p style={{ fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.5)', margin: '32px 0 12px' }}>
-            2 · YOUR DETAILS
+          <p style={{ ...label, margin: '32px 0 12px' }}>
+            2 · Your details
           </p>
           <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             <input placeholder="Your name" value={form.name} style={field}
@@ -357,12 +361,12 @@ export default function EventBooking() {
 
           <button type="button" onClick={() => void submit()}
             disabled={busy || !agreed || !form.name.trim() || !form.email.trim() || !isUsablePhone(form.phone)}
+            className={styles.btn}
             style={{
-              marginTop: 20, background: '#fff', color: '#000', border: 'none',
-              padding: '14px 26px', fontFamily: MONO, fontSize: LABEL_S, letterSpacing: '0.16em',
-              cursor: busy ? 'default' : 'pointer', opacity: busy || !agreed || !form.name.trim() || !form.email.trim() || !isUsablePhone(form.phone) ? 0.4 : 1,
+              marginTop: 20,
+              opacity: busy || !agreed || !form.name.trim() || !form.email.trim() || !isUsablePhone(form.phone) ? 0.4 : 1,
             }}>
-            {busy ? 'HOLDING YOUR SEAT…' : `BOOK MY SEAT · ${price}`}
+            {busy ? 'Holding your seat…' : `Book my seat · ${price}`}
           </button>
         </>
       )}

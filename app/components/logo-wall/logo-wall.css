@@ -1,6 +1,6 @@
 .logowall-title {
-  font-family: var(--font-sometype), ui-monospace, monospace; font-size: 11px; font-weight: 400;
-  letter-spacing: 0.1em; text-transform: uppercase; color: rgba(249, 244, 235, 0.55); margin: 0 0 32px;
+  font-family: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 500;
+  letter-spacing: 0; color: rgba(249, 244, 235, 0.55); margin: 0 0 32px;
 }
 .logowall-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 36px 48px; }
 .logowall-list li { display: flex; align-items: center; height: 44px; }

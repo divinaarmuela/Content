@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
-import { archivo, sometype } from '../../components/lama/fonts'
+import { archivo, sometype, interTight } from '../../components/lama/fonts'
 import LazyLoop from '../../components/lazy-loop/LazyLoop'
 import MdNav from '../../components/md-nav/MdNav'
 import { logoFile } from '../../components/logo-wall/LogoWall'
 import SmileStrip from './SmileStrip'
 import '../../components/service-page/service-page.css'
 import './hospitality.css'
+import './hospitality-look.css'
 import { bookCallHref } from '../../lib/book-call-core'
 
 /**
@@ -116,9 +117,9 @@ const FAQS: [string, string][] = [
 
 export default function HospitalityPage() {
   return (
-    <div className={`${archivo.variable} ${sometype.variable}`}>
+    <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <JsonLd graph={serviceGraph({ path: '/services/hospitality', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(FAQS) })} />
-      <main className="cv hx">
+      <main className="cv hx hx-look">
         {/* the site's own navbar (owner, 11 Nov 2026: "where is the navbar button"): links, Services, the phone ☰ menu,
             Book a call. The dark band keeps its white logo and links readable on this light page. */}
         <MdNav band />
@@ -220,7 +221,7 @@ export default function HospitalityPage() {
           </div>
           <ol className="hx-steps">
             {STEPS.map(([t, d], i) => (
-              <li key={t}><span className="hx-step-n">0{i + 1}</span><p className="hx-step-t">{t}</p><p className="hx-step-d">{d}</p></li>
+              <li key={t}><span className="hx-step-n">{i + 1}</span><p className="hx-step-t">{t}</p><p className="hx-step-d">{d}</p></li>
             ))}
           </ol>
         </section>

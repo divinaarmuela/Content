@@ -1,0 +1,72 @@
+/* The four service pages in the homepage's 2027 look (29 Dec 2026): "the fonts and boxes around the buttons
+   look very AI". No typewriter labels, no "( 01 )" counters, buttons are soft pills in the body font.
+   Scoped under .cv-27, which only ServicePage.tsx puts on its <main>: service-page.css is also loaded by
+   Hospitality, Book a call and the landing pages, and those keep their look. */
+.cv-27 {
+  --cv-sans: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --cv-mono: var(--cv-sans);
+  font-family: var(--cv-sans);
+}
+
+/* labels: body font, sentence case, normal tracking */
+.cv-27 .cv-crumb, .cv-27 .cv-eyebrow, .cv-27 .cv-idx, .cv-27 .cv-view, .cv-27 .cv-card-cap,
+.cv-27 .cv-cite, .cv-27 .cv-placeholder, .cv-27 .cv-hero-link, .cv-27 .logowall-title {
+  font-family: var(--cv-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cv-27 .cv-crumb { font-size: 14px; }
+.cv-27 .cv-crumb a { display: inline-block; padding: 12px 0; }
+.cv-27 .cv-eyebrow, .cv-27 .logowall-title { font-size: 14px; font-weight: 500; letter-spacing: -0.005em; }
+.cv-27 .cv-pairs-head { font-size: 14px; }
+.cv-27 .cv-idx { font-size: 14px; font-weight: 500; }
+.cv-27 .cv-view { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.cv-27 a.cv-view { padding: 10px 0; }
+.cv-27 .cv-placeholder { font-size: 14px; }
+
+/* the "What's covered" rows lost their counter column */
+.cv-27 .cv-rows .cv-row:not(.cv-row-link):not(.cv-faq) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+@media (max-width: 760px) { .cv-27 .cv-rows .cv-row:not(.cv-row-link):not(.cv-faq) { grid-template-columns: 1fr; } }
+
+/* work cards: the name reads as a title, not a code */
+.cv-27 .cv-card-cap { font-size: 14px; }
+.cv-27 .cv-card-name { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: var(--cv-ink); }
+.cv-27 .cv-card-site { font-size: 14px; letter-spacing: 0; }
+.cv-27 .cv-card-desc { font-family: var(--cv-sans); font-size: 15px; }
+.cv-27 .cv-chip { font-size: 12px; letter-spacing: 0; padding: 7px 12px; }
+.cv-27 .cv-arw { display: inline-block; transition: transform 0.25s ease; }
+.cv-27 .cv-card:hover .cv-arw, .cv-27 .cv-all a:hover .cv-arw, .cv-27 a.cv-view:hover span, .cv-27 a.cv-row:hover .cv-view span { transform: translateX(3px); }
+.cv-27 .cv-view span { display: inline-block; transition: transform 0.25s ease; }
+.cv-27 .cv-all .cv-arw { font-size: 0.7em; color: var(--cv-dim); }
+
+/* client word: tags as quiet text */
+.cv-27 .cv-cite { font-size: 14px; gap: 8px 20px; }
+.cv-27 .cv-cite span:first-child { color: var(--cv-ink); font-weight: 500; }
+
+/* a live-site link under the hero */
+.cv-27 .cv-hero-link { font-size: 15px; font-weight: 500; padding: 12px 0 6px; color: var(--cv-ink); }
+
+/* buttons: pills, body font; hover inverts the colours */
+.cv-27 .cv-cta { align-items: center; gap: 20px 28px; }
+.cv-27 .cv-cta p { font-size: 20px; letter-spacing: -0.01em; }
+.cv-27 .cv-cta-btns { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.cv-27 .cv-cta a.cv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--cv-sans); font-size: 15px; font-weight: 500; letter-spacing: -0.005em; text-transform: none;
+  padding: 14px 26px; border-radius: 999px; border: 1px solid transparent; min-height: 48px; line-height: 1.2;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+.cv-27 .cv-cta a.cv-btn span { display: inline-block; transition: transform 0.2s; }
+.cv-27 .cv-cta a.cv-btn:hover span { transform: translateX(3px); }
+.cv-27 .cv-cta a.cv-btn-primary { background: var(--cv-ink); color: var(--cv-bg); border-color: var(--cv-ink); }
+.cv-27 .cv-cta a.cv-btn-primary:hover { background: transparent; color: var(--cv-ink); border-color: var(--cv-ink); }
+.cv-27 .cv-cta a.cv-btn-soft { background: rgba(249, 244, 235, 0.08); color: var(--cv-ink); border-color: rgba(249, 244, 235, 0.28); }
+.cv-27 .cv-cta a.cv-btn-soft:hover { background: var(--cv-ink); color: var(--cv-bg); border-color: var(--cv-ink); }
+
+@media (max-width: 560px) {
+  .cv-27 .cv-cta-btns { width: 100%; flex-direction: column; }
+  .cv-27 .cv-cta a.cv-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-27 .cv-cta a.cv-btn, .cv-27 .cv-arw, .cv-27 .cv-view span { transition: none; }
+}

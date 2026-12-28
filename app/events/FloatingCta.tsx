@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-
-const MONO = 'var(--font-space-mono), monospace'
+import styles from './events.module.css'
 
 /**
  * Floating "secure your room" pill for the events page. Appears after the
@@ -46,26 +45,17 @@ export default function FloatingCta() {
       aria-hidden={!show}
       tabIndex={show ? 0 : -1}
       onClick={goToBooking}
+      className={`${styles.btn} ${styles.floatBtn}`}
       style={{
         position: 'fixed',
         right: 'clamp(16px, 3vw, 36px)',
         bottom: 'clamp(16px, 4vh, 32px)',
         zIndex: 150,
-        fontFamily: MONO,
-        fontSize: 12,
-        letterSpacing: '0.12em',
-        textTransform: 'uppercase',
-        color: '#0B0B0B',
-        background: '#FFFFFF',
-        border: 'none',
-        borderRadius: 999,
-        padding: '14px 22px',
-        cursor: 'pointer',
         boxShadow: '0 8px 28px rgba(0,0,0,0.45)',
         opacity: show ? 1 : 0,
         transform: show ? 'translateY(0)' : 'translateY(12px)',
         pointerEvents: show ? 'auto' : 'none',
-        transition: 'opacity 0.25s ease, transform 0.25s ease',
+        transition: 'opacity 0.25s ease, transform 0.25s ease, background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease',
       }}
     >
       Secure your room ↓

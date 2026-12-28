@@ -1,0 +1,37 @@
+/* /services/hospitality only (29 Dec 2026, a client: "the fonts and boxes around the buttons look very AI").
+   hospitality.css is shared with the ad landing pages (app/landing), so these overrides live here, scoped to .hx-look,
+   which only this page's <main> carries. No typewriter face for labels; buttons are soft pills in the body face whose
+   colours invert on hover with an eased fade, as on the homepage. */
+.cv.hx.hx-look { --cv-mono: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; }
+
+/* buttons */
+.cv.hx-look .hx-btn {
+  gap: 8px; min-height: 48px; padding: 14px 26px; font-family: var(--cv-mono); font-size: 15px; font-weight: 500;
+  letter-spacing: -0.005em; text-transform: none; border: 1px solid var(--cv-ink);
+  background: var(--cv-ink); color: var(--cv-bg) !important;
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease;
+}
+.cv.hx-look .hx-btn::after { transition: transform .2s ease; }
+.cv.hx-look .hx-btn:hover { transform: none; background: transparent; color: var(--cv-ink) !important; border-color: var(--cv-ink); }
+.cv.hx-look .hx-btn:hover::after { transform: translateX(3px); }
+/* the light button over the long-lunch film */
+.cv.hx-look .hx-wide-text .hx-btn-light { background: #f6f1e8; border-color: #f6f1e8; color: #17130f !important; }
+.cv.hx-look .hx-wide-text .hx-btn-light:hover { background: transparent; border-color: #f6f1e8; color: #f6f1e8 !important; }
+
+/* labels: the sans face, weight 500; sentence-length lines keep their own casing */
+.cv.hx-look .hx-note { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.cv.hx-look .hx-step-n { font-size: 14px; letter-spacing: 0; font-weight: 500; }
+.cv.hx-look .hx-reel figcaption, .cv.hx-look .hx-film-cap, .cv.hx-look .hx-result-venue, .cv.hx-look .hx-story-kind,
+.cv.hx-look .hx-col-main figcaption, .cv.hx-look .hx-strip-item figcaption, .cv.hx-look .hx-kicker,
+.cv.hx-look .hx-slot span, .cv.hx-look .hx-cite { letter-spacing: 0.04em; font-weight: 500; }
+.cv.hx-look .hx-story-n { letter-spacing: 0; font-weight: 500; }
+.cv.hx-look .hx-faq summary { min-height: 44px; align-items: center; }
+
+@media (max-width: 860px) {
+  /* the phone hero sits on the dark film: a cream pill that turns to an outline on hover */
+  .cv.hx-look .hx-hero .hx-btn { background: #f6f1e8; border-color: #f6f1e8; color: #17130f !important; }
+  .cv.hx-look .hx-hero .hx-btn:hover { background: transparent; border-color: #f6f1e8; color: #f6f1e8 !important; }
+}
+@media (max-width: 560px) {
+  .cv.hx-look .hx-hero .hx-btn, .cv.hx-look .hx-book .hx-btn { width: 100%; }
+}

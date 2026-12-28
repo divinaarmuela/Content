@@ -4,14 +4,15 @@ import MdFooter from '../components/md-footer/MdFooter'
 import LamaContact from '../components/lama/LamaContact'
 import Reveal from '../components/lama/Reveal'
 import Rule from '../components/lama/Rule'
-import { archivo, sometype } from '../components/lama/fonts'
+import { archivo, sometype, interTight } from '../components/lama/fonts'
 import AboutTeam from './AboutTeam'
 import styles from './about.module.css'
 
 
 const ACCENT = '#FFFFFF'
-const MONO = 'var(--font-space-mono), monospace'
-const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+const SANS = "var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+/** short section labels: the body face, not a typewriter one, and barely tracked */
+const LABEL: React.CSSProperties = { fontFamily: SANS, fontSize: 13, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }
 const EMAIL = 'mailto:hello@mdmmarketing.com.au'
 const HERO_IMG = '/MDmediateam.jpg'
 
@@ -26,7 +27,7 @@ const NOISE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 export default function AboutPage() {
   return (
-    <div className={`${spaceMono.variable} ${archivo.variable} ${sometype.variable}`} style={{ background: '#0B0B0B', color: '#ffffff', fontFamily: SANS, fontWeight: 400, WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
+    <div className={`${spaceMono.variable} ${archivo.variable} ${sometype.variable} ${interTight.variable}`} style={{ background: '#0B0B0B', color: '#ffffff', fontFamily: SANS, fontWeight: 400, WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
       <div style={{ position: 'fixed', inset: 0, zIndex: 200, pointerEvents: 'none', mixBlendMode: 'overlay', opacity: 0.05, backgroundImage: NOISE }} />
 
       <MdNav band />
@@ -40,7 +41,7 @@ export default function AboutPage() {
         <div style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(180deg, rgba(11,11,11,0.6) 0%, rgba(11,11,11,0.5) 50%, #0B0B0B 100%)' }} />
         <div style={{ position: 'relative', zIndex: 3, width: '100%' }}>
           <Reveal gate={false}>
-            <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)', margin: '0 0 28px' }}>about / the studio</p>
+            <p style={{ ...LABEL, color: 'rgba(255,255,255,0.6)', margin: '0 0 28px' }}>about / the studio</p>
           </Reveal>
           <h1 style={{ fontFamily: SANS, fontWeight: 500, fontSize: 'clamp(2.2rem, 6vw, 5rem)', lineHeight: 1.0, letterSpacing: '-0.04em', margin: '0 0 30px', maxWidth: 1000 }}>
             <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.1em' }}>We make good businesses</span></Reveal>
@@ -56,7 +57,7 @@ export default function AboutPage() {
       <section style={{ padding: 'clamp(80px, 13vh, 170px) clamp(20px, 4vw, 52px)', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
         <div className={styles.storyGrid}>
           <div>
-            <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: ACCENT, margin: '0 0 22px' }}>why we exist</p>
+            <p style={{ ...LABEL, color: ACCENT, margin: '0 0 22px' }}>why we exist</p>
             <Rule className="bg-white/25" />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
@@ -80,14 +81,13 @@ export default function AboutPage() {
 
       {/* WHAT WE BELIEVE */}
       <section style={{ padding: 'clamp(70px, 11vh, 150px) clamp(20px, 4vw, 52px)', borderTop: '1px solid rgba(255,255,255,0.12)', background: '#0E0E0E' }}>
-        <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: '0 0 clamp(40px, 6vh, 64px)' }}>what we believe</p>
+        <p style={{ ...LABEL, color: 'rgba(255,255,255,0.4)', margin: '0 0 clamp(40px, 6vh, 64px)' }}>what we believe</p>
 
         <Rule className="bg-white/20" />
-        {beliefs.map((belief, i) => (
+        {beliefs.map(belief => (
           <div key={belief.title}>
             <Reveal gate={false}>
               <div className={styles.beliefRow}>
-                <span style={{ fontFamily: MONO, fontSize: 13, color: ACCENT }}>{String(i + 1).padStart(2, '0')}</span>
                 <h3 style={{ fontFamily: SANS, fontWeight: 500, fontSize: 'clamp(1.25rem, 2vw, 1.7rem)', letterSpacing: '-0.02em', margin: 0 }}>{belief.title}</h3>
                 <p style={{ fontSize: 'clamp(1rem, 1.2vw, 1.12rem)', lineHeight: 1.6, color: 'rgba(255,255,255,0.6)', margin: 0 }}>{belief.body}</p>
               </div>
@@ -101,7 +101,7 @@ export default function AboutPage() {
       <section style={{ padding: 'clamp(80px, 13vh, 170px) clamp(20px, 4vw, 52px)', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
         <div className={styles.teamHead}>
           <div>
-            <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: '0 0 24px' }}>the team</p>
+            <p style={{ ...LABEL, color: 'rgba(255,255,255,0.4)', margin: '0 0 24px' }}>the team</p>
             <h2 style={{ fontFamily: SANS, fontWeight: 400, fontSize: 'clamp(1.9rem, 4vw, 3.2rem)', lineHeight: 1.06, letterSpacing: '-0.03em', margin: 0 }}>
               <Reveal gate={false} className="block"><span style={{ display: 'block', paddingBottom: '0.1em' }}>The people behind</span></Reveal>
               <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.1em' }}>your visibility.</span></Reveal>
@@ -123,7 +123,7 @@ export default function AboutPage() {
             <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.1em' }}>the one people have heard of.</span></Reveal>
           </h2>
           <Reveal gate={false} delay={240}>
-            <a href={EMAIL} style={{ textDecoration: 'none', background: '#ffffff', color: '#0B0B0B', fontFamily: MONO, fontWeight: 700, fontSize: 14, letterSpacing: '0.04em', padding: '17px 36px', borderRadius: 100, display: 'inline-flex', alignItems: 'center', gap: 10 }}>start now <span style={{ fontSize: 16 }}>→</span></a>
+            <a href={EMAIL} className={styles.btn}>Start now <span className={styles.arrow} aria-hidden>→</span></a>
           </Reveal>
         </div>
       </section>

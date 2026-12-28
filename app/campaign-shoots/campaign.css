@@ -8,7 +8,7 @@
   --cs-line-l: rgba(249, 244, 235, 0.16);
   --cs-dim-d: rgba(11, 11, 11, 0.6);
   --cs-dim-l: rgba(249, 244, 235, 0.6);
-  --cs-mono: var(--font-sometype), ui-monospace, monospace;
+  --cs-mono: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; /* the label face; no typewriter font (29 Dec 2026) */
   background: var(--cs-cream);
   color: var(--cs-ink);
   font-family: var(--font-archivo), system-ui, sans-serif;
@@ -33,9 +33,13 @@
 .cs-dim { color: var(--cs-dim-d); }
 
 /* buttons */
-.cs-btn { display: inline-block; padding: 16px 22px; font-family: var(--cs-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; background: var(--cs-paper); color: var(--cs-ink) !important; border: 1px solid var(--cs-ink); transition: background 0.2s, color 0.2s; }
-.cs-btn-dark { background: var(--cs-ink); color: var(--cs-paper) !important; }
-.cs-btn:hover { background: var(--cs-red); border-color: var(--cs-red); color: #fff !important; }
+/* soft pills in the body face; hover inverts the colours with an eased fade (29 Dec 2026, as the homepage) */
+.cs-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 14px 26px; border-radius: 999px; font-family: var(--cs-mono); font-size: 15px; font-weight: 500; letter-spacing: -0.005em; text-transform: none; background: var(--cs-paper); color: var(--cs-ink) !important; border: 1px solid var(--cs-line-d); transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+.cs-btn:hover { background: var(--cs-ink); border-color: var(--cs-ink); color: var(--cs-paper) !important; }
+.cs-btn-dark { background: var(--cs-ink); border-color: var(--cs-ink); color: var(--cs-paper) !important; }
+.cs-btn-dark:hover { background: transparent; border-color: var(--cs-ink); color: var(--cs-ink) !important; }
+.cs-btn span { transition: transform .2s ease; }
+.cs-btn:hover span { transform: translateX(3px); }
 .cs-under { margin-top: 14px !important; font-size: 13px; color: var(--cs-dim-d); }
 
 /* top bar */
@@ -173,3 +177,15 @@
 .cs-under { font-size: 14px; }
 .cs-steps p, .cs-card p, .cs-crew li, .cs-faq p { font-size: 16px; }
 .cs-hero { gap: 64px; }
+
+/* NO TYPEWRITER LOOK (29 Dec 2026, a client: "the fonts and boxes around the buttons look very AI"). Labels are the sans
+   face at weight 500; short labels stay in capitals with almost no tracking, sentence-length lines drop the capitals. */
+.cs-label, .cs-meta, .cs-tag, .cs-slot, .cs-stills figcaption, .ps-slide figcaption { letter-spacing: 0.04em; font-weight: 500; }
+.cs-side, .cs-prod-hint { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.cs-list span, .cs-crew span, .cs-num { font-size: 14px; font-weight: 500; }
+.cs-faq summary::after { font-family: inherit; font-size: 20px; line-height: 1; }
+.cs-faq summary { min-height: 44px; align-items: center; }
+.cs-crew li { gap: 0; }
+@media (max-width: 560px) {
+  .cs-final-row .cs-btn, .cs-hero .cs-btn { width: 100%; justify-content: center; }
+}

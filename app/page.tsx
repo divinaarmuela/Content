@@ -5,6 +5,7 @@ import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS, SHOWREEL } from './components/site-2027/media-2027'
 import PortalShowcase from './components/site-2027/PortalShowcase'
+import ClinicResults from './components/site-2027/ClinicResults'
 import Reviews2027 from './components/site-2027/Reviews2027'
 
 /** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
@@ -82,18 +83,15 @@ export default function HomePage() {
               </div>
               <div>
                 <div className="lbl">Featured Client Case Study</div>
-                <div className="client">Melbourne Laser &amp; Skin Clinic<small>Meta ads and content, August to November 2026</small></div>
-                <div className="metric">368 deposit-paid bookings in one month</div>
-                <p className="metric-note">Up <b>90%</b> from 194 as ad spend scaled 60%.</p>
+                <div className="client">Melbourne Laser &amp; Skin Clinic<small>Meta ads, performance content and landing pages, August to November 2026</small></div>
+                <div className="metric">736 purchases in a single month</div>
+                <p className="metric-note">Up <b>90%</b> from 388 while ad spend rose 60%.</p>
               </div>
               <div>
                 <div className="lbl">The results</div>
-                <div className="support">
-                  <div><b>A$18.77 per confirmed booking</b><span>Down 15.8% while scaling</span></div>
-                  <div><b>$190 to $660+ treatments</b><span>Acquiring clients for $190 to $660+ treatments, delivering roughly 10x first-visit return on the lead $190 treatment before repeat visits.</span></div>
-                </div>
-                <div className="baseline">Confirmed deposit-paid appointments.</div>
-                <a href="/work#clinic" className="read" style={{ display: 'inline-block', marginTop: 16 }}>Read Case Study <span>↗</span></a>
+                <ClinicResults />
+                <div className="baseline">Meta-reported conversion data.</div>
+                <a href="/work#clinic" className="read" style={{ display: 'inline-block', marginTop: 16 }}>Read the case study <span>→</span></a>
               </div>
             </div>
           </div>
@@ -182,7 +180,7 @@ export default function HomePage() {
                   <li>Launches and event productions</li>
                   <li>Structured approvals at each stage</li>
                 </ul>
-                <a href="/work" className="foot">See flagship films ↗</a>
+                <a href="/work" className="foot">See flagship films →</a>
               </div>
               <div className="tier">
                 <div className="num">( 03 ) · Project</div>
@@ -194,7 +192,7 @@ export default function HomePage() {
                   <li>High-converting custom web builds</li>
                   <li>Designed to convert attention into booked revenue</li>
                 </ul>
-                <a href="#apply" className="foot">Discuss a project ↗</a>
+                <a href="#apply" className="foot">Discuss a project →</a>
               </div>
             </div>
           </div>

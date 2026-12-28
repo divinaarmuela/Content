@@ -4,7 +4,7 @@ import MdFooter from '../components/md-footer/MdFooter'
 import LamaContact from '../components/lama/LamaContact'
 import Reveal from '../components/lama/Reveal'
 import Rule from '../components/lama/Rule'
-import { archivo, sometype } from '../components/lama/fonts'
+import { archivo, sometype, interTight } from '../components/lama/fonts'
 import styles from './events.module.css'
 import { media } from '../lib/asset'
 import EventBooking from './EventBooking'
@@ -12,8 +12,9 @@ import FloatingCta from './FloatingCta'
 
 
 const ACCENT = '#FFFFFF'
-const MONO = 'var(--font-space-mono), monospace'
-const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+const SANS = "var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+/** short section labels: the body face, not a typewriter one, and barely tracked */
+const LABEL: React.CSSProperties = { fontFamily: SANS, fontSize: 13, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }
 const HERO_VIDEO = media('jason-hero.mp4')
 
 // Future CMS seam: this array becomes a database fetch in the CMS pass.
@@ -35,7 +36,7 @@ const NOISE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 export default function EventsPage() {
   return (
-    <div className={`${spaceMono.variable} ${archivo.variable} ${sometype.variable}`} style={{ background: '#0B0B0B', color: '#ffffff', fontFamily: SANS, fontWeight: 400, WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
+    <div className={`${spaceMono.variable} ${archivo.variable} ${sometype.variable} ${interTight.variable}`} style={{ background: '#0B0B0B', color: '#ffffff', fontFamily: SANS, fontWeight: 400, WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
       <div style={{ position: 'fixed', inset: 0, zIndex: 200, pointerEvents: 'none', mixBlendMode: 'overlay', opacity: 0.05, backgroundImage: NOISE }} />
 
       <MdNav band />
@@ -48,7 +49,7 @@ export default function EventsPage() {
         <div style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(180deg, rgba(11,11,11,0.55) 0%, rgba(11,11,11,0.5) 45%, #0B0B0B 100%)' }} />
         <div style={{ position: 'relative', zIndex: 3, width: '100%' }}>
           <Reveal gate={false}>
-            <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)', margin: '0 0 30px' }}>events / the room</p>
+            <p style={{ ...LABEL, color: 'rgba(255,255,255,0.65)', margin: '0 0 30px' }}>events / the room</p>
           </Reveal>
           <h1 style={{ fontWeight: 500, fontSize: 'clamp(2.6rem, 8.5vw, 7.5rem)', lineHeight: 0.92, letterSpacing: '-0.045em', margin: '0 0 28px', maxWidth: 1100 }}>
             <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.08em' }}>A room for the people</span></Reveal>
@@ -59,7 +60,7 @@ export default function EventsPage() {
           </Reveal>
           <Reveal gate={false} delay={480}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 34 }}>
-              <a href="#join" style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#0B0B0B', background: '#FFFFFF', borderRadius: 999, padding: '14px 24px', textDecoration: 'none' }}>Secure your room</a>
+              <a href="#join" className={styles.btn}>Secure your room <span className={styles.arrow} aria-hidden>→</span></a>
             </div>
           </Reveal>
         </div>
@@ -69,7 +70,7 @@ export default function EventsPage() {
       <section style={{ padding: 'clamp(80px, 13vh, 170px) clamp(20px, 4vw, 52px)', borderTop: '1px solid rgba(255,255,255,0.16)' }}>
         <div className={styles.whyGrid}>
           <div>
-            <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: ACCENT, margin: '0 0 22px' }}>why we do this</p>
+            <p style={{ ...LABEL, color: ACCENT, margin: '0 0 22px' }}>why we do this</p>
             <Rule className="bg-white/30" />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
@@ -96,11 +97,10 @@ export default function EventsPage() {
 
         <div style={{ maxWidth: 1180 }}>
           <Rule className="bg-white/20" />
-          {manifesto.map((text, i) => (
-            <div key={i}>
+          {manifesto.map(text => (
+            <div key={text}>
               <Reveal gate={false}>
-                <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: 'clamp(18px, 3vw, 44px)', alignItems: 'start', padding: 'clamp(26px, 3.4vh, 38px) 0' }}>
-                  <span style={{ fontFamily: MONO, fontSize: 13, color: ACCENT }}>{String(i + 1).padStart(2, '0')}</span>
+                <div style={{ padding: 'clamp(26px, 3.4vh, 38px) 0' }}>
                   <p style={{ fontSize: 'clamp(1.15rem, 2vw, 1.7rem)', lineHeight: 1.35, letterSpacing: '-0.015em', margin: 0, color: 'rgba(255,255,255,0.92)', textWrap: 'balance' }}>{text}</p>
                 </div>
               </Reveal>
@@ -116,7 +116,7 @@ export default function EventsPage() {
 
       {/* WHAT TO EXPECT */}
       <section style={{ padding: 'clamp(80px, 12vh, 160px) clamp(20px, 4vw, 52px)', borderTop: '1px solid rgba(255,255,255,0.16)' }}>
-        <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: '0 0 clamp(40px, 6vh, 64px)' }}>what to expect</p>
+        <p style={{ ...LABEL, color: 'rgba(255,255,255,0.4)', margin: '0 0 clamp(40px, 6vh, 64px)' }}>what to expect</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'clamp(28px, 4vw, 60px)' }}>
           {expect.map((item, i) => (
             <div key={item.title}>
@@ -168,7 +168,15 @@ export default function EventsPage() {
               }
               :where(.ev-book) :where(ul, ol) { list-style: none; margin: 0; padding: 0; }
               /* iOS zooms the page when a focused field is under 16px */
-              :where(.ev-book) :where(input, textarea, select) { font-size: 16px; }
+              :where(.ev-book) :where(input, textarea, select) { font-size: 16px; font-family: inherit; }
+              /* the shared booking parts (policy, hold timer, service copy)
+                 set their small labels in wide-tracked capitals; on this page
+                 they follow the homepage: body face, barely tracked */
+              .ev-book .uppercase { letter-spacing: 0.04em; font-weight: 500; }
+              .ev-book button.uppercase {
+                text-transform: none; letter-spacing: 0; font-size: 14px;
+                border-radius: 999px; padding: 10px 18px; min-height: 44px;
+              }
             `}</style>
             <div id="invite-form" className="ev-book">
               <EventBooking />

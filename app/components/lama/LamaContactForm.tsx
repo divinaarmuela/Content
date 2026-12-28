@@ -7,7 +7,7 @@ const FIELD =
   // text-base (16px) matters: anything smaller makes iOS Safari auto-zoom the
   // page when the field is focused
   'w-full bg-transparent border-b border-cream/25 py-3 font-lamah text-base text-cream placeholder:text-cream-dim/60 focus:outline-none focus:border-cream transition-colors'
-const LABEL = 'block mb-3 font-lamam text-[10px] uppercase tracking-widest text-cream-dim'
+const LABEL = 'block mb-3 font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[13px] font-medium text-cream-dim'
 
 // Same options and payload shape as the deployed ContactForm — multi-selects
 // join with ', ' and post to /api/submit — restyled in the lama language.
@@ -94,7 +94,7 @@ function LamaSelect({
         </span>
         <span
           aria-hidden="true"
-          className={`font-lamam text-[10px] text-cream-dim transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[10px] text-cream-dim transition-transform ${open ? 'rotate-180' : ''}`}
         >
           ▼
         </span>
@@ -119,7 +119,7 @@ function LamaSelect({
               }`}
             >
               {multi && (
-                <span className="font-lamam text-[10px] w-3 shrink-0">{isSelected(opt) ? '✓' : ''}</span>
+                <span className="font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[10px] w-3 shrink-0">{isSelected(opt) ? '✓' : ''}</span>
               )}
               {opt}
             </div>
@@ -173,7 +173,7 @@ export default function LamaContactForm() {
     return (
       <div>
         <p className="font-lamah text-cream text-2xl">Brief received.</p>
-        <p className="mt-3 font-lamam text-[10px] uppercase tracking-widest text-cream-dim">
+        <p className="mt-3 font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[13px] font-medium text-cream-dim">
           // STATUS: QUEUED_FOR_REVIEW
         </p>
       </div>
@@ -227,12 +227,12 @@ export default function LamaContactForm() {
         <button
           type="submit"
           disabled={status === 'sending'}
-          className="border border-cream/25 px-6 py-4 font-lamam text-xs uppercase tracking-widest text-cream bg-transparent cursor-pointer hover:bg-cream hover:text-ink transition-colors disabled:opacity-50"
+          className="rounded-full border border-cream/30 bg-white/5 px-[26px] py-[14px] font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[15px] font-medium text-cream bg-transparent cursor-pointer hover:bg-cream hover:text-ink hover:border-cream transition-[background-color,color,border-color] duration-[350ms] ease-in-out disabled:opacity-50"
         >
-          {status === 'sending' ? 'SENDING…' : 'SUBMIT BRIEF ↗︎'}
+          {status === 'sending' ? 'Sending…' : 'Submit brief →'}
         </button>
         {status === 'error' && (
-          <span className="font-lamam text-[10px] uppercase tracking-widest text-red-400">{errorMsg}</span>
+          <span className="font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[13px] font-medium text-red-400">{errorMsg}</span>
         )}
       </div>
     </form>

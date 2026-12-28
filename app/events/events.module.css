@@ -41,3 +41,48 @@
   }
   .roomCity { justify-self: start; }
 }
+
+/* Buttons: soft pills in the body face, colours invert on hover, the same as
+   the homepage (29 Dec 2026: "the fonts and boxes around the buttons look
+   very AI"). Colours live here, not inline, so :hover can change them. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-transform: none;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 14px 26px;
+  min-height: 48px;
+  box-sizing: border-box;
+  cursor: pointer;
+  background: #ffffff;
+  color: #0b0b0b;
+  border: 1px solid #ffffff;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+.btn:hover:not(:disabled) { background: transparent; color: #ffffff; border-color: #ffffff; }
+.btn:disabled { cursor: default; }
+.btn .arrow { transition: transform 0.2s; }
+.btn:hover:not(:disabled) .arrow { transform: translateX(3px); }
+
+/* the floating pill sits over page content, so its hover goes dark, not clear */
+.floatBtn:hover:not(:disabled) { background: #0b0b0b; }
+
+.textLink {
+  font-family: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 6px 0 2px;
+  transition: border-color 0.35s ease;
+}
+.textLink:hover { border-color: #ffffff; }

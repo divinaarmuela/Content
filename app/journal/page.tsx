@@ -1,4 +1,4 @@
-import { archivo, sometype } from '../components/lama/fonts'
+import { archivo, sometype, interTight } from '../components/lama/fonts'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import LamaContact from '../components/lama/LamaContact'
@@ -18,7 +18,7 @@ export default async function JournalPage() {
   const posts = await getJournalPosts()
 
   return (
-    <div className={`${archivo.variable} ${sometype.variable} bg-ink min-h-screen [&_section]:border-b-0`}>
+    <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable} bg-ink min-h-screen [&_section]:border-b-0`}>
       <JsonLd graph={journalIndexGraph({ title: String(metadata.title), description: String(metadata.description), posts: posts.map(p => ({ path: `/journal/${p.slug}`, name: p.title })) })} />
       <MdNav band />
       <JournalIndex posts={posts} />

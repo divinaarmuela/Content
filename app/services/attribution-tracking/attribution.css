@@ -261,3 +261,7 @@
 
 /* A to D: each column keeps its text together at the top, however tall its neighbour is */
 .at .aia-how li { align-content: start; }
+
+/* the shared logo wall's title, in the sans face on this page (29 Dec 2026: no typewriter labels). The URL and record
+   lines in the cards above stay mono: they imitate a browser bar and a tracking record. */
+.at .logowall-title { font-family: var(--aia-sans); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }

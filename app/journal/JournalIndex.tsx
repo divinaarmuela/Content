@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Scramble } from '../components/lama/Scramble'
 import Reveal from '../components/lama/Reveal'
 import Rule from '../components/lama/Rule'
 import SiteMedia from '../components/SiteMedia'
@@ -14,7 +13,14 @@ import type { JournalPost } from '../lib/journalPosts'
  * The rail is built from the posts' own topics rather than a fixed list — same
  * reasoning as the /work service chips. A topic typed in the CMS becomes a
  * filter here with nothing else to edit.
+ *
+ * Labels, chips and buttons are in Inter Tight, not the typewriter face, and
+ * the buttons are pills whose colours invert on hover: the client's "the fonts
+ * and boxes around the buttons look very AI" (29 Dec 2026), as on the homepage.
  */
+const SANS = 'font-[family-name:var(--font-inter-tight),Helvetica,Arial,sans-serif]'
+const INVERT = 'transition-[background-color,color,border-color] duration-[350ms] ease-[ease]'
+
 function SubscribeForm() {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
@@ -41,7 +47,7 @@ function SubscribeForm() {
 
   if (state === 'done') {
     return (
-      <p className="mt-6 font-lamam text-xs uppercase tracking-[0.06em] text-cream">
+      <p className={`mt-6 ${SANS} text-[15px] text-cream`}>
         You&rsquo;re on the list. First field notes coming soon. ✓
       </p>
     )
@@ -57,18 +63,18 @@ function SubscribeForm() {
           onChange={e => { setEmail(e.target.value); if (state === 'error') setState('idle') }}
           placeholder="your@email.com"
           aria-label="Email address"
-          className="min-w-0 flex-1 basis-52 rounded-full border border-cream/25 bg-transparent px-6 py-4 font-lamam text-[16px] text-cream placeholder:text-cream/35 focus:border-cream/60 focus:outline-none"
+          className={`min-w-0 flex-1 basis-52 rounded-full border border-cream/25 bg-transparent px-6 py-[14px] ${SANS} text-[16px] text-cream placeholder:text-cream/35 focus:border-cream/60 focus:outline-none`}
         />
         <button
           type="submit"
           disabled={state === 'sending'}
-          className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-4 font-lamam text-xs font-bold uppercase tracking-[0.06em] text-ink transition-opacity duration-300 hover:opacity-85 disabled:opacity-50"
+          className={`inline-flex items-center justify-center gap-2 rounded-full border border-cream bg-cream px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-ink ${INVERT} hover:bg-transparent hover:text-cream disabled:opacity-50`}
         >
-          {state === 'sending' ? 'subscribing…' : 'subscribe'} <span className="text-sm">&rarr;</span>
+          {state === 'sending' ? 'Subscribing…' : 'Subscribe'} <span aria-hidden="true">&rarr;</span>
         </button>
       </div>
       {state === 'error' && (
-        <p className="mt-3 font-lamam text-xs tracking-[0.06em] text-[#E2725B]">{message}</p>
+        <p className={`mt-3 ${SANS} text-sm text-[#E2725B]`}>{message}</p>
       )}
     </form>
   )
@@ -96,30 +102,26 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
     p => active === 'all' || p.category.toLowerCase() === active.toLowerCase(),
   )
 
-  const pad = (n: number) => String(n).padStart(2, '0')
-
   return (
     <main className="relative z-10">
       {/* ── HERO ── */}
       <header className="px-6 pt-40 sm:px-10 sm:pt-48">
         <div className="flex flex-wrap items-end justify-between gap-8">
           <div>
-            <Scramble
-              text="THE JOURNAL / FIELD NOTES ON GETTING SEEN"
-              gate={false}
-              className="font-lamam text-[11px] uppercase tracking-[0.14em] text-cream/50"
-            />
+            <p className={`m-0 ${SANS} text-[13px] font-medium text-cream/55`}>
+              The journal / Field notes on getting seen
+            </p>
             <h1 className="mt-6 font-lamah font-medium text-cream leading-[0.98] tracking-[-0.04em] text-[clamp(2.8rem,9vw,7rem)]">
               <span className="block overflow-hidden">
                 <Reveal gate={false}><span className="block pb-[0.08em]">Journal</span></Reveal>
               </span>
             </h1>
           </div>
-          <p className="max-w-[38ch] font-lamah text-cream/60 text-[clamp(1rem,1.3vw,1.15rem)] leading-[1.55]">
+          <p className={`max-w-[38ch] ${SANS} text-cream/60 text-[clamp(1rem,1.3vw,1.15rem)] leading-[1.55]`}>
             Writing on content, brand, and visibility for founders and local businesses.
             <br />
-            <span className="font-lamam text-[11px] uppercase tracking-[0.14em] text-cream/40">
-              {pad(posts.length)} {posts.length === 1 ? 'entry' : 'entries'}
+            <span className="text-[13px] font-medium text-cream/40">
+              {posts.length} {posts.length === 1 ? 'entry' : 'entries'}
             </span>
           </p>
         </div>
@@ -137,14 +139,14 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
                   alt={featured.title}
                   className="block aspect-[21/9] w-full bg-ink object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                 />
-                <span className="absolute bottom-3 left-4 rounded-full bg-cream px-3 py-1 font-lamam text-[10px] uppercase tracking-[0.12em] text-ink">
-                  featured
+                <span className={`absolute bottom-3 left-4 rounded-full bg-cream px-3 py-1 ${SANS} text-xs font-medium text-ink`}>
+                  Featured
                 </span>
               </div>
             )}
-            <div className="mt-6 flex flex-wrap items-center gap-4 font-lamam text-[11px] uppercase tracking-[0.1em] text-cream/50">
+            <div className={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 ${SANS} text-[13px] text-cream/55`}>
               {featured.category && (
-                <span className="rounded-full border border-cream/25 px-3 py-1 text-cream">
+                <span className="rounded-full bg-cream/[0.08] px-3 py-1 text-xs font-medium uppercase tracking-[0.04em] text-cream">
                   {featured.category}
                 </span>
               )}
@@ -155,7 +157,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
               {featured.title}
             </h2>
             {featured.standfirst && (
-              <p className="mt-4 max-w-[60ch] font-lamah text-cream/55 text-[1.05rem] leading-[1.55]">
+              <p className={`mt-4 max-w-[60ch] ${SANS} text-cream/60 text-[1.05rem] leading-[1.55]`}>
                 {featured.standfirst}
               </p>
             )}
@@ -168,18 +170,18 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
         <section className="px-6 pt-[clamp(48px,8vh,90px)] sm:px-10">
           <div className="h-px bg-cream/15" />
           <div className="flex flex-wrap items-center gap-2.5 py-5">
-            <span className="mr-2 font-lamam text-[11px] uppercase tracking-[0.14em] text-cream/40">
-              topics
+            <span className={`mr-2 ${SANS} text-[13px] font-medium text-cream/45`}>
+              Topics
             </span>
             {['all', ...topics].map(key => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setTopic(key)}
-                className={`cursor-pointer appearance-none rounded-full border-0 px-[15px] py-[7px] font-lamam text-xs transition-colors duration-300 ${
+                className={`cursor-pointer appearance-none rounded-full border px-4 py-2 ${SANS} text-sm font-medium ${INVERT} ${
                   active === key
-                    ? 'bg-cream text-ink'
-                    : 'bg-transparent text-cream/70 shadow-[inset_0_0_0_1px_rgba(249,244,235,0.25)] hover:text-cream'
+                    ? 'border-cream bg-cream text-ink'
+                    : 'border-cream/15 bg-cream/[0.06] text-cream/80 hover:border-cream hover:bg-cream hover:text-ink'
                 }`}
               >
                 {key === 'all' ? 'All' : key}
@@ -191,39 +193,30 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
       )}
 
       {/* ── INDEX ROWS ── */}
-      {/* Same row treatment as the homepage team list: a ◆ appears at the left
-          on hover, the title dims while the meta brightens, and the rule
+      {/* On hover the title dims while the meta brightens, and the rule
           underneath is two layers — a grey one that grows once on arrival,
-          with a white one growing over it from the left on hover. */}
+          with a white one growing over it from the left on hover. The ◆ and
+          the 01, 02 counters went with the typewriter labels (29 Dec 2026). */}
       <section className="px-6 pb-[clamp(70px,10vh,120px)] pt-[clamp(24px,4vh,48px)] sm:px-10">
         {visible.length === 0 ? (
-          <p className="py-16 text-center font-lamah text-cream/50">Nothing under that topic yet.</p>
+          <p className={`py-16 text-center ${SANS} text-cream/50`}>Nothing under that topic yet.</p>
         ) : (
           <ul className="flex flex-col">
-            {visible.map((post, i) => (
+            {visible.map(post => (
               <li key={post.slug} className="group">
                 <a
                   href={`/journal/${post.slug}`}
-                  className="relative grid grid-cols-[auto_1fr] items-baseline gap-x-5 gap-y-2 py-6 text-cream no-underline md:grid-cols-[auto_1fr_auto_auto] md:gap-x-8"
+                  className={`grid grid-cols-1 items-baseline gap-x-8 gap-y-2 py-6 ${SANS} text-cream no-underline md:grid-cols-[1fr_auto_auto]`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 font-lamam text-[11px] text-cream opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                  >
-                    ◆
-                  </span>
-                  <span className="pl-6 font-lamam text-[11px] text-cream/35 tabular-nums">
-                    {pad(i + 1)}
-                  </span>
                   <h3 className="font-lamah font-medium leading-[1.2] tracking-[-0.02em] text-[clamp(1.1rem,2vw,1.6rem)] transition-opacity duration-300 group-hover:opacity-60">
                     {post.title}
                   </h3>
                   {post.category && (
-                    <span className="col-start-2 font-lamam text-[11px] uppercase tracking-[0.1em] text-cream/45 transition-colors duration-300 group-hover:text-cream md:col-start-auto">
+                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-cream/50 transition-colors duration-300 group-hover:text-cream">
                       {post.category}
                     </span>
                   )}
-                  <span className="col-start-2 font-lamam text-[11px] text-cream/35 transition-colors duration-300 group-hover:text-cream md:col-start-auto md:text-right">
+                  <span className="text-[13px] text-cream/45 transition-colors duration-300 group-hover:text-cream md:text-right">
                     {[post.dateLabel, `${post.readMins} min`].filter(Boolean).join(' · ')}
                   </span>
                 </a>
@@ -247,7 +240,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
             Field notes, straight to your inbox.
           </h2>
           <div>
-            <p className="m-0 font-lamah text-cream/55 text-[1.02rem] leading-[1.55]">
+            <p className={`m-0 ${SANS} text-cream/60 text-[1.02rem] leading-[1.55]`}>
               Occasional, practical writing on getting seen, known, and booked. No spam,
               unsubscribe anytime.
             </p>

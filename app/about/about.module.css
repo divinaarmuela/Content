@@ -37,7 +37,7 @@
 /* what-we-believe rows */
 .beliefRow {
   display: grid;
-  grid-template-columns: 90px 1fr 1.3fr;
+  grid-template-columns: 1fr 1.3fr;
   gap: clamp(18px, 3vw, 52px);
   align-items: start;
   padding: 40px 0;
@@ -50,7 +50,7 @@
   width: 100%;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 60px 1fr auto 34px;
+  grid-template-columns: 1fr auto 34px;
   gap: clamp(14px, 2.5vw, 36px);
   align-items: center;
   padding: clamp(24px, 3.2vh, 34px) 0;
@@ -87,8 +87,34 @@
 @media (max-width: 760px) {
   .storyGrid { grid-template-columns: 1fr; }
   .teamHead { grid-template-columns: 1fr; align-items: start; }
-  .beliefRow { grid-template-columns: 44px 1fr; }
-  .beliefRow p { grid-column: 2; }
-  .deptBtn { grid-template-columns: 34px 1fr auto 24px; }
+  .beliefRow { grid-template-columns: 1fr; gap: 12px; padding: 32px 0; }
+  .deptBtn { grid-template-columns: 1fr auto 24px; }
   .deptMembers { display: none; }
 }
+
+/* Buttons: soft pills in the body face, colours invert on hover, the same as
+   the homepage (29 Dec 2026: "the fonts and boxes around the buttons look
+   very AI"). Colours live here, not inline, so :hover can change them. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 14px 26px;
+  min-height: 48px;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #0b0b0b;
+  border: 1px solid #ffffff;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+.btn:hover { background: transparent; color: #ffffff; border-color: #ffffff; }
+.btn .arrow { transition: transform 0.2s; }
+.btn:hover .arrow { transform: translateX(3px); }

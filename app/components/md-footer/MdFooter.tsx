@@ -1,11 +1,11 @@
 import './md-footer.css'
-import { archivo, sometype } from '../lama/fonts'
+import { archivo, sometype, interTight } from '../lama/fonts'
 
 /** THE site footer — every public page uses this one (owner, 6 Nov 2026: one footer everywhere). It brings its own fonts so it looks the same on pages that do not load them. */
 /** `bar` replaces the bottom line — each page's copy names its own. */
 export default function MdFooter({ bar }: { bar?: React.ReactNode }) {
   return (
-    <div role="contentinfo" className={`mdfoot ${archivo.variable} ${sometype.variable}`}>
+    <div role="contentinfo" className={`mdfoot ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <div className="mdfoot-in">
         <div className="mdfoot-grid">
           <div>

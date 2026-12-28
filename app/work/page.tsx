@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import JsonLd from '../components/json-ld/JsonLd'
 import { workIndexGraph } from '../lib/schema-core'
 import { getSiteProjects } from '../lib/websiteData'
+import ClinicResults from '../components/site-2027/ClinicResults'
 import Film2027 from '../components/site-2027/Film2027'
 import Site2027, { Footer2027 } from '../components/site-2027/Site2027'
 
@@ -63,7 +64,7 @@ export default async function WorkPage() {
                     <div className="cat">{p.cat}</div>
                     <h2>{p.title}</h2>
                     <div className="block"><div className="lbl">What we worked on</div><p>{p.what}</p></div>
-                    {href && <a href={href} className="more">View full case study ↗</a>}
+                    {href && <a href={href} className="more">View full case study →</a>}
                   </div>
                 </article>
               )
@@ -92,16 +93,12 @@ export default async function WorkPage() {
                 <div className="body">
                   <div className="cat">Melbourne Laser &amp; Skin Clinic</div>
                   <h2>Performance Content &amp; Paid Acquisition</h2>
-                  <div className="block"><div className="lbl">What we worked on</div><p>Meta ads and content for a Melbourne Laser &amp; Skin Clinic, August to November 2026.</p></div>
+                  <div className="block"><div className="lbl">What we worked on</div><p>Meta ads, performance content, treatment landing pages and conversion optimisation for a Melbourne Laser &amp; Skin Clinic, August to November 2026.</p></div>
                   <div className="block"><div className="lbl">The results</div>
-                    <div className="metric-stack">
-                      <div><b>368 deposit-paid bookings in one month</b><span>Up 90% from 194 as ad spend scaled 60%.</span></div>
-                      <div><b>A$18.77 per confirmed booking</b><span>Down 15.8% while scaling.</span></div>
-                      <div><b>$190 to $660+ treatments</b><span>Acquiring clients for $190 to $660+ treatments, delivering roughly 10x first-visit return on the lead $190 treatment before repeat visits.</span></div>
-                    </div>
+                    <p className="cr-lead"><b>736 purchases in a single month</b> at <b>A$9.39</b> each and a <b>4.22x</b> return on ad spend, while ad spend rose 60%.</p>
+                    <ClinicResults />
+                    <div className="baseline">Meta-reported conversion data.</div>
                   </div>
-                  <div className="block"><div className="lbl">How it helped the client</div><p className="factline">368 deposit-paid bookings in one month · A$18.77 per booking · ~10x first-visit return on $190 lead treatment</p>
-                    <div className="baseline">Confirmed deposit-paid appointments.</div></div>
                 </div>
               </article>
             </div>

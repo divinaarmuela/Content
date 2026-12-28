@@ -1,0 +1,48 @@
+/* /services in the homepage's 2027 look (29 Dec 2026): "the fonts and boxes around the buttons look very AI".
+   Scoped under .svc-27 (only this page's <main>): the hero, eyebrow, row and CTA classes below are shared with
+   /content and /marketing through globals.css, and those pages keep their look. */
+.svc-27 {
+  --svc-sans: var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+/* labels: body font, normal tracking */
+.svc-27 .hero-glow-tag { font-family: var(--svc-sans); font-size: 14px; font-weight: 500; letter-spacing: 0.04em; }
+.svc-27 .ed-eyebrow { font-family: var(--svc-sans); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.svc-27 .cta-ready { font-family: var(--svc-sans); font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(0, 0, 0, 0.55); }
+
+/* service rows: no counter column, sub-line in the body font, a plain arrow */
+.svc-27 .ed-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto; padding: 1.15rem 0.4rem; }
+.svc-27 .ed-row-sub { font-family: var(--svc-sans); font-size: 14px; }
+.svc-27 .ed-row-arw { font-family: var(--svc-sans); font-size: 18px; }
+.svc-27 a.ed-row:hover .ed-row-arw { transform: translateX(3px); }
+@media (max-width: 720px) {
+  .svc-27 .ed-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* buttons: pills in the body font; hover inverts the colours */
+.svc-27 .svc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--svc-sans); font-size: 15px; font-weight: 500; letter-spacing: -0.005em; text-transform: none;
+  padding: 14px 26px; min-height: 48px; line-height: 1.2; border-radius: 999px; border: 1px solid transparent;
+  text-decoration: none; cursor: pointer;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+.svc-27 .svc-btn span { display: inline-block; transition: transform 0.2s; }
+.svc-27 .svc-btn:hover span { transform: translateX(3px); }
+/* on the dark hero */
+.svc-27 .svc-btn-light { background: #f9f4eb; color: #0b0b0b; border-color: #f9f4eb; }
+.svc-27 .svc-btn-light:hover { background: transparent; color: #f9f4eb; border-color: #f9f4eb; }
+/* on the light CTA section */
+.svc-27 .svc-btn-dark { background: #0c0c0c; color: #fff; border-color: #0c0c0c; }
+.svc-27 .svc-btn-dark:hover { background: transparent; color: #0c0c0c; border-color: #0c0c0c; }
+.svc-27 .svc-btn-soft { background: rgba(0, 0, 0, 0.05); color: #0c0c0c; border-color: rgba(0, 0, 0, 0.16); }
+.svc-27 .svc-btn-soft:hover { background: #0c0c0c; color: #fff; border-color: #0c0c0c; }
+.svc-27 .cta-btns { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+
+@media (max-width: 560px) {
+  .svc-27 .cta-btns { flex-direction: column; }
+  .svc-27 .cta-btns .svc-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-27 .svc-btn, .svc-27 .svc-btn span { transition: none; }
+}

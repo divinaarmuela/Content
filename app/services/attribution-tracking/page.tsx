@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph } from '../../lib/schema-core'
-import { archivo, sometype } from '../../components/lama/fonts'
+import { archivo, sometype, interTight } from '../../components/lama/fonts'
 import MdNav from '../../components/md-nav/MdNav'
 import MdFooter from '../../components/md-footer/MdFooter'
 import { LayoutDashboard } from 'lucide-react'
@@ -81,7 +81,7 @@ const why: [string, string][] = [
 
 export default function AttributionTrackingPage() {
   return (
-    <div className={`hm aia at ${archivo.variable} ${sometype.variable}`}>
+    <div className={`hm aia at ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <JsonLd graph={serviceGraph({ path: '/services/attribution-tracking', title: String(metadata.title), description: String(metadata.description) })} />
       <MdNav />
       <main>
@@ -95,7 +95,7 @@ export default function AttributionTrackingPage() {
               <h1>Attribution tracking. <em>Made simple.</em></h1>
               <p className="aia-hero-lede">Is it organic? Is it paid ads? Is it referrals? Or is it everything? We design and engineer attribution tracking workflows that help you understand what’s actually bringing in enquiries, purchases and revenue.</p>
               <div className="aia-hero-ctas">
-                <a className="aia-cta aia-cta-fill" href={BOOK}>Explore your options</a>
+                <a className="aia-cta aia-cta-fill" href={BOOK}>Explore your options <span aria-hidden="true">→</span></a>
                 <a className="aia-cta-text" href="#how">See how it works ↓</a>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function AttributionTrackingPage() {
             <div>
               <p className="at-lead">8 out of 10 businesses struggle to optimise and properly allocate their marketing spend to the right channels because they don’t know what’s bringing in quality enquiries for their service or purchases for their store.</p>
               <ol className="aia-rowlist">
-                {struggles.map(([t, d], i) => <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+                {struggles.map(([t, d], i) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}
               </ol>
               <p className="at-strong">At MD Media, this is exactly the issue we help businesses solve.</p>
             </div>
@@ -141,7 +141,7 @@ export default function AttributionTrackingPage() {
               </ul>
               <p className="at-lead">And so on. But can you answer these four questions?</p>
               <ol className="aia-rowlist">
-                {questions.map(([t, d], i) => <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+                {questions.map(([t, d], i) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}
               </ol>
               <p className="at-strong">If you don’t have an answer to any one of these questions, or to all of them, this is exactly why you need attribution tracking.</p>
             </div>
@@ -151,18 +151,18 @@ export default function AttributionTrackingPage() {
         <div className="hm-wrap hm-sec">
           <p className="hm-mono hm-label">What our attribution workflow stack includes</p>
           <ol className="aia-how at-how">
-            <li><span className="hm-mono">( A )</span><h2>Review and mapping</h2><p>We conduct a complete review of your existing setup. Don’t have one? No worries, we’ll map it out for you.</p></li>
+            <li><h2>Review and mapping</h2><p>We conduct a complete review of your existing setup. Don’t have one? No worries, we’ll map it out for you.</p></li>
             <li>
-              <span className="hm-mono">( B )</span><h2>Installation and implementation</h2>
+              <h2>Installation and implementation</h2>
               <p>We set up and implement your tracking stack based on what your business needs. This can include:</p>
               <ul className="at-tools">
                 {tools.map(([t, src]) => <li key={t}>{src ? <img src={src} alt="" width={16} height={16} /> : <LayoutDashboard size={16} aria-hidden="true" />}{t}</li>)}
               </ul>
             </li>
-            <li><span className="hm-mono">( C )</span><h2>Testing and walkthrough</h2><p>Once everything is set up, we test your tracking workflow and walk you through how it works, so you know what you’re looking at and how to use it.</p></li>
-            <li><span className="hm-mono">( D )</span><h2>Custom requirements</h2><p>We can also accommodate custom tracking requests or requirements based on the nature of your business.</p></li>
+            <li><h2>Testing and walkthrough</h2><p>Once everything is set up, we test your tracking workflow and walk you through how it works, so you know what you’re looking at and how to use it.</p></li>
+            <li><h2>Custom requirements</h2><p>We can also accommodate custom tracking requests or requirements based on the nature of your business.</p></li>
           </ol>
-          <a className="aia-cta" href={BOOK}>Explore your options</a>
+          <a className="aia-cta" href={BOOK}>Explore your options <span aria-hidden="true">→</span></a>
         </div>
 
         <div className="hm-wrap hm-sec">
@@ -171,7 +171,7 @@ export default function AttributionTrackingPage() {
             <div>
               <p className="at-lead">MD Media is a creative studio that has worked with 50+ businesses, taking care of their marketing efforts and helping them achieve quality results. Through attribution tracking, we help businesses understand what’s working and how their prospective clients move through the customer awareness journey.</p>
               <ol className="aia-rowlist">
-                {why.map(([t, d], i) => <li key={t}><span className="hm-mono">( 0{i + 1} )</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+                {why.map(([t, d], i) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}
               </ol>
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function AttributionTrackingPage() {
         <div className="hm-wrap hm-sec at-end">
           <h2 className="aia-h2">Let’s discuss your options.</h2>
           <p className="at-lead">Whether you have an existing tracking setup or are starting from scratch, let’s talk about what your business needs.</p>
-          <a className="aia-cta aia-cta-fill" href={BOOK}>Explore your options today</a>
+          <a className="aia-cta aia-cta-fill" href={BOOK}>Explore your options today <span aria-hidden="true">→</span></a>
         </div>
       </main>
       <MdFooter />

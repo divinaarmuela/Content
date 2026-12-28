@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import styles from './events.module.css'
 
-const MONO = 'var(--font-space-mono), monospace'
+const SANS = "var(--font-inter-tight), 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 /**
  * The Room invite request — replaces the old mailto button. Persists via the
@@ -25,7 +26,7 @@ export default function InviteForm() {
     border: '1px solid rgba(255,255,255,0.22)',
     borderRadius: 12,
     padding: '15px 18px',
-    fontFamily: MONO,
+    fontFamily: SANS,
     fontSize: 16,
     color: '#ffffff',
     outline: 'none',
@@ -33,9 +34,10 @@ export default function InviteForm() {
 
   const label: React.CSSProperties = {
     display: 'block',
-    fontFamily: MONO,
-    fontSize: 11,
-    letterSpacing: '0.12em',
+    fontFamily: SANS,
+    fontSize: 13,
+    fontWeight: 500,
+    letterSpacing: '0.04em',
     textTransform: 'uppercase',
     color: 'rgba(255,255,255,0.5)',
     margin: '0 0 8px',
@@ -64,7 +66,7 @@ export default function InviteForm() {
   if (state === 'done') {
     return (
       <div style={{ maxWidth: 540, margin: '0 auto' }}>
-        <p style={{ fontFamily: MONO, fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#ffffff', margin: 0, lineHeight: 1.7 }}>
+        <p style={{ fontFamily: SANS, fontSize: 16, color: '#ffffff', margin: 0, lineHeight: 1.6 }}>
           Request received. ✓<br />
           <span style={{ color: 'rgba(255,255,255,0.55)' }}>Rooms are announced to the list first — you&rsquo;ll hear from us.</span>
         </p>
@@ -103,17 +105,13 @@ export default function InviteForm() {
       <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <button
           type="submit" disabled={state === 'sending'}
-          style={{
-            background: '#ffffff', color: '#0B0B0B', fontFamily: MONO, fontWeight: 700,
-            fontSize: 14, letterSpacing: '0.04em', padding: '17px 36px', borderRadius: 100,
-            border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10,
-            opacity: state === 'sending' ? 0.6 : 1,
-          }}
+          className={styles.btn}
+          style={{ opacity: state === 'sending' ? 0.6 : 1 }}
         >
-          {state === 'sending' ? 'sending…' : 'request an invite'} <span style={{ fontSize: 16 }}>→</span>
+          {state === 'sending' ? 'Sending…' : 'Request an invite'} <span className={styles.arrow} aria-hidden>→</span>
         </button>
         {state === 'error' && (
-          <p style={{ fontFamily: MONO, fontSize: 12, color: '#E2725B', margin: 0 }}>{message}</p>
+          <p style={{ fontFamily: SANS, fontSize: 14, color: '#E2725B', margin: 0 }}>{message}</p>
         )}
       </div>
     </form>

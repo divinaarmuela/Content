@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { blogPostGraph } from '../../lib/schema-core'
-import { archivo, sometype } from '../../components/lama/fonts'
-import { Scramble } from '../../components/lama/Scramble'
+import { archivo, sometype, interTight } from '../../components/lama/fonts'
 import Reveal from '../../components/lama/Reveal'
 import MdNav from '../../components/md-nav/MdNav'
 import MdFooter from '../../components/md-footer/MdFooter'
@@ -13,6 +12,11 @@ import { articles } from '../journalData'
 import { getJournalPost, getJournalPosts } from '../../lib/journalPosts'
 
 const CALENDLY = '/book-call?cta=journal-post'
+
+/** Inter Tight for labels and body, pills that invert on hover: no typewriter
+ *  labels or hairline boxes (the client, 29 Dec 2026), as on the homepage. */
+const SANS = 'font-[family-name:var(--font-inter-tight),Helvetica,Arial,sans-serif]'
+const INVERT = 'transition-[background-color,color,border-color] duration-[350ms] ease-[ease]'
 
 export const revalidate = 300
 
@@ -59,7 +63,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const next = all[(index + 1) % all.length]
 
   return (
-    <div className={`${archivo.variable} ${sometype.variable} bg-ink min-h-screen`}>
+    <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable} bg-ink min-h-screen`}>
       <JsonLd graph={blogPostGraph({ slug: post.slug, title: post.title, standfirst: post.standfirst, coverUrl: post.coverUrl, category: post.category, publishedAt: post.publishedAt })} />
       <MdNav band />
       <main>
@@ -67,22 +71,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <header className="mx-auto max-w-[820px] px-6 pb-10 pt-28 sm:px-10 sm:pt-36">
           <a
             href="/journal"
-            className="inline-flex items-center gap-2 font-lamam text-xs tracking-[0.04em] text-cream/50 no-underline transition-colors hover:text-cream"
+            className={`inline-flex items-center gap-2 ${SANS} text-sm font-medium text-cream/55 no-underline transition-colors hover:text-cream`}
           >
-            ← all entries
+            ← All entries
           </a>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className={`mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 ${SANS}`}>
             {post.category && (
-              <span className="rounded-full border border-cream/25 px-[15px] py-[7px] font-lamam text-[11px] uppercase tracking-[0.1em] text-cream">
+              <span className="rounded-full bg-cream/[0.08] px-3 py-1 text-xs font-medium uppercase tracking-[0.04em] text-cream">
                 {post.category}
               </span>
             )}
-            <Scramble
-              text={[post.dateLabel, `${post.readMins} MIN READ`].filter(Boolean).join(' · ')}
-              gate={false}
-              className="font-lamam text-[11px] uppercase tracking-[0.1em] text-cream/50"
-            />
+            <span className="text-[13px] text-cream/55">
+              {[post.dateLabel, `${post.readMins} min read`].filter(Boolean).join(' · ')}
+            </span>
           </div>
 
           <h1 className="mt-6 max-w-[20ch] font-lamah font-medium text-cream leading-[1.02] tracking-[-0.035em] text-[clamp(2.1rem,5.5vw,4.4rem)]">
@@ -92,7 +94,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </h1>
 
           {post.standfirst && (
-            <p className="mt-6 max-w-[54ch] font-lamah text-cream/65 text-[clamp(1.05rem,1.5vw,1.3rem)] leading-[1.55]">
+            <p className={`mt-6 max-w-[54ch] ${SANS} text-cream/65 text-[clamp(1.05rem,1.5vw,1.3rem)] leading-[1.55]`}>
               {post.standfirst}
             </p>
           )}
@@ -124,7 +126,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   </h2>
                 )}
                 {section.paragraphs.map((p, j) => (
-                  <p key={j} className="mb-5 font-lamah text-cream/75 text-[clamp(1.02rem,1.3vw,1.15rem)] leading-[1.7]">
+                  <p key={j} className={`mb-5 ${SANS} text-cream/75 text-[clamp(1.0625rem,1.3vw,1.175rem)] leading-[1.7]`}>
                     {p}
                   </p>
                 ))}
@@ -143,7 +145,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <div className="mx-auto max-w-[820px]">
           {next && next.slug !== post.slug && (
             <>
-              <p className="m-0 mb-4 font-lamam text-[11px] uppercase tracking-widest text-cream/40">
+              <p className={`m-0 mb-4 ${SANS} text-[13px] font-medium text-cream/45`}>
                 Next entry
               </p>
               <a href={`/journal/${next.slug}`} className="group inline-block no-underline">
@@ -154,18 +156,18 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </>
           )}
 
-          <div className="mt-16 flex flex-wrap gap-4">
+          <div className="mt-16 flex flex-wrap gap-3">
             <a
               href={CALENDLY}
-              className="border border-cream/25 px-6 py-4 font-lamam text-xs uppercase tracking-widest text-cream no-underline transition-colors visited:text-cream hover:bg-cream hover:text-ink"
+              className={`inline-flex items-center gap-2 rounded-full border border-cream bg-cream px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-ink no-underline ${INVERT} visited:text-ink hover:bg-transparent hover:text-cream`}
             >
-              BOOK A STRATEGY CALL ↗︎
+              Book a strategy call <span aria-hidden="true">→</span>
             </a>
             <a
               href="/journal"
-              className="border border-cream/10 px-6 py-4 font-lamam text-xs uppercase tracking-widest text-cream/60 no-underline transition-colors visited:text-cream/60 hover:border-cream/25 hover:text-cream"
+              className={`inline-flex items-center rounded-full border border-cream/20 bg-cream/[0.06] px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}
             >
-              ALL ENTRIES
+              All entries
             </a>
           </div>
           </div>
