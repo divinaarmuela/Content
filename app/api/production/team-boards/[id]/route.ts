@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { table, withRequestCache } from '@/lib/db'
 import type { Client, TeamBoard } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../../lib/authz'
-import { applyCanvasOp, sanitiseCanvasCards } from '../../../../lib/batch-brief-core'
+import { applyCanvasOp, canvasCardPaths, canvasCardsForStorage, sanitiseCanvasCards } from '../../../../lib/batch-brief-core'
 import { binAfter, cardsToRestore } from '../../../../lib/canvas-bin-core'
 import { cleanBoardName, cleanClientId, mayEditTeamBoard, mayManageTeamBoards } from '../../../../lib/team-board-core'
 import { mayShareTeamBoard } from '../../../../lib/team-board-comments-core'
@@ -79,6 +79,33 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!name && !clientChange && !op && share === null) return NextResponse.json({ error: 'Nothing to change' }, { status: 400 })
 
       const now = new Date().toISOString()
+
+      // CARD BY CARD (29 Dec 2026, "the board is laggy when we upload pictures"): a board already stored keyed
+      // by card writes only the cards this op changed, in one multi-path PATCH. The whole board (Park Noire:
+      // 1,500 cards, half a megabyte) used to be read, rebuilt, written back and sent to every open copy for
+      // each picture, and several pictures at once raced each other into "Board not found". Two people on
+      // different cards both win; on the same card the later write wins, as in Figma or Miro.
+      if (op && !name && !clientChange && share === null) {
+        const cur = await table<TeamBoard>('team_boards').get(id, { fresh: true })
+        if (!cur) return NextResponse.json({ error: 'Board not found' }, { status: 404 })
+        const stored = (cur as { canvas_cards?: unknown }).canvas_cards
+        if (!Array.isArray(stored)) {
+          const kept = (cur as { canvas_removed?: unknown }).canvas_removed
+          const before = sanitiseCanvasCards(stored)
+          const back = Array.isArray(op.restore) ? cardsToRestore(kept, op.restore.slice(0, 200).map(x => String(x ?? '')), before) : null
+          const after = applyCanvasOp(stored, back ? { upsert: back } : { upsert: op.upsert, remove: op.remove })
+          const paths: Record<string, unknown> = canvasCardPaths(before, after)
+          if (Object.keys(paths).length === 0) return NextResponse.json({ ok: true, changed: 0 })
+          const gone = Object.values(paths).some(v => v === null)
+          if (gone || back) paths.canvas_removed = binAfter(kept, before, after, { id: user.id, name: user.name ?? null }, now)
+          paths.updated_at = now
+          paths.updated_by = user.id
+          await table<TeamBoard>('team_boards').patchPaths(id, paths)
+          return NextResponse.json({ ok: true, changed: Object.keys(paths).filter(k => k.startsWith('canvas_cards/')).length })
+        }
+        // an old board still kept as one array: the claim below moves it to cards-by-id, once
+      }
+
       let refused: string | null = null
       const result = await table<TeamBoard>('team_boards').claim(id, ((cur: TeamBoard | null): unknown => {
         if (!cur) return null
@@ -102,7 +129,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           ...cur,
           ...(name ? { name } : {}),
           ...(clientChange ?? {}),
-          ...(nextCards ? { canvas_cards: nextCards, canvas_removed: binAfter(kept, before, nextCards, { id: user.id, name: user.name ?? null }, now) } : {}),
+          ...(nextCards ? { canvas_cards: canvasCardsForStorage(nextCards), canvas_removed: binAfter(kept, before, nextCards, { id: user.id, name: user.name ?? null }, now) } : {}),
           ...shared,
           updated_at: now,
           updated_by: user.id,
@@ -110,7 +137,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }) as (c: TeamBoard | null) => TeamBoard | null)
       if (refused) return NextResponse.json({ error: refused }, { status: String(refused).startsWith('Only') || String(refused).startsWith('Say which') ? 403 : 409 })
       if (!result.claimed) return NextResponse.json({ error: 'Board not found' }, { status: 404 })
-      return NextResponse.json({ board: result.row, canvas_cards: (result.row as { canvas_cards?: unknown }).canvas_cards ?? [], canvas_removed: (result.row as { canvas_removed?: unknown }).canvas_removed ?? [] })
+      // nobody reads the board back from here: every open copy has it live (the whole row used to be sent back)
+      return NextResponse.json({ ok: true })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
       return NextResponse.json({ error }, { status })

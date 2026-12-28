@@ -13,6 +13,8 @@
  * shares it by its link. No I/O here.
  */
 
+import { canvasCardList } from './batch-brief-core'
+
 export type TeamBoardViewer = { id: string; role: string } | null | undefined
 
 /** the address of a board inside the dashboard */
@@ -74,7 +76,7 @@ export const INTERNAL_BOARD_WORD = 'Internal'
 /** "12 cards" / "1 card" / "Empty" — the line under a board's name on the list */
 export function cardCount(cards: unknown): number {
   // arrows join cards; they are not something a person put on the board to read
-  return Array.isArray(cards) ? cards.filter(c => c && typeof c === 'object' && (c as { kind?: unknown }).kind !== 'arrow').length : 0
+  return canvasCardList(cards).filter(c => (c as { kind?: unknown }).kind !== 'arrow').length
 }
 
 /** "Empty", "1 card", "12 cards": from the cards themselves, or from a count already taken (the list) */

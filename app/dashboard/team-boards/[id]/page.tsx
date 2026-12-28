@@ -1,7 +1,7 @@
 'use client'
 
 import { ensureClientPortal } from '../../ui/ensurePortal'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Link2, Users } from 'lucide-react'
@@ -17,6 +17,8 @@ import { useRole } from '../../useRole'
 import BriefCanvas, { type CanvasOp } from '../../production/shoots/[id]/BriefCanvas'
 import { sanitiseCanvasCards } from '../../../lib/batch-brief-core'
 import { readBin } from '../../../lib/canvas-bin-core'
+import { createOpQueue, type OpQueue } from '../../../lib/canvas-op-queue'
+import type { CanvasCard } from '../../../lib/batch-brief-core'
 import {
   INTERNAL_BOARD_WORD, boardClientName, cardCountWords, mayEditTeamBoard, mayManageTeamBoards, teamBoardLink,
 } from '../../../lib/team-board-core'
@@ -94,16 +96,31 @@ export default function TeamBoardPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save that'); return false } finally { setBusy(false) }
   }
 
-  const onOp = async (op: CanvasOp) => {
-    const res = await fetch(`/api/production/team-boards/${id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ canvas_op: op }),
+  // ONE SAVE AT A TIME, CHANGES GATHERED (canvas-op-queue, 29 Dec 2026): ten pictures are one or two saves, not ten racing ones
+  const queueRef = useRef<OpQueue<CanvasCard> | null>(null)
+  if (!queueRef.current && id) {
+    queueRef.current = createOpQueue<CanvasCard>(async op => {
+      const body = JSON.stringify({ canvas_op: op })
+      const res = await fetch(`/api/production/team-boards/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body,
+        // a save still going as the page is left finishes anyway (the browser's limit is 64 KB)
+        keepalive: body.length < 60_000,
+      })
+      if (!res.ok) {
+        toast.error((await res.json().catch(() => ({})))?.error ?? 'Could not save the board')
+        return false
+      }
+      return true
     })
-    if (!res.ok) {
-      toast.error((await res.json().catch(() => ({})))?.error ?? 'Could not save the board')
-      return false
-    }
-    return true
   }
+  useEffect(() => {
+    const leave = () => queueRef.current?.flushNow()
+    const warn = (e: BeforeUnloadEvent) => { if (queueRef.current?.busy()) { queueRef.current.flushNow(); e.preventDefault() } }
+    window.addEventListener('pagehide', leave)
+    window.addEventListener('beforeunload', warn)
+    return () => { window.removeEventListener('pagehide', leave); window.removeEventListener('beforeunload', warn); leave() }
+  }, [])
+  const onOp = (op: CanvasOp) => queueRef.current ? queueRef.current.push(op) : Promise.resolve(false)
 
   // BRING BACK A REMOVED CARD (canvas-bin-core, 3 Dec 2026) — the board's row is read live, so it redraws by itself
   const onRestore = async (ids: string[]) => {

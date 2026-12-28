@@ -112,6 +112,12 @@ export interface Table<T extends Row> {
    * `{ claimed: false, current }` and the row that beat them.
    */
   claim(id: string, mutate: (current: T | null) => T | null, opts?: { attempts?: number }): Promise<{ claimed: true; row: T } | { claimed: false; current: T | null }>
+  /**
+   * Write only some paths inside one row, in one multi-path PATCH: `{ 'canvas_cards/abc': card, 'canvas_cards/xyz': null }`.
+   * For rows too big to rewrite on every change (a team board's cards, 29 Dec 2026). Last writer wins per path;
+   * nothing else in the row is touched or sent. Never for a unique column (no uniq pointers are kept here).
+   */
+  patchPaths(id: string, paths: Record<string, unknown>): Promise<void>
 }
 
 /** The ETag of a node that does not exist. Claiming with it creates the row. */
@@ -620,6 +626,17 @@ export function table<T extends Row = Row & Record<string, unknown>>(name: Table
         etag = res.etag
       }
       return { claimed: false, current }
+    },
+    async patchPaths(id, paths) {
+      const body: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(paths)) {
+        const sub = k.split('/').filter(Boolean)
+        if (sub.length === 0 || uniques.includes(sub[0])) throw new Error(`patchPaths: refused path "${k}"`)
+        body[`tables/${name}/${id}/${sub.join('/')}`] = v === undefined ? null : v
+      }
+      if (Object.keys(body).length === 0) return
+      await rtdbFetch(ROOT, { method: 'PATCH', body: JSON.stringify(body), table: name })
+      invalidate(name)
     },
     async removeWhere(where) {
       const rows = (await readAll()).filter(where)

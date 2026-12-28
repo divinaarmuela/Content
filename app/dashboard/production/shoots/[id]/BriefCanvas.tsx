@@ -38,6 +38,7 @@ import { groupBoxOf, groupScaleRange, groupStepFactor, scaleGroup, type CardBox,
 import { COPY_MIME, cardsToCopy, copiedCorner, copiedWords, pasteCards, pasteFits, readCopied, writeCopied, type CopiedCards } from '../../../../lib/canvas-copy-core'
 import { applyBold } from './BoldBox'
 import { holdPageScroll } from '../../../../lib/hold-page-scroll'
+import { reuseUnchanged } from '../../../../lib/canvas-op-queue'
 import { cardLinkOf, opensOnClick } from '../../../../lib/canvas-link-open-core'
 import { toggleBullets, toggleHighlight } from '../../../../lib/note-format-core'
 import { COLUMN_COLOURS, NEW_COLUMN, columnAt, dropIndex, fitsInColumn, placeInColumn, takeOutOfColumn, type ColumnBox } from '../../../../lib/canvas-column-core'
@@ -49,6 +50,24 @@ type Camera = { x: number; y: number; s: number }
 import { binKindWords, binLabel, binWhenWords, type BinEntry } from '../../../../lib/canvas-bin-core'
 
 export type CanvasOp = { upsert?: CanvasCard[]; remove?: string[] }
+
+/** A picture's stand-in while it uploads: scaled to about a card's width off the main thread, or the file itself
+ *  where the browser cannot (an SVG, an old Safari). */
+async function previewOf(file: File): Promise<string> {
+  try {
+    if (typeof createImageBitmap !== 'function' || file.type === 'image/svg+xml' || file.type === 'image/gif') throw new Error('no')
+    const bmp = await createImageBitmap(file, { resizeWidth: 640, resizeQuality: 'medium' })
+    const canvas = document.createElement('canvas')
+    canvas.width = bmp.width; canvas.height = bmp.height
+    canvas.getContext('2d')?.drawImage(bmp, 0, 0)
+    bmp.close()
+    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/webp', 0.85))
+    if (!blob) throw new Error('no')
+    return URL.createObjectURL(blob)
+  } catch {
+    return URL.createObjectURL(file)
+  }
+}
 export type RemovedCard = BinEntry
 
 const mint = () => Math.random().toString(36).slice(2, 10)
@@ -151,8 +170,8 @@ export default function BriefCanvas({
     // content is already identical (parent renders mint new array identities)
     if (interactingRef.current || pendingOpsRef.current > 0) return
     if (savedCards.length === 0) return
-    setCards(prev =>
-      JSON.stringify(prev) === JSON.stringify(savedCards) ? prev : savedCards)
+    // only the cards that changed get new objects (29 Dec 2026): the rest keep theirs, so they do not redraw
+    setCards(prev => reuseUnchanged(prev, savedCards))
     seedPendingRef.current = false
     // someone else deleted the board you were standing in — back to the shoot
     setBoard(b => stillThere(savedCards, b))
@@ -1590,23 +1609,34 @@ export default function BriefCanvas({
     // nothing from the server replaces the board while a card on it exists only here
     pendingOpsRef.current += 1
     let failed = 0
-    await Promise.all(list.map(async (file, i) => {
-      const local = URL.createObjectURL(file)
-      const card = addCard({ kind: 'image', url: local, name: file.name }, i * 24)
-      try {
-        const { url } = await uploadMedia(file, { purpose: 'production' })
-        // moved, resized or deleted while it uploaded: whatever it is now is what gets the address
-        const live = cardsRef.current.find(c => c.id === card.id)
-        if (live) { const next = { ...live, url }; upsertLocal(next); persist([next]) }
-      } catch (e) {
-        failed++
-        setCards(prev => prev.filter(c => c.id !== card.id))
-        toast.error(e instanceof Error ? e.message : 'Upload failed')
-      } finally {
-        // after the stored picture has had time to take the card's face
-        window.setTimeout(() => URL.revokeObjectURL(local), 30000)
-      }
+    // LIGHT PREVIEWS, THREE UPLOADS AT A TIME (29 Dec 2026, "laggy when uploading images"): the card showed the
+    // full original (a 12-megapixel photo decoded and scaled on every frame) and every picture uploaded at once.
+    // Now each card shows a copy scaled to the card, made off the main thread, and three go up together; the
+    // saves themselves are gathered into one by the board's queue.
+    const made = await Promise.all(list.map(async (file, i) => {
+      const local = await previewOf(file)
+      return { file, local, card: addCard({ kind: 'image', url: local, name: file.name }, i * 24) }
     }))
+    let nextUp = 0
+    const worker = async () => {
+      while (nextUp < made.length) {
+        const { file, local, card } = made[nextUp++]
+        try {
+          const { url } = await uploadMedia(file, { purpose: 'production' })
+          // moved, resized or deleted while it uploaded: whatever it is now is what gets the address
+          const live = cardsRef.current.find(c => c.id === card.id)
+          if (live) { const next = { ...live, url }; upsertLocal(next); persist([next]) }
+        } catch (e) {
+          failed++
+          setCards(prev => prev.filter(c => c.id !== card.id))
+          toast.error(e instanceof Error ? e.message : 'Upload failed')
+        } finally {
+          // after the stored picture has had time to take the card's face
+          window.setTimeout(() => URL.revokeObjectURL(local), 30000)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, made.length) }, worker))
     pendingOpsRef.current = Math.max(0, pendingOpsRef.current - 1)
     if (failed < list.length) toast.success(list.length - failed === 1 ? 'Picture saved' : `${list.length - failed} pictures saved`, { id: wait })
     else toast.dismiss(wait)

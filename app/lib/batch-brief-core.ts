@@ -299,7 +299,9 @@ const CANVAS_BOUND = 20_000
  *  one array, so the cap is the shoot's, not one board's */
 // …raised for the Milanote merge (20 Oct 2026): a client's whole Milanote tree is one board here, and the largest
 // (Chantal Cutter) holds 621 items
-export const CANVAS_MAX_CARDS = 1500
+// 5,000 (29 Dec 2026): Park Noire's board had reached the old 1,500, and every card added past it was
+// silently dropped by applyCanvasOp's slice. Boards save card by card now, so a big board costs nothing extra.
+export const CANVAS_MAX_CARDS = 5000
 
 export type CanvasCard = {
   id: string
@@ -647,8 +649,23 @@ export function resizeCard(
   }
 }
 
-export function sanitiseCanvasCards(raw: unknown): CanvasCard[] {
-  if (!Array.isArray(raw)) return []
+/**
+ * A BOARD'S CARDS, WHICHEVER WAY THEY ARE STORED (29 Dec 2026). Old rows keep one array; a team board saved
+ * since then keeps its cards keyed by id (`canvas_cards/<id>`), so one card is written without rewriting the
+ * board, the way Figma, tldraw and Miro store their elements. Keyed cards come back in painting order: z, then id.
+ */
+export function canvasCardList(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw
+  if (!raw || typeof raw !== 'object') return []
+  return Object.values(raw as Record<string, unknown>)
+    .filter(c => c && typeof c === 'object')
+    .sort((a, b) => (Number((a as { z?: unknown }).z) || 0) - (Number((b as { z?: unknown }).z) || 0)
+      || String((a as { id?: unknown }).id ?? '').localeCompare(String((b as { id?: unknown }).id ?? '')))
+}
+
+export function sanitiseCanvasCards(stored: unknown): CanvasCard[] {
+  const raw = canvasCardList(stored)
+  if (raw.length === 0) return []
   // hard input bound before any per-item work — a giant payload can't OOM us
   const input = raw.length > CANVAS_MAX_CARDS * 4 ? raw.slice(0, CANVAS_MAX_CARDS * 4) : raw
   const byId = new Map<string, CanvasCard>()
@@ -795,6 +812,34 @@ export function sanitiseCanvasCards(raw: unknown): CanvasCard[] {
 
 /** Per-card merge: upserts win by id, then removes drop theirs. This is what
  *  makes concurrent editors last-write-wins per CARD, not per board. */
+/**
+ * A board's cards as stored keyed by id (29 Dec 2026), from the list in painting order. z becomes each card's
+ * place in that order, so the cards paint exactly as they did as an array (a few old cards shared a z and were
+ * told apart only by their place in the array).
+ */
+export function canvasCardsForStorage(cards: readonly CanvasCard[]): Record<string, CanvasCard> {
+  const painted = cards.map((c, i) => ({ c, i })).sort((a, b) => a.c.z - b.c.z || a.i - b.i)
+  const out: Record<string, CanvasCard> = {}
+  painted.forEach(({ c }, rank) => { out[c.id] = { ...c, z: rank } })
+  return out
+}
+
+/**
+ * ONLY WHAT CHANGED (29 Dec 2026): the paths to write when a board goes from `before` to `after`, one per
+ * card added, changed or gone (`canvas_cards/<id>`: the card, or null). An unchanged card is not sent.
+ */
+export function canvasCardPaths(before: readonly CanvasCard[], after: readonly CanvasCard[]): Record<string, CanvasCard | null> {
+  const was = new Map(before.map(c => [c.id, c]))
+  const out: Record<string, CanvasCard | null> = {}
+  for (const c of after) {
+    const old = was.get(c.id)
+    if (!old || JSON.stringify(old) !== JSON.stringify(c)) out[`canvas_cards/${c.id}`] = c
+    was.delete(c.id)
+  }
+  for (const id of was.keys()) out[`canvas_cards/${id}`] = null
+  return out
+}
+
 export function applyCanvasOp(
   current: unknown,
   op: { upsert?: unknown; remove?: unknown },
