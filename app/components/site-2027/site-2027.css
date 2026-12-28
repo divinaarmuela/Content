@@ -384,3 +384,35 @@
   .h27 .navlinks .cta{margin-top:12px;padding:10px 14px}
   .h27 .foot-cols{grid-template-columns:1fr 1fr}
 }
+/* PHONES (the owner's screenshots, 28 Dec 2026). The old `.hero:not(:has(.hero-bg)) .hero-meta` rule outranks a
+   two-class selector and made the facts a flex row off the screen: every hero-meta rule here carries .hero too. */
+.h27 .hero .hero-meta{display:grid;grid-template-columns:repeat(4,1fr)}
+.h27 .fit h3 .ic{white-space:nowrap}
+@media (max-width:1100px){
+  .h27 .hero .hero-meta{grid-template-columns:1fr 1fr;row-gap:18px}
+  .h27 .selected .top{flex-direction:column;align-items:flex-start}
+  .h27 .brands .top{flex-direction:column;align-items:flex-start;gap:10px}
+}
+@media (max-width:720px){
+  .h27 .hero .hero-meta{grid-template-columns:1fr}
+  .h27 .hero .hero-meta div{padding:14px 0 0;border-left:0}
+  .h27 .hero-meta b{white-space:normal}
+  .h27 .hero-meta span{word-break:break-word}
+  .h27 .selected h2{font-size:30px}
+  .h27 .fit h3{font-size:24px}
+  .h27 .tier h3,.h27 .proof .client{font-size:24px}
+  .h27 .mach .k{font-size:48px}
+  .h27 .wiz-steps h3{font-size:28px}
+  .h27 .proj .body h2{font-size:30px}
+  .h27 .sel-card{min-height:320px}
+  .h27 .sel-card h3{font-size:30px}
+  .h27 .btn{white-space:normal;text-align:center}
+  .h27 .selected .top .btn,.h27 .curation .btn,.h27 .foot-cta .btn{width:100%}
+  .h27 .foot-cols{grid-template-columns:1fr}
+  .h27 .principles div{padding-right:0}
+}
+@media (max-width:720px){
+  .h27 .fit{padding-right:0}
+  .h27 .next-grid .proj + .proj .visual{padding-left:24px}
+  .h27 .next-grid .proj + .proj .body{padding-left:0}
+}
