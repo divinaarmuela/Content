@@ -22,7 +22,8 @@ export default function Nav2027({ active = null }: { active?: 'home' | 'work' | 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <a href="/" className="wordmark" aria-label="MD Media home"><img src="/2027/MDLogo-trim.png" alt="MD Media" /></a>
         <button type="button" className="menu-btn" aria-expanded={open} aria-controls="h27-links" onClick={() => setOpen(o => !o)}>{open ? 'Close' : 'Menu'}</button>
-        <div className="navlinks" id="h27-links">
+        {/* any link tapped closes the phone menu, or it covers the page it just scrolled (the owner, 28 Dec 2026: "How We Operate does not do anything") */}
+        <div className="navlinks" id="h27-links" onClick={e => { if ((e.target as HTMLElement).closest("a[href]")) setOpen(false) }}>
           <a href="/" className={active === 'home' ? 'active' : ''}>Overview</a>
           <div className="drop">
             <a href="/#services" aria-haspopup="true">Services ▾</a>

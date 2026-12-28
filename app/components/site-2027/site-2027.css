@@ -448,3 +448,4 @@ body:has(.h27 .nav.open){overflow:hidden}
   .h27 .nav.open,.h27.h27-bar .nav.open{backdrop-filter:none;-webkit-backdrop-filter:none}
   .h27 .nav.open .navlinks{height:calc(100dvh - 84px)}
 }
+.h27 section[id],.h27 .anchor{scroll-margin-top:84px}
