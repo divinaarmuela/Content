@@ -213,23 +213,6 @@ export default function HomePage() {
                 <div className="roles">{['Strategy', 'Photo & Video', 'Editing', 'Design', 'Paid Media', 'Client Partner', 'Operations', 'Tech & Systems'].map(r => <span key={r}>{r}</span>)}</div>
               </div>
               <div className="mach">
-                <div className="k">Live<small>portal</small></div>
-                <h3>Live client portal</h3>
-                <p>Follow every project from strategy through to launch, in one place.</p>
-                <div className="dash">
-                  <div className="side"><i className="on" /><i /><i /><i /><i /><i /></div>
-                  <div className="main">
-                    <div className="bar"><b>Your project</b><span>Client portal view</span></div>
-                    <div className="stages">
-                      {[['Strategy', 'done', 'Done'], ['Production', 'done', 'Done'], ['Editing', 'done', 'Done'], ['Client Review', 'live', 'In review'], ['Live', 'next', 'Next']].map(([t, c, w], i) => (
-                        <div className="stage" key={t}><span className="n">{i + 1}</span><span>{t}</span><span className={`s ${c}`}>{w}</span></div>
-                      ))}
-                    </div>
-                    <div className="url">app.mdmmarketing.com.au</div>
-                  </div>
-                </div>
-              </div>
-              <div className="mach">
                 <div className="k">Clear<small>reporting</small></div>
                 <h3>Built for commercial accountability</h3>
                 <p>Clear monthly deliverables, structured approvals, and reporting tied to real bookings and revenue.</p>
@@ -239,20 +222,15 @@ export default function HomePage() {
                   ))}
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="portal-sec" id="portal">
-          <div className="wrap">
-            <div className="sec-head">
-              <div>
-                <div className="eyebrow">Inside the client portal</div>
-                <h2>Every brief, cut, post and result, in one place you can approve.</h2>
+              {/* THE LIVE CLIENT PORTAL, the real thing to click through (the owner, 28 Dec 2026: "that should be in the live
+                  client portal section") */}
+              <div className="mach mach-portal" id="portal">
+                <div className="k">Live<small>portal</small></div>
+                <h3>Live client portal</h3>
+                <p>Every brief, cut, post and result in one place you can approve. Click through it: approve the brief, leave a note on a cut, sign off the graphics and see the month booked.</p>
+                <PortalShowcase />
               </div>
-              <p>This is the portal our clients use every day. Click through it: approve the brief, leave a note on a cut, sign off the graphics and see the month booked.</p>
             </div>
-            <PortalShowcase />
           </div>
         </section>
 

@@ -601,3 +601,9 @@ body:has(.h27 .nav.open){overflow:hidden}
   .h27 .ps-cal{grid-template-columns:repeat(7,minmax(84px,1fr));overflow-x:auto}
   .h27 .ps-day{min-height:220px}
 }
+.h27 .mach-portal{grid-column:1/-1}
+.h27 .mach-portal .ps{margin-top:28px}
+@media (min-width:1101px){.h27 .mach-grid{grid-template-columns:1fr 1fr}}
+.h27 .mach-portal{border-top:1px solid var(--line)}
+.h27 .mach + .mach.mach-portal{border-left:0;padding-left:0;padding-top:48px}
+.h27 .mach-portal p{max-width:720px}
