@@ -1,18 +1,14 @@
 'use client'
 import { useState } from 'react'
 import { visitUtm, readFirstVisit } from '@/app/lib/utm-core'
+import { Q1_STEPS, q1LeadFields } from '@/app/lib/q1-apply-core'
 
 /**
  * THE Q1 2027 APPLICATION (the owner's handoff, 28 Dec 2026): four steps, a live summary, and the contact details the
  * handoff left out; without them nobody could be called back. It goes through the site's one public form route,
  * /api/submit, so it lands in Leads like every other enquiry.
  */
-const STEPS = [
-  { key: 'category', q: 'Category', opts: ['Hospitality & Events', 'Health & Clinics', 'Luxury & Lifestyle', 'Retail & Ecommerce', 'Professional Services'] },
-  { key: 'investment', q: 'Monthly Investment', note: '(ex GST)', opts: ['$4.5k to $6k', '$6k to $10k', '$10k+', 'Under $4.5k'] },
-  { key: 'outcome', q: 'Primary 2027 Outcome', opts: ['More bookings & enquiries', 'Brand authority & positioning', 'Launch a product or location', 'Scale paid media returns'] },
-  { key: 'start', q: 'Target Start Month', opts: ['January 2027', 'February 2027', 'March 2027', 'Q2 2027 or later'] },
-] as const
+const STEPS = Q1_STEPS
 type Key = (typeof STEPS)[number]['key']
 const LABEL: Record<Key, string> = { category: 'Category', investment: 'Monthly Investment', outcome: 'Primary 2027 Outcome', start: 'Target Start' }
 
@@ -34,12 +30,8 @@ export default function ApplyForm() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])),
-          // ON LEADS (checked 28 Dec 2026): `model` reads as "Service" there, so the category rides with the goal in
-          // Needs ("More bookings & enquiries · Health & Clinics"); Budget and Timeline are their own columns
-          model: null,
-          need: [pick.outcome, pick.category].filter(Boolean).join(' · '),
-          budget: `${pick.investment} ex GST / month`,
-          timeline: pick.start,
+          // ON LEADS: the same columns the website chat fills (q1-apply-core)
+          ...q1LeadFields(pick as Record<'category' | 'investment' | 'outcome' | 'start', string>),
           // the ad, first visit and page, as the contact form sends them — a lead from an ad keeps its campaign
           utm: visitUtm(), first_visit: readFirstVisit(), page: window.location.pathname,
         }),

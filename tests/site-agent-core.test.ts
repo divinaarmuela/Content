@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, workingWords, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
+  SITE_AGENT_CHOICES, SITE_AGENT_FACTS, applicationProblem, applicationBodyFor, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, workingWords, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
@@ -266,7 +266,7 @@ describe('what it is told', () => {
   it('the route is public by design and has no tool that reads the dashboard', () => {
     const route = readFileSync('app/api/site-agent/route.ts', 'utf8')
     expect(route).not.toMatch(/requireRole|table\('(clients|leads|content_items|team_users)'\)/)
-    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call', 'find_times', 'confirm_time'])
+    expect([...route.matchAll(/^\s{6}(\w+): tool\(/gm)].map(m => m[1])).toEqual(['show_options', 'book_call', 'apply_q1', 'find_times', 'confirm_time'])
     // the chat is public; only its read-only check sits behind sign-in
     expect(readFileSync('middleware.ts', 'utf8')).not.toContain("'/api/site-agent(.*)'")
     expect(readFileSync('middleware.ts', 'utf8')).toContain("'/api/site-agent/check(.*)'")
@@ -287,5 +287,42 @@ describe('which model answers the website chat (the owner, 8 Dec 2026: "test thi
     // no key at all: the chat is not switched on
     expect(siteAgentModel({})).toBeNull()
     expect(siteAgentModel({ SITE_AGENT_PROVIDER: 'groq' })).toBeNull()
+  })
+})
+
+describe('the Q1 2027 intake (the owner, 28 Dec 2026)', () => {
+  it('knows the intake, the price and the fit, and sends applicants to the form', () => {
+    expect(SITE_AGENT_FACTS).toContain('Q1 2027')
+    expect(SITE_AGENT_FACTS).toContain('$4,500+ ex GST a month')
+    expect(SITE_AGENT_FACTS).toContain('apply right here in the chat')
+  })
+  it('draws /#apply as a link', () => {
+    expect(linkParts('Apply at /#apply.')).toEqual([{ text: 'Apply at ' }, { text: '/#apply', href: '/#apply' }, { text: '.' }])
+  })
+})
+
+describe('a Q1 2027 application taken in the chat (the owner, 28 Dec 2026)', () => {
+  const app = { first_name: 'Test', last_name: 'Person', email: 'test@example.com', phone: '0412 345 678', business: 'Test Co',
+    category: 'Health & Clinics', investment: '$6k to $10k', outcome: 'More bookings & enquiries', start: 'February 2027' }
+  it('the agent is told to take it and make the tool call', () => {
+    const s = siteAgentInstructions('2026-12-28')
+    expect(s).toContain('APPLYING FOR Q1 2027')
+    expect(s).toContain('call apply_q1 ONCE')
+  })
+  it('offers the four questions as tappable options', () => {
+    expect(SITE_AGENT_CHOICES.investment).toContain('$4.5k to $6k')
+    expect(SITE_AGENT_CHOICES.start).toContain('Q2 2027 or later')
+  })
+  it('refuses an answer that is not one of the options, or missing contact details', () => {
+    expect(applicationProblem(app)).toBeNull()
+    expect(applicationProblem({ ...app, investment: 'lots' })).toMatch(/investment must be one of/)
+    expect(applicationProblem({ ...app, email: 'nope' })).toMatch(/email/)
+    expect(applicationProblem({ ...app, phone: '12' })).toMatch(/phone/)
+  })
+  it('sends what the homepage form sends, so Leads reads the same', () => {
+    const b = applicationBodyFor(app, { page: '/work' })
+    expect(b).toMatchObject({ fname: 'Test', lname: 'Person', biz: 'Test Co', model: null,
+      need: 'More bookings & enquiries · Health & Clinics', budget: '$6k to $10k ex GST / month', timeline: 'February 2027', page: '/work' })
+    expect(b.phone).toBe('+61 412 345 678')
   })
 })

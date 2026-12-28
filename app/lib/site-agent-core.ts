@@ -1,4 +1,5 @@
 import { CALENDLY_BUDGETS, CALENDLY_SERVICES, type CallAnswers } from './book-call-core'
+import { Q1_OPTIONS, q1LeadFields, type Q1Key } from './q1-apply-core'
 import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES } from './site-nav-core'
 
 /**
@@ -82,11 +83,18 @@ Services, in the site's own words:
 - Who we work with: founders and local businesses across finance, hospitality, real estate, health, automotive and personal brands. The team covers account leads, social media managers, creatives, ads, tech and operations under one roof.
 - Events: small, capped gatherings for founders, marketers, creators and builders who would rather ask a good question than deliver a pitch. Seats are limited and are booked on /events.
 - Ownership: the client owns their website, domain, content and brand files, whether they stay with us or not.
+THE Q1 2027 INTAKE (the homepage, 28 Dec 2026; the owner: "our agent now supports applying for Q1 and knows the info"):
+- MD Media is taking a limited number of new partners for Q1 2027, by application. The application is a short form at the bottom of the homepage: /#apply.
+- It asks four things, then contact details: category (Hospitality & Events, Health & Clinics, Luxury & Lifestyle, Retail & Ecommerce, Professional Services), monthly investment ex GST ($4.5k to $6k, $6k to $10k, $10k+, or under $4.5k), the main 2027 outcome (more bookings & enquiries, brand authority & positioning, launch a product or location, scale paid media returns) and target start (January, February or March 2027, or Q2 2027 or later). Then first and last name, email, phone and business name. The team reviews it and follows up about a strategy call.
+- Three ways to work with us: Growth Partner Retainer, from $4,500+ ex GST a month (monthly content and campaign production, paid media strategy and execution, a dedicated senior account lead, reporting tied to bookings and revenue, a live client portal); Flagship Campaign & Documentary, project-based (hero films from concept to delivery, launches and event productions, structured approvals at each stage); Brand & Conversion Web, project-based (brand identity, custom web builds designed to turn attention into booked revenue).
+- Best fit: established brands ready to scale, investing $4,500 to $5,000+ ex GST a month, wanting one senior partner across strategy, production and paid media, who value clear deliverables, structured approvals and measurable outcomes. Not the right fit: one-off content without an ongoing growth plan, under $4,500 ex GST a month, projects without agreed deliverables, or content volume without a growth goal. Say the fit honestly and kindly; someone under the range can still enquire or book a call.
+- A 13-person Melbourne studio; clients see their work in a live client portal. Recent work: Longines, Raffaele Ciuca's 70th anniversary documentary, PMI, Park Noire (see /work).
+- A visitor can apply right here in the chat (see APPLYING FOR Q1 2027 in your instructions), or on the form at /#apply. Offer the chat first.
 What a call can be about (the options on the booking form): ${CALENDLY_SERVICES.join(', ')}.
 The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au.
 Pages on this site you may point a visitor to, written exactly like this so they can press them:
 /services/strategy, /services/branding-suite, /services/custom-websites, /services/content-visibility, /campaign-shoots, /services/hospitality, /services/attribution-tracking,
-/work (past work), /journal (articles), /events (events), /about (the team), /book-call (the booking form).
+/work (past work), /journal (articles), /events (events), /about (the team), /book-call (the booking form), /#apply (the Q1 2027 application).
 Never write /services on its own: there is no single services page to send someone to.
 `.trim()
 
@@ -101,7 +109,7 @@ export const SITE_AGENT_LINKS = [
   { label: MD_NAV_CTA, href: '/book-call?cta=chat' },
 ]
 
-const LINKABLE = ['/services', '/campaign-shoots', '/work', '/journal', '/events', '/about', '/book-call']
+const LINKABLE = ['/services', '/campaign-shoots', '/work', '/journal', '/events', '/about', '/book-call', '/#apply']
 /** The agent's words, cut into text and the site pages it named — only our own known pages become links. */
 /**
  * NO LONG DASHES IN A REPLY (the owner, 3 Dec 2026, of "websites—basically everything": "remove em dashes in
@@ -115,7 +123,7 @@ export function noLongDashes(text: string): string {
 export function linkParts(raw: string): { text: string; href?: string }[] {
   const text = noLongDashes(raw)
   const out: { text: string; href?: string }[] = []
-  const re = /\/(?:services\/[a-z-]+|campaign-shoots|work|journal|events|about|book-call)(?![a-z0-9/-])/g
+  const re = /\/(?:services\/[a-z-]+|campaign-shoots|work|journal|events|about|book-call|#apply)(?![a-z0-9/-])/g
   let last = 0
   for (const m of text.matchAll(re)) {
     const i = m.index ?? 0
@@ -128,8 +136,8 @@ export function linkParts(raw: string): { text: string; href?: string }[] {
   return out
 }
 
-export type ChoiceKind = 'service' | 'budget'
-export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: CALENDLY_SERVICES, budget: CALENDLY_BUDGETS }
+export type ChoiceKind = 'service' | 'budget' | Q1Key
+export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: CALENDLY_SERVICES, budget: CALENDLY_BUDGETS, ...Q1_OPTIONS }
 
 export function siteAgentInstructions(now: string): string {
   return `You are the assistant on MD Media Marketing's website. You are an AI assistant, and you say so if asked.
@@ -161,7 +169,7 @@ HOW TO TALK
 - If they opened with a question, answer it first.
 - Never tell a visitor "we don't do that" about digital work near what we do (websites, chatbots, AI assistants, automations, booking or enquiry flows, online stores). We do those. For anything you are truly unsure about, say the team can talk it through on a call; do not turn them away.
 - If they ask about MD Media, answer briefly from THE FACTS only, then carry on from where you were.
-- If the answer is not in THE FACTS (prices, timelines, results, past clients, anything else), say the team will cover that on the call. Never guess, never quote a price, never promise a result.
+- If the answer is not in THE FACTS (prices, timelines, results, past clients, anything else), say the team will cover that on the call. Never guess, never quote a price other than the published Q1 2027 figures in THE FACTS (from $4,500+ ex GST a month for the Growth Partner Retainer), never promise a result.
 
 WHAT TO COLLECT ONCE THEY WANT A CALL, in a natural order, one at a time. Do not ask again for anything they already told you.
 1. their full name, asked as ONE question ("What's your full name?"). If they give two words, that is first and last name: do not ask again.
@@ -186,6 +194,21 @@ BOOKING THE CALL, IN THE CONVERSATION (the owner, 3 Dec 2026: "ask them when are
 - If confirm_time says the time was just taken, say so and ask which of the new times suits.
 - If any of these answers with mode "team", the call could not be booked here but their details ARE saved: tell them in one sentence that our team will ring them to lock in a time, and stop. Do not apologise at length.
 Never invent a time, and never say a call is booked unless confirm_time said so.
+
+APPLYING FOR Q1 2027, IN THE CONVERSATION (the owner, 28 Dec 2026: "the purpose of the agent is to take in the application and do the tool call")
+- When a visitor wants to apply, asks about Q1 2027, the intake, or working with us monthly, offer to take their application right here. If they say yes, take it; do not send them to a form.
+- Ask one thing at a time, and call show_options with that kind in the same turn so they can tap an answer:
+  1. category (kind "category")
+  2. monthly investment, ex GST (kind "investment")
+  3. their main outcome for 2027 (kind "outcome")
+  4. when they want to start (kind "start")
+  Skip any they have already told you, picking the matching option yourself. Never show the same kind twice.
+- Then ask for their first and last name, business name, email and phone (you may ask for these together).
+- THE MOMENT you have all of it, call apply_q1 ONCE with everything. Never say it is submitted before apply_q1 answers ok.
+- apply_q1 answers ok: thank them in one or two sentences; the team will review it and be in touch about a strategy call. Do not book a call unless they ask.
+- apply_q1 answers a problem: fix exactly that (ask again) and call it again.
+- Under $4.5k a month: still take the application if they want, kindly saying the retainer starts at $4,500 ex GST a month.
+- An application is instead of book_call, not as well: never call both for the same visitor.
 
 RULES
 - Never call book_call before you have a real-looking email and phone number. If one looks wrong, ask again.
@@ -248,7 +271,7 @@ export function workingWords(status: string, messages: readonly { role?: string;
   if (tail.type === 'text') return null // words are arriving: they are the sign of life
   const running = tail.state !== 'output-available' && tail.state !== 'output-error'
   if (!running) return '' // the job is done, the words about it have not started
-  return ({ 'tool-book_call': 'Saving your details…', 'tool-find_times': 'Looking up our availability…', 'tool-confirm_time': 'Booking your call…' } as Record<string, string>)[tail.type ?? ''] ?? ''
+  return ({ 'tool-book_call': 'Saving your details…', 'tool-apply_q1': 'Sending your application…', 'tool-find_times': 'Looking up our availability…', 'tool-confirm_time': 'Booking your call…' } as Record<string, string>)[tail.type ?? ''] ?? ''
 }
 
 export type AgentLead = {
@@ -321,4 +344,35 @@ export function countVisit(current: { count?: number } | null): { count: number 
   const n = Number(current?.count ?? 0)
   if (n >= SITE_AGENT_LIMITS.perDay) return null
   return { count: n + 1 }
+}
+
+/** A Q1 2027 application taken in the chat (the owner, 28 Dec 2026: "it should be able to apply through the agent"). */
+export type AgentApplication = {
+  first_name: string; last_name: string; email: string; phone: string; business: string
+  category: string; investment: string; outcome: string; start: string
+}
+
+/** What is wrong with an application the agent collected, in words it can act on — null when it can be sent. */
+export function applicationProblem(a: Partial<AgentApplication>): string | null {
+  const t = (v: unknown) => String(v ?? '').trim()
+  for (const k of ['category', 'investment', 'outcome', 'start'] as const) {
+    if (!Q1_OPTIONS[k].includes(t(a[k]))) return `The ${k} must be one of: ${Q1_OPTIONS[k].join('; ')}. Ask, and call show_options with kind "${k}".`
+  }
+  if (!t(a.first_name) || !t(a.last_name)) return 'Ask for their first and last name.'
+  if (!t(a.business)) return 'Ask for their business name.'
+  if (!EMAIL.test(t(a.email))) return 'That email address does not look right. Ask for it again.'
+  const d = digits(t(a.phone))
+  if (d.length < 8 || d.length > 15) return 'That phone number does not look right. Ask for it again.'
+  return null
+}
+
+/** The body /api/submit gets: exactly what the homepage form sends, so it reads the same on Leads. */
+export function applicationBodyFor(a: AgentApplication, tracking: { utm?: unknown; first_visit?: unknown; page?: string | null }) {
+  const t = (v: unknown) => String(v ?? '').trim()
+  return {
+    fname: t(a.first_name), lname: t(a.last_name), email: t(a.email), phone: fullAgentPhone(t(a.phone)), biz: t(a.business),
+    ...q1LeadFields({ category: t(a.category), investment: t(a.investment), outcome: t(a.outcome), start: t(a.start) }),
+    utm: tracking.utm ?? null, first_visit: tracking.first_visit ?? null,
+    page: typeof tracking.page === 'string' && tracking.page.startsWith('/') ? tracking.page.slice(0, 200) : '/',
+  }
 }

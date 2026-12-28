@@ -8,6 +8,7 @@ import { table } from '@/lib/db'
 import {
   SITE_AGENT_CHOICES, SITE_AGENT_LIMITS, countVisit, leadProblem, overLimit,
   siteAgentInstructions, siteAgentModel, submitBodyFor, type AgentLead,
+  applicationProblem, applicationBodyFor, type AgentApplication,
 } from '../../lib/site-agent-core'
 import { slotLabel, slotsFor, windowStart, type Want } from '../../lib/calendly-booking-core'
 import { chatLogId, chatLogRow } from '../../lib/site-chat-log-core'
@@ -124,7 +125,7 @@ export async function POST(req: Request) {
     tools: {
       show_options: tool({
         description: 'Show the visitor tappable options for the service question or the budget question. Call it in the same turn as you ask. NEVER call it for something the visitor has already told you earlier in the chat (for example they opened by saying they need a website), and never twice for the same kind.',
-        inputSchema: z.object({ kind: z.enum(['service', 'budget']) }),
+        inputSchema: z.object({ kind: z.enum(['service', 'budget', 'category', 'investment', 'outcome', 'start']) }),
         execute: async ({ kind }) => ({ kind, options: [...SITE_AGENT_CHOICES[kind]] }),
       }),
       book_call: tool({
@@ -155,6 +156,33 @@ export async function POST(req: Request) {
           // said when suits are times offered in the same step.
           if (!date && (!part || part === 'any')) return { ok: true as const, saved: true as const, mode: 'ask_when' as const, note: 'Their details are saved with the team. Now ask when suits them for the call (a day and roughly what time), then call find_times with their answer.' }
           return offer({ date, part })
+        },
+      }),
+      apply_q1: tool({
+        description: 'Send the visitor\'s Q1 2027 application to the team. Call ONCE, the moment you have the four answers (category, investment, outcome, start) and their name, business, email and phone.',
+        inputSchema: z.object({
+          first_name: z.string(), last_name: z.string(), email: z.string(), phone: z.string(), business: z.string(),
+          category: z.string(), investment: z.string(), outcome: z.string(), start: z.string(),
+        }),
+        execute: async (input) => {
+          const app = input as AgentApplication
+          const problem = applicationProblem(app)
+          if (problem) return { ok: false as const, problem }
+          if (dry) return { ok: true as const, applied: true as const }
+          try {
+            const res = await fetch(`${origin}/api/submit`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(applicationBodyFor(app, tracking)),
+            })
+            if (!res.ok) {
+              const j = await res.json().catch(() => ({})) as { error?: string }
+              return { ok: false as const, problem: j.error ?? 'It did not go through. Ask them to try again in a moment, or use the form at /#apply.' }
+            }
+            return { ok: true as const, applied: true as const }
+          } catch (e) {
+            console.error('site agent application failed:', e)
+            return { ok: false as const, problem: 'It did not go through. Ask them to try again in a moment, or use the form at /#apply.' }
+          }
         },
       }),
       find_times: tool({

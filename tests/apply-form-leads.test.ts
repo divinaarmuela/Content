@@ -10,12 +10,7 @@ import { describe, expect, it } from 'vitest'
 const src = readFileSync('app/components/site-2027/ApplyForm.tsx', 'utf8')
 describe('the application form', () => {
   it('posts to the one public form route', () => expect(src).toContain("fetch('/api/submit'"))
-  it('never files the category as the Service', () => expect(src).toMatch(/model: null/))
-  it('puts the goal and the category in Needs, budget and start in their own columns', () => {
-    expect(src).toContain('need: [pick.outcome, pick.category]')
-    expect(src).toMatch(/budget: `\$\{pick\.investment\}/)
-    expect(src).toContain('timeline: pick.start')
-  })
+  it('uses the shared Leads columns the chat uses too', () => expect(src).toContain('...q1LeadFields('))
   it('sends the ad, first visit and page like the contact form', () => {
     expect(src).toContain('utm: visitUtm()')
     expect(src).toContain('first_visit: readFirstVisit()')
