@@ -221,7 +221,7 @@ describe('the lead it sends is the lead /book-call sends', () => {
     expect(route).toContain("body.via === 'book-call'")
     // the person who enquired is not emailed any more (the owner, 3 Dec 2026); the team still is
     expect(route).toContain('const SEND_CONFIRMATION_TO_LEAD: boolean = false')
-    expect(route).toContain("subject: `New Lead — ${fname} ${lname} · ${biz}`")
+    expect(route).toContain("subject: `${q1 ? 'Q1 2027 application' : 'New Lead'} — ${fname} ${lname} · ${biz}`")
   })
 })
 

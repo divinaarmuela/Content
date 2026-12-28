@@ -22,4 +22,13 @@ describe('one Claude key for the whole app', () => {
 import { demoReplyText } from '../app/lib/demo-agents-core'
 describe('a demo reply is never cut (28 Dec 2026)', () => {
   it('keeps the whole reply', () => expect(demoReplyText('One? Two?')).toBe('One? Two?'))
+  it('ends where the model glued on turns of its own (no space after the question)', () => {
+    expect(demoReplyText('A Margherita is $24. Would you like to add it to your order?Great! Anything else?May I have your first name?'))
+      .toBe('A Margherita is $24. Would you like to add it to your order?')
+    expect(demoReplyText('Your order is ready.That was a demo.')).toBe('Your order is ready.')
+  })
+  it('never cuts prices, decimals or a normal reply', () => {
+    expect(demoReplyText('Gluten-free adds $4.50. Which would you like?')).toBe('Gluten-free adds $4.50. Which would you like?')
+    expect(demoReplyText('Hi! How can I help you today?')).toBe('Hi! How can I help you today?')
+  })
 })

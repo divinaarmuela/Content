@@ -343,5 +343,11 @@ ${p('MD Media · mdmmarketing.com.au', 'margin:24px 0 0;font-size:12px;color:#8a
  *  note the model wrote to itself in brackets — "(waiting for email)", "[sending]" — is taken out of the bubble */
 const STAGE_NOTE = /\s*[([]\s*(?:waiting|awaiting|sending|calling|tool|pause|pending|wait)\b[^)\]]{0,60}[)\]]/gi
 export function demoReplyText(raw: string): string {
-  return raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
+  const t = raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
+  // THE MODEL WRITING THE REST OF THE CHAT ON ITS OWN (the owner's screenshots, 28 Dec 2026: "order?Great! Anything
+  // else…?May I have your first name…?That was a demo"). Its own next turns arrive glued on with NO space after the
+  // question or sentence: that seam, and only that, is where the reply ends. A normal reply always has a space there,
+  // so nothing it meant to say is cut.
+  const seam = /[?!](?=[A-Z])|[a-z]{2}\.(?=[A-Z][a-z])/.exec(t)
+  return seam ? t.slice(0, seam.index + seam[0].length).trim() : t
 }
