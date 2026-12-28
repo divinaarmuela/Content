@@ -631,3 +631,19 @@ body:has(.h27 .nav.open){overflow:hidden}
   linear-gradient(180deg, rgba(11,11,11,.35) 0%, rgba(11,11,11,0) 22%, rgba(11,11,11,0) 60%, rgba(11,11,11,.7) 100%)}
 .h27 .hero-video video{filter:saturate(1.08)}
 .h27 .hero h1,.h27 .hero .sub{text-shadow:0 2px 24px rgba(0,0,0,.35)}
+/* "change some of the fonts and boxes around the buttons, they look very AI" (Martin, 29 Dec 2026):
+   no more typewriter font for the small labels, and buttons are soft pills in the body font. */
+.h27{--mono:var(--sans)}
+.h27 .eyebrow,.h27 .lbl,.h27 .num,.h27 .note,.h27 .cat,.h27 .badge,.h27 .slot,.h27 .roles span,.h27 .foot-bottom,.h27 .mono,
+.h27 .navlinks a,.h27 .hero-side,.h27 .hero-meta span,.h27 .proof .deliv,.h27 .proof .read,.h27 .brand .tag,.h27 .tier .price{letter-spacing:.04em;font-weight:500}
+.h27 .navlinks a{font-size:13px;letter-spacing:0;text-transform:none}
+.h27 .hero-side{font-size:13px;letter-spacing:0;text-transform:none;line-height:1.45}
+.h27 .btn{font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:-.005em;text-transform:none;border-radius:999px;padding:14px 26px;gap:8px}
+.h27 .btn span{transition:transform .2s}
+.h27 .btn:hover span{transform:translateX(3px)}
+.h27 .btn-ghost{background:rgba(255,255,255,.08);border-color:transparent;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.h27 .btn-ghost:hover{background:rgba(255,255,255,.16);border-color:transparent}
+.h27 .nav .cta{font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;border-radius:999px;padding:9px 18px;border:0;background:var(--cream);color:var(--bg)}
+.h27 .nav .cta:hover{background:#fff;color:var(--bg)}
+.h27 .btn-ghost{background:rgba(20,20,20,.35);border:1px solid rgba(255,255,255,.28);color:var(--cream)}
+.h27 .btn-ghost:hover{background:rgba(20,20,20,.5);border-color:rgba(255,255,255,.6)}

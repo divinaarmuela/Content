@@ -111,7 +111,7 @@ export default async function WorkPage() {
                 <b>Planning your next campaign?</b>
                 <p>Tell us about your brand and the outcome you want in 2027.</p>
               </div>
-              <a href="/#apply" className="btn btn-dark">Apply for Q1 2027 ↗</a>
+              <a href="/#apply" className="btn btn-dark">Apply for Q1 2027 →</a>
             </div>
           </div>
         </section>

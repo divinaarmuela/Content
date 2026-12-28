@@ -56,8 +56,8 @@ export default function HomePage() {
             <div className="hero-row">
               <p className="sub">We plan, produce and distribute the content that turns attention into booked revenue: strategy, in-house production and paid media under one senior team.</p>
               <div className="hero-actions">
-                <a href="#apply" className="btn btn-light">Apply for a Q1 2027 Spot <span>↗</span></a>
-                <a href="/work" className="btn btn-ghost">View Our Work</a>
+                <a href="#apply" className="btn btn-light">Apply for a Q1 2027 spot <span>→</span></a>
+                <a href="/work" className="btn btn-ghost">View our work</a>
               </div>
               <a href="#reviews" className="hero-reviews">Read our clients’ Google reviews <span>↓</span></a>
             </div>
@@ -106,7 +106,7 @@ export default function HomePage() {
                 <div className="eyebrow">Selected Work Preview</div>
                 <h2>Flagship films and campaigns, as we made them.</h2>
               </div>
-              <a href="/work" className="btn btn-ghost">View selected work ↗</a>
+              <a href="/work" className="btn btn-ghost">View selected work →</a>
             </div>
             <div className="sel-grid">
               <a className="sel-card" href="/work#raffaele-ciuca">
@@ -170,7 +170,7 @@ export default function HomePage() {
                   <li>Reporting tied to bookings and revenue</li>
                   <li>Live client portal</li>
                 </ul>
-                <a href="#apply" className="foot">Apply for Q1 2027 ↗</a>
+                <a href="#apply" className="foot">Apply for Q1 2027 →</a>
               </div>
               <div className="tier">
                 <div className="num">( 02 ) · Project</div>

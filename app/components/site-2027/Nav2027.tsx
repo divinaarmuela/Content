@@ -36,7 +36,7 @@ export default function Nav2027({ active = null }: { active?: 'home' | 'work' | 
           <a href="/journal">Journal</a>
           <a href="/events">Events</a>
           <a href="/about">About</a>
-          <a href="/#apply" className="cta">Apply for Q1 2027 ↗</a>
+          <a href="/#apply" className="cta">Apply for Q1 2027 →</a>
         </div>
       </div>
     </nav>
