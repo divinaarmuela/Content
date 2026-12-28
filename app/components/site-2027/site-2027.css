@@ -108,7 +108,8 @@
 .h27 .mach p{margin-top:12px;color:var(--cream-80);font-size:15px;line-height:1.6}
 .h27 .mach .roles{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px 0;font-size:11px;color:var(--muted)}
 .h27 .mach .roles span{font-size:11px;color:var(--muted);border:0;padding:0}
-.h27 .mach .roles span + span::before{content:"·";margin:0 10px;color:var(--faint)}
+/* the dot follows each role, so a wrapped line starts flush with the text, never with a dot (28 Dec 2026) */
+.h27 .mach .roles span:not(:last-child)::after{content:"·";margin:0 10px;color:var(--faint)}
 .h27 .dash{margin-top:26px;background:#F4F0E6;color:#0A0A0A;display:grid;grid-template-columns:48px 1fr;border:1px solid var(--line)}
 .h27 .dash .side{background:#0B0B0B;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .h27 .dash .side i{width:18px;height:18px;background:#242421;display:block}

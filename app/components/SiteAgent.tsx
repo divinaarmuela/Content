@@ -179,7 +179,7 @@ export default function SiteAgent() {
                   <button type="button" className="sa-icon sa-icon-light" onClick={() => setOpen(false)} aria-label="Close">{Icon.close}</button>
                 </div>
                 <p className="sa-hello">Hi there.<br />How can we help?</p>
-                <p className="sa-hello-note">Q1 2027 intake now open</p>
+                <p className="sa-hello-note"><span className="sa-live" aria-hidden />Q1 2027 intake now open</p>
               </div>
               <div className="sa-cards">
                 <button type="button" className="sa-row sa-row-main" onClick={() => setView('chat')}>
@@ -305,8 +305,10 @@ export default function SiteAgent() {
           one small line above the launcher, with a cross; closed or used, it does not come back this visit. */}
       {nudge && !open && (
         <div className="sa-nudge" role="status">
-          <button type="button" className="sa-nudge-text" onClick={() => { dismissNudge(); setOpen(true); setView('chat') }}>
-            Got a question? <b>Ask us anything</b> about what we do.
+          {/* THE Q1 2027 INTAKE ON THE WHITE LINE ABOVE THE CHARACTERS (the owner, 28 Dec 2026): pressed, the chat opens
+              and asks to apply, and the agent takes the application */}
+          <button type="button" className="sa-nudge-text" data-nudge-q1 onClick={() => { dismissNudge(); setOpen(true); setView('chat'); send('I would like to apply for a Q1 2027 spot') }}>
+            <span className="sa-live" aria-hidden /><b>Q1 2027 intake open.</b> Apply right here in the chat.
           </button>
           <button type="button" className="sa-nudge-x" onClick={dismissNudge} aria-label="Dismiss">{Icon.close}</button>
         </div>
