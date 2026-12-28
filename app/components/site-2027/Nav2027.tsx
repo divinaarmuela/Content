@@ -7,7 +7,7 @@ import { MD_NAV_SERVICES } from '../../lib/site-nav-core'
  * Journal, Events, About — so no page loses its way in from the top of the site ("make sure navbar all links are
  * there"). The services list is the shared one in site-nav-core, the same list the site agent reads.
  */
-export default function Nav2027({ active }: { active: 'home' | 'work' }) {
+export default function Nav2027({ active = null }: { active?: 'home' | 'work' | null }) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   useEffect(() => {

@@ -1,4 +1,4 @@
-import SiteNav from '../components/SiteNav'
+import SiteNav from '../components/md-nav/MdNav'
 import ScrollObserver from '../components/ScrollObserver'
 import GradientHero from '../components/GradientHero'
 import MdFooter from '../components/md-footer/MdFooter'

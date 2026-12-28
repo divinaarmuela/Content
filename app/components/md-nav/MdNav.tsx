@@ -1,37 +1,16 @@
-import './md-nav.css'
-import { sometype } from '../lama/fonts'
-import MdNavMenu from './MdNavMenu'
-import MdNavScroll from './MdNavScroll'
-import { MD_NAV_LINKS, MD_NAV_SERVICES } from '../../lib/site-nav-core'
+import { archivo, sometype, interTight } from '../lama/fonts'
+import Nav2027 from '../site-2027/Nav2027'
+import '../site-2027/site-2027.css'
 
-const CALENDLY = '/book-call?cta=mdnav'
-
-// the links live in site-nav-core, so the website's agent lists exactly these (3 Dec 2026)
-const SERVICES = MD_NAV_SERVICES
-const LINKS = MD_NAV_LINKS
-
-/** The site's top bar on the Oct 2026 pages (homepage, service pages, campaign shoots). One component, so every page shows the same nav. */
-export default function MdNav({ band = false }: { band?: boolean } = {}) {
-  const nav = (
-    <div role="navigation" aria-label="Main" className="mdnav">
-      <a href="/" className="mdnav-logo" aria-label="MD Media home">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/MDLogo-trim.png" alt="MD Media" />
-      </a>
-      <div className="mdnav-links mdnav-mono">
-        <div className="mdnav-drop">
-          <a href="/#services" aria-haspopup="true">Services ▾</a>
-          <div className="mdnav-menu">
-            {SERVICES.map(([name, href]) => <a key={href} href={href}>{name}</a>)}
-          </div>
-        </div>
-        {LINKS.map(([name, href]) => <a key={href} href={href}>{name}</a>)}
-        <a href={CALENDLY} className="mdnav-cta">Book a call ↗</a>
-      </div>
-      <MdNavMenu services={SERVICES} links={LINKS} cta={CALENDLY} />
+/**
+ * THE SITE'S TOP BAR, EVERY PAGE (the owner, 28 Dec 2026: "maintain the same navbar across the other pages"): the
+ * 2027 nav from the homepage, on a solid dark bar so it reads over light pages as well as dark heroes. Every page
+ * that rendered the Oct 2026 bar renders this; the links come from site-nav-core, as before.
+ */
+export default function MdNav(_props: { band?: boolean } = {}) {
+  return (
+    <div className={`h27 h27-bar ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
+      <Nav2027 />
     </div>
   )
-  // `band`: pages without a dark hero under the nav get a dark strip, so the light links stay readable.
-  // MdNavScroll: hides on scroll down, comes back as glass on scroll up (owner, 6 Nov 2026).
-  return <div className={sometype.variable}><MdNavScroll band={band}>{nav}</MdNavScroll></div>
 }

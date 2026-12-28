@@ -1,4 +1,4 @@
-import SiteNav from '../components/SiteNav'
+import SiteNav from '../components/md-nav/MdNav'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
