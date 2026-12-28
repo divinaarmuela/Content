@@ -157,7 +157,7 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
       <MdNav band />
       <main>
         {/* ── TITLE ── */}
-        <header className={`${WRAP} pb-[clamp(40px,7vh,90px)] pt-32 sm:pt-40`}>
+        <header className={`${WRAP} pb-[clamp(40px,7vh,90px)] pt-10 sm:pt-14`}>
           <div className={`${SANS} flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-cream/55`}>
             <a href={(v.crumb ?? CRUMB)[1]} className="text-cream/55 no-underline transition-colors hover:text-cream">{(v.crumb ?? CRUMB)[0]}</a>
             <span aria-hidden>/</span>

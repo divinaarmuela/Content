@@ -71,7 +71,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <MdNav band />
       <main>
         {/* ── HEADER ── */}
-        <header className="mx-auto max-w-[820px] px-6 pb-10 pt-28 sm:px-10 sm:pt-36">
+        <header className="mx-auto max-w-[820px] px-6 pb-10 pt-10 sm:px-10 sm:pt-14">
           <a
             href="/journal"
             className={`inline-flex items-center gap-2 ${SANS} text-sm font-medium text-cream/55 no-underline transition-colors hover:text-cream`}
