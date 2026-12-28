@@ -5,6 +5,7 @@ import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS } from './components/site-2027/media-2027'
 import PortalShowcase from './components/site-2027/PortalShowcase'
+import Reviews2027 from './components/site-2027/Reviews2027'
 
 /** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
@@ -58,6 +59,7 @@ export default function HomePage() {
                 <a href="#apply" className="btn btn-light">Apply for a Q1 2027 Spot <span>↗</span></a>
                 <a href="/work" className="btn btn-ghost">View Our Work</a>
               </div>
+              <a href="#reviews" className="hero-reviews">Read our clients’ Google reviews <span>↓</span></a>
             </div>
             <div className="hero-meta">
               <div><b>13-person Melbourne studio</b><span>Strategy, production, paid media, operations</span></div>
@@ -141,6 +143,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <Reviews2027 />
 
         <section className="tiers" id="tiers">
           {/* the old site's links still land here: /#services (the nav's Services), /#contact (other pages' Contact) */}

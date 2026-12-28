@@ -607,3 +607,20 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .mach-portal{border-top:1px solid var(--line)}
 .h27 .mach + .mach.mach-portal{border-left:0;padding-left:0;padding-top:48px}
 .h27 .mach-portal p{max-width:720px}
+/* CLIENT REVIEWS (28 Dec 2026) */
+.h27 .reviews{padding:96px 0;border-top:1px solid var(--line)}
+.h27 .rv-src{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.h27 .rv-grid{margin-top:44px;columns:3 320px;column-gap:20px}
+.h27 .rv{break-inside:avoid;margin:0 0 20px;border:1px solid var(--line);border-radius:14px;padding:26px;background:rgba(249,244,235,.03)}
+.h27 .rv blockquote{margin:0;font-size:16px;line-height:1.6;color:var(--cream)}
+.h27 .rv blockquote::before{content:"“";display:block;font-family:var(--display);font-size:44px;line-height:.6;color:var(--muted);margin-bottom:10px}
+.h27 .rv figcaption{display:flex;align-items:center;gap:12px;margin-top:22px}
+.h27 .rv-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:500 17px var(--sans);flex:none}
+.h27 .rv-who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.h27 .rv-who b{font-size:14px;font-weight:500;color:var(--cream)}
+.h27 .rv-who small{font-size:12px;color:var(--muted)}
+.h27 .rv-g{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff}
+.h27 .hero-reviews{display:inline-flex;gap:8px;margin-top:22px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-80);text-decoration:none;border-bottom:1px solid rgba(249,244,235,.3);padding-bottom:4px;align-self:flex-start}
+.h27 .hero-reviews:hover{color:var(--cream)}
+@media (max-width:720px){.h27 .reviews{padding:64px 0}.h27 .rv{padding:20px}}
+.h27 .hero .hero-reviews{width:max-content;max-width:100%}
