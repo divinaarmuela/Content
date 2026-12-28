@@ -17,3 +17,19 @@ describe('the application form', () => {
     expect(src).toContain('page: window.location.pathname')
   })
 })
+
+import { q1Answers } from '../app/lib/lead-page-core'
+describe('the lead page shows the four answers (28 Dec 2026: "where is the answer in the dashboard")', () => {
+  it('reads an application back as its questions', () => {
+    expect(q1Answers({ need: 'More bookings & enquiries · Hospitality & Events', budget: '$4.5k to $6k ex GST / month', timeline: 'January 2027' })).toEqual([
+      { q: 'Category', a: 'Hospitality & Events' },
+      { q: 'Monthly investment (ex GST)', a: '$4.5k to $6k' },
+      { q: 'Primary 2027 outcome', a: 'More bookings & enquiries' },
+      { q: 'Target start', a: 'January 2027' },
+    ])
+  })
+  it('leaves every other lead as it was', () => {
+    expect(q1Answers({ need: 'A website please', budget: '$2,000 – $3,500/month', timeline: null })).toBeNull()
+  })
+  it('the lead page draws it', () => expect(readFileSync('app/dashboard/leads/[id]/LeadPage.tsx', 'utf8')).toContain('Q1 2027 application'))
+})

@@ -24,7 +24,7 @@ import { useRole } from '../../useRole'
 import { copyText } from '../../../lib/copy-text-client'
 import { acqStageByKey } from '../../../lib/acquisition-core'
 import {
-  LEAD_FIELDS, enquiryEntries, leadBusiness, leadFromWords, leadName, leadPatch, prospectForLead, prospectPagePath,
+  LEAD_FIELDS, enquiryEntries, q1Answers, leadBusiness, leadFromWords, leadName, leadPatch, prospectForLead, prospectPagePath,
   type LeadLike, type ProspectLink,
 } from '../../../lib/lead-page-core'
 
@@ -86,6 +86,7 @@ export default function LeadPage({ id }: { id: string }) {
   )
 
   const entries = enquiryEntries(lead.need)
+  const applied = q1Answers(lead)
   const value = (k: keyof LeadLike & string) => (k in draft ? draft[k] : lead[k]) ?? ''
 
   return (
@@ -132,6 +133,19 @@ export default function LeadPage({ id }: { id: string }) {
       {/* their conversation with the website's assistant, when they had one (the owner, 3 Dec 2026) */}
       <ChatLogs email={lead.email ?? null} />
 
+      {applied ? (
+        <section aria-label="Q1 2027 application" className="rounded-card border border-border bg-card">
+          <h2 className={`border-b border-border px-4 py-3 ${H}`}>Q1 2027 application</h2>
+          <dl className="divide-y divide-border">
+            {applied.map(r => (
+              <div key={r.q} className="grid gap-1 px-4 py-3 sm:grid-cols-[220px_1fr]">
+                <dt className="text-[12px] text-muted-foreground">{r.q}</dt>
+                <dd className="text-[14px] font-medium">{r.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : (
       <section aria-label="What they wrote" className="rounded-card border border-border bg-card">
         <h2 className={`border-b border-border px-4 py-3 ${H}`}>What they wrote</h2>
         {entries.length === 0 ? <p className="px-4 py-6 text-[13px] text-muted-foreground">No message came with this enquiry.</p> : (
@@ -145,6 +159,7 @@ export default function LeadPage({ id }: { id: string }) {
           </ol>
         )}
       </section>
+      )}
 
       <section aria-label="Contact details" className="rounded-card border border-border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-center gap-3">

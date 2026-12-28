@@ -1,3 +1,4 @@
+import { Q1_OPTIONS } from './q1-apply-core'
 /**
  * A LEAD IS A PAGE, NOT A DRAWER — the pure half (the owner, 23 Sep 2026,
  * of the Leads page: "this page needs fixing i think drawer and all").
@@ -25,6 +26,24 @@ export type LeadLike = {
   budget?: string | null
   timeline?: string | null
   next_action?: string | null
+}
+
+/**
+ * A Q1 2027 APPLICATION'S ANSWERS, LABELLED (the owner, 28 Dec 2026: "where is the answer in the dashboard"). The
+ * homepage form and the website chat file the goal and category in Needs, the investment in Budget and the start in
+ * Timeline; read back, they are the four questions the applicant answered. Null for any other lead.
+ */
+export function q1Answers(lead: Pick<LeadLike, 'need' | 'budget' | 'timeline'>): { q: string; a: string }[] | null {
+  const start = String(lead.timeline ?? '').trim()
+  if (!Q1_OPTIONS.start.includes(start)) return null
+  const [outcome, category] = String(lead.need ?? '').split(' · ').map(x => x.trim())
+  const investment = String(lead.budget ?? '').replace(/ ex GST \/ month$/, '').trim()
+  return [
+    { q: 'Category', a: category || 'Not given' },
+    { q: 'Monthly investment (ex GST)', a: investment || 'Not given' },
+    { q: 'Primary 2027 outcome', a: outcome || 'Not given' },
+    { q: 'Target start', a: start },
+  ]
 }
 
 export const LEADS_SUMMARY = 'Every website form fill and Calendly booking, newest first. Click one to see everything about them.'
