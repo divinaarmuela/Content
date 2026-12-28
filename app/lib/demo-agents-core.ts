@@ -265,7 +265,9 @@ export function countDemoVisit(current: { count?: number } | null): { count: num
 
 /* ── which model answers ─────────────────────────────────────────────────── */
 
-export const DEMO_GROQ_MODEL = 'openai/gpt-oss-120b'
+/** QWEN, HARD-CODED (the owner, 28 Dec 2026: "not DEMO_AGENTS_GROQ_MODEL any more, just hardcode to use Qwen"):
+ *  GPT OSS 120B kept writing the visitor's side of the chat. Free on Groq; no Vercel variable picks another. */
+export const DEMO_GROQ_MODEL = 'qwen/qwen3.8-27b'
 export const DEMO_CLAUDE_MODEL = 'claude-haiku-4-5'
 /**
  * A PUBLIC DEMO RUNS ON THE FREE MODEL WHEN THERE IS ONE (the owner, 8 Dec 2026: "no money"): Groq's free tier as
@@ -274,7 +276,7 @@ export const DEMO_CLAUDE_MODEL = 'claude-haiku-4-5'
  */
 export function demoAgentModel(env: { ANTHROPIC_API_KEY?: string; GROQ_API_KEY?: string; DEMO_AGENTS_PROVIDER?: string; DEMO_AGENTS_GROQ_MODEL?: string }): { provider: 'anthropic' | 'groq'; model: string } | null {
   const forced = String(env.DEMO_AGENTS_PROVIDER ?? '').trim().toLowerCase()
-  if (env.GROQ_API_KEY && forced !== 'anthropic') return { provider: 'groq', model: String(env.DEMO_AGENTS_GROQ_MODEL ?? '').trim() || DEMO_GROQ_MODEL }
+  if (env.GROQ_API_KEY && forced !== 'anthropic') return { provider: 'groq', model: DEMO_GROQ_MODEL }
   if (env.ANTHROPIC_API_KEY) return { provider: 'anthropic', model: DEMO_CLAUDE_MODEL }
   return null
 }

@@ -69,7 +69,8 @@ export async function POST(req: Request) {
     // "I'm sorry, we"). 220 tokens ran out mid-sentence; it gets room to think, told to think little. The words stay
     // short because the instructions say so (under 60), not because the cap cuts them.
     maxOutputTokens: answers.provider === 'groq' ? DEMO_LIMITS.reply * 6 : DEMO_LIMITS.reply,
-    providerOptions: answers.provider === 'groq' ? { groq: { reasoningEffort: 'low' } } : undefined,
+    // Qwen answers without thinking first: the reply comes straight out, nothing to cut it short
+    providerOptions: answers.provider === 'groq' ? { groq: { reasoningEffort: 'none', reasoningFormat: 'hidden' } } : undefined,
     // THE EMAIL ENDS THE TURN (the owner, 10 Dec 2026: "two confirmation replies"): the chat's card says what happened,
     // so the model is not asked to say it again
     // ONE GO A TURN (the owner's screenshot, 28 Dec 2026: "like?Which dishes…", "order?Your order for Tiramisu…").

@@ -63,7 +63,8 @@ describe('which model answers the demos', () => {
     expect(demoAgentModel({ ANTHROPIC_API_KEY: 'a' })).toEqual({ provider: 'anthropic', model: DEMO_CLAUDE_MODEL })
     expect(demoAgentModel({ ANTHROPIC_API_KEY: 'a', GROQ_API_KEY: 'g' })).toEqual({ provider: 'groq', model: DEMO_GROQ_MODEL })
     expect(demoAgentModel({ ANTHROPIC_API_KEY: 'a', GROQ_API_KEY: 'g', DEMO_AGENTS_PROVIDER: 'Anthropic' })).toEqual({ provider: 'anthropic', model: DEMO_CLAUDE_MODEL })
-    expect(demoAgentModel({ GROQ_API_KEY: 'g', DEMO_AGENTS_GROQ_MODEL: 'qwen/qwen3-32b' })).toEqual({ provider: 'groq', model: 'qwen/qwen3-32b' })
+    // hard-coded Qwen (28 Dec 2026): the old Vercel variable no longer picks a model
+    expect(demoAgentModel({ GROQ_API_KEY: 'g', DEMO_AGENTS_GROQ_MODEL: 'openai/gpt-oss-120b' })).toEqual({ provider: 'groq', model: 'qwen/qwen3.8-27b' })
     expect(demoAgentModel({})).toBeNull()
   })
 })
