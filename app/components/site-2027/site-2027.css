@@ -624,3 +624,10 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .hero-reviews:hover{color:var(--cream)}
 @media (max-width:720px){.h27 .reviews{padding:64px 0}.h27 .rv{padding:20px}}
 .h27 .hero .hero-reviews{width:max-content;max-width:100%}
+/* THE HERO FILM IN COLOUR (the owner, 28 Dec 2026: "use the main hero video but coloured"): the heavy shade goes; a
+   light one stays only behind the words (left) and at the foot, so the film's own colour shows */
+.h27 .hero-video::after{background:
+  linear-gradient(90deg, rgba(11,11,11,.62) 0%, rgba(11,11,11,.30) 45%, rgba(11,11,11,0) 75%),
+  linear-gradient(180deg, rgba(11,11,11,.35) 0%, rgba(11,11,11,0) 22%, rgba(11,11,11,0) 60%, rgba(11,11,11,.7) 100%)}
+.h27 .hero-video video{filter:saturate(1.08)}
+.h27 .hero h1,.h27 .hero .sub{text-shadow:0 2px 24px rgba(0,0,0,.35)}
