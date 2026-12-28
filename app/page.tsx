@@ -1,181 +1,266 @@
 import type { Metadata } from 'next'
 import JsonLd from './components/json-ld/JsonLd'
 import { homeGraph } from './lib/schema-core'
-import { archivo, sometype } from './components/lama/fonts'
-import HomeServices from './components/home-v2/HomeServices'
-import MdNav from './components/md-nav/MdNav'
-import MdFooter from './components/md-footer/MdFooter'
-import LogoWall from './components/logo-wall/LogoWall'
-import './components/home-v2/home.css'
-import LazyLoop from './components/lazy-loop/LazyLoop'
-import HeroSync from './components/home-v2/HeroSync'
+import Site2027, { Footer2027 } from './components/site-2027/Site2027'
+import ApplyForm from './components/site-2027/ApplyForm'
 
+/** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
-  title: 'Digital Marketing & Creative Agency Melbourne | MD Media',
-  description: 'MD Media helps founders and local businesses get seen, known, and booked. Content-led marketing, plus paid ads, branding, and strategy. Book a strategy call.',
-  keywords: 'Melbourne marketing agency, content marketing, personal brand, local business marketing, MD Media',
+  title: 'MD Media: Melbourne Growth & Production Partner · 2027',
+  description: 'Content-led growth for established brands ready to scale. Strategy, in-house production and paid media under one senior Melbourne team. Q1 2027 intake open.',
+  keywords: 'Melbourne marketing agency, content production, paid media, growth partner, MD Media',
   robots: 'index, follow, max-image-preview:large',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/' },
   openGraph: {
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/',
-    title: 'MD Media | Content-Led Marketing for Founders & Local Businesses',
-    description: 'Content-led marketing for founders and local businesses. Book a strategy call.',
-    images: 'https://static.wixstatic.com/media/c5a69a_cbe685f642bb4d75b6f9b0759d5482e2~mv2.jpg',
+    title: 'MD Media: Melbourne Growth & Production Partner',
+    description: 'Content-led growth for established brands ready to scale. Q1 2027 intake open.',
+    images: 'https://www.mdmmarketing.com.au/2027/raffaele-ciuca-armadale.jpg',
     siteName: 'MD Media',
     locale: 'en_AU',
   },
 }
 
-const CALENDLY = '/book-call'
-const HERO = 'https://pub-e66dd091eb38427e8eaca82bde7082ef.r2.dev/hero-spec-ad.mp4'
-
-// Tile loops: real work from each service page (`${video}.mp4` + `${video}.jpg` poster).
-const tiles = [
-  ['01', 'Campaign shoots', '/videos/campaign-shoots/hero-portrait', '/campaign-shoots'],
-  ['02', 'Brand identity', '/videos/home/brand', '/services/branding-suite'],
-  ['03', 'Social content', '/videos/content-visibility/cecconis', '/services/content-visibility'],
-  // a website reads as one on a phone — a cropped screenshot of a site sat oddly beside three clips (the owner, 1 Nov 2026)
-  ['04', 'Custom websites', '/videos/websites/p4-senorita', '/services/custom-websites'],
-]
-
-const steps = [
-  ['Strategy call', 'We get clear on your business, your goals, and where the gaps are. No pitch deck, no jargon, just a plan.'],
-  ['We build your visibility', 'We create the content and assets that get you seen, and handle the moving parts so you can stay in your zone.'],
-  ['We scale what works', 'Once you’re showing up, we add paid, brand, and strategy to turn attention into a steady flow of customers.'],
-]
-
-const team = [
-  ['Divina', 'Co-Founder & MD', 'reads people for a living'],
-  ['Martin', 'Co-Founder & CPO', 'knows what makes you stop'],
-  ['Abby', 'Head of Operations', 'keeps the machine running'],
-  ['Yusuf', 'Head of Paid Media', 'spends it like it is his'],
-  ['Manal', 'Senior Account Manager', 'turns chaos into calm'],
-  ['Karly', 'Social Media Strategist', 'fluent in three feeds'],
-  ['Renee', 'Social Media Strategist', 'writes like she talks'],
-  ['Raven', 'Scheduler & Copywriter', 'early to every trend'],
-  ['Daniela', 'Brand & Graphic Designer', 'obsessed with the grid'],
-  ['Akmal', 'Technology & Systems Lead', 'automates the boring parts'],
-  ['Ryan', 'Video Editor & Cinematographer', 'lives in the timeline'],
-  ['Sebastian', 'Photographer & Cinematographer', 'chases the right light'],
-  ['Sarina', 'Photographer & Cinematographer', 'makes people forget the lens'],
-]
-
-const expect = [
-  'A straight look at where you’re visible and where you’re not.',
-  'The one or two moves that’ll make the biggest difference.',
-  'A clear sense of how we’d work together, only if it’s a fit.',
+const BRANDS: [string, string, string][] = [
+  ['Longines', 'wide', 'Swatch Group Switzerland hero video'],
+  ['Raffaele Ciuca', 'serif', '70th Anniversary hero documentary'],
+  ['PMI', '', 'Hero Event Highlights Video'],
+  ['Park Noire', 'light', 'Campaign & brand positioning'],
+  ['Bond Street Dental', 'serif', 'AHPRA-compliant clinical content'],
+  ['Addicted to Audio', '', 'Product & production shoots'],
+  ['Bare Society Laser', 'light', 'Launch and content'],
 ]
 
 export default function HomePage() {
   return (
-    <div className={`hm ${archivo.variable} ${sometype.variable}`}>
+    <Site2027 active="home">
       <JsonLd graph={homeGraph({ name: String(metadata.title), description: String(metadata.description) })} />
-      <MdNav />
-
       <main>
-        <section className="hm-hero">
-          <video className="hm-hero-bg" src={HERO} muted loop playsInline preload="auto" aria-hidden="true" />
-          <div className="hm-wrap hm-hero-in">
-            <div className="hm-hero-top">
-              <h1>We’re<br />MD Media.</h1>
-              <p className="hm-mono hm-hero-side">Get seen.<br />Get known.<br />Get booked.</p>
+        <header className="hero">
+          <div className="wrap">
+            <div className="hero-top">
+              <div className="eyebrow">Melbourne Growth &amp; Production Partner · Q1 2027 Intake Open (Limited Spots)</div>
+              <div className="hero-side">Get seen.<br />Get known.<br />Get booked.</div>
             </div>
-            <video className="hm-hero-reel" src={HERO} autoPlay muted loop playsInline aria-label="MD Media showreel" />
-            <HeroSync reel=".hm-hero-reel" bg=".hm-hero-bg" />
+            <h1>Content-led growth built for established brands <em>ready to scale.</em></h1>
+            <div className="hero-row">
+              <p className="sub">We plan, produce and distribute the content that turns attention into booked revenue: strategy, in-house production and paid media under one senior team.</p>
+              <div className="hero-actions">
+                <a href="#apply" className="btn btn-light">Apply for a Q1 2027 Spot <span>↗</span></a>
+                <a href="/work" className="btn btn-ghost">View Our Work</a>
+              </div>
+            </div>
+            <div className="hero-meta">
+              <div><b>13-person Melbourne studio</b><span>Strategy, production, paid media, operations</span></div>
+              <div><b>Live client portal</b><span>app.mdmmarketing.com.au</span></div>
+              <div><b>From $4,500+ ex GST / month</b><span>Monthly partnerships</span></div>
+              <div><b>Limited Q1 2027 intake</b><span>By application</span></div>
+            </div>
+            <div className="hero-credit">Hero still · Raffaele Ciuca, Armadale · 70th Anniversary photography</div>
+            <div className="proof">
+              <div className="proof-photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/2027/clinic-treatment-still.jpg" alt="Melbourne Laser & Skin Clinic treatment still, photographed by MD Media" />
+                <span>Melbourne Laser &amp; Skin Clinic</span>
+              </div>
+              <div>
+                <div className="lbl">Featured Client Case Study</div>
+                <div className="client">Melbourne Laser &amp; Skin Clinic<small>Meta ads and content, August to November 2026</small></div>
+                <div className="metric">368 deposit-paid bookings in one month</div>
+                <p className="metric-note">Up <b>90%</b> from 194 as ad spend scaled 60%.</p>
+              </div>
+              <div>
+                <div className="lbl">The results</div>
+                <div className="support">
+                  <div><b>A$18.77 per confirmed booking</b><span>Down 15.8% while scaling</span></div>
+                  <div><b>$190 to $660+ treatments</b><span>Acquiring clients for $190 to $660+ treatments, delivering roughly 10x first-visit return on the lead $190 treatment before repeat visits.</span></div>
+                </div>
+                <div className="baseline">Confirmed deposit-paid appointments.</div>
+                <a href="/work#clinic" className="read" style={{ display: 'inline-block', marginTop: 16 }}>Read Case Study <span>↗</span></a>
+              </div>
+            </div>
           </div>
-        </section>
+        </header>
 
-        <section className="hm-wrap hm-sec hm-problem">
-          <p className="hm-mono hm-label">The problem</p>
-          <div>
-            <p>Great businesses go unseen every day. You’re brilliant at what you do and your clients love you, but online, you’re quiet. So the people who should buy from you don’t know you exist.</p>
-            <p>MD Media is content-led marketing for founders and local businesses. We start with visibility, then scale with paid, brand, and strategy. One partner who grows with you, not five freelancers you have to manage.</p>
-            <a className="hm-mono hm-link" href="/about">( Get to know us )</a>
-          </div>
-        </section>
-
-        <section className="hm-wrap hm-sec">
-          <h2 className="hm-statement">There are two kinds of businesses now: the ones people can’t stop talking about, and the ones nobody’s heard of yet. We build the first kind.</h2>
-          <div className="hm-tiles">
-            {tiles.map(([n, t, img, href]) => (
-              <a key={n} href={href} className="hm-tile">
-                {img.includes('/websites/')
-                  ? <span className="hm-tile-phone"><span className="hm-phone"><LazyLoop src={img} label={t} /></span></span>
-                  : <LazyLoop src={img} label={t} />}
-                <span className="hm-mono">( {n} ) {t}</span>
+        <section className="selected" id="selected-work">
+          <div className="wrap">
+            <div className="top">
+              <div>
+                <div className="eyebrow">Selected Work Preview</div>
+                <h2>Flagship films and campaigns, as we made them.</h2>
+              </div>
+              <a href="/work" className="btn btn-ghost">View selected work ↗</a>
+            </div>
+            <div className="sel-grid">
+              <a className="sel-card" href="/work#raffaele-ciuca">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/2027/raffaele-ciuca-atelier.jpg" alt="Raffaele Ciuca atelier still from the 70th Anniversary shoot" loading="lazy" />
+                <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
+                <h3>Raffaele Ciuca</h3>
+                <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
               </a>
-            ))}
-          </div>
-        </section>
-
-        <section className="hm-wrap hm-sec" id="services">
-          <div className="hm-split hm-mono hm-label">
-            <span>Services, not packages</span>
-            <span>We meet you where you’re at</span>
-          </div>
-          <HomeServices />
-        </section>
-
-        <section className="hm-wrap hm-sec">
-          <p className="hm-mono hm-label">How it works</p>
-          <ol className="hm-steps">
-            {steps.map(([t, d], i) => (
-              <li key={t}>
-                <span className="hm-mono">[ Step {String(i + 1).padStart(2, '0')} ]</span>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="hm-wrap hm-sec">
-          <p className="hm-mono hm-label">Client / @beautyblvd</p>
-          <blockquote className="hm-quote">
-            “Their attention to detail, thorough planning, and strategic guidance made what could have been an overwhelming process feel incredibly organised and manageable.”
-          </blockquote>
-          <p className="hm-mono hm-cite">
-            <span>Angelique Mangion, Beauty Blvd</span>
-            <span>(01) Brand redesign</span><span>(02) Launch strategy</span><span>(03) Content production</span>
-          </p>
-        </section>
-
-        <section className="hm-wrap hm-sec">
-          <div className="hm-team-head">
-            <h2>The people<br />you’ll work with.</h2>
-            <p>A hands-on team that works close and moves quick. No overhead, just people who enjoy building side by side. <a href="/about" className="hm-under">Read our story →</a></p>
-          </div>
-          <ul className="hm-team">
-            {team.map(([n, r, l]) => (
-              <li key={n}>
-                <span className="hm-team-n">{n}</span>
-                <span><span className="hm-mono">{r}</span><span className="hm-team-l">{l}</span></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <LogoWall className="hm-wrap hm-sec" />
-
-        <section className="hm-wrap hm-sec hm-contact" id="contact">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/martindivina.avif" alt="Martin and Divina, MD Media's co-founders" loading="lazy" />
-          <div>
-            <p className="hm-mono hm-label">[ Get in touch ]</p>
-            <h2>Ready to stop being<br />the best-kept secret?</h2>
-            <ol className="hm-expect">
-              {expect.map((e, i) => <li key={i}><span className="hm-mono">{String(i + 1).padStart(2, '0')}</span>{e}</li>)}
-            </ol>
-            <div className="hm-cta">
-              <a className="hm-btn hm-mono" href={CALENDLY}>Book a free strategy call ↗</a>
-              <span>No obligation, no hard sell.</span>
+              <a className="sel-card longines" href="/work#longines">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/2027/longines-wrist.jpg" alt="Longines watch still from the Swatch Group Longines film" loading="lazy" />
+                <div className="kicker">Longines · Swatch Group</div>
+                <h3>Longines</h3>
+                <p>Hero video approved by Switzerland HQ.</p>
+              </a>
             </div>
+          </div>
+        </section>
+
+        <section className="brands">
+          <div className="wrap">
+            <div className="top">
+              <div className="eyebrow">Flagship Brands We Work With</div>
+              <div className="note">Established brands across luxury, events and lifestyle</div>
+            </div>
+            <div className="brand-grid">
+              {BRANDS.map(([n, s, t]) => (
+                <div className="brand" key={n}><div className={`wm ${s}`.trim()}>{n}</div><div className="tag">{t}</div></div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="tiers" id="tiers">
+          {/* the old site's links still land here: /#services (the nav's Services), /#contact (other pages' Contact) */}
+          <span id="services" className="anchor" />
+          <div className="wrap">
+            <div className="sec-head">
+              <div>
+                <div className="eyebrow">Partnerships</div>
+                <h2>Three ways to partner with us.</h2>
+              </div>
+              <p>Ongoing growth partnerships, flagship films, and the brand and web foundations that turn attention into bookings.</p>
+            </div>
+            <div className="tier-grid">
+              <div className="tier feature">
+                <div className="num">( 01 ) · Monthly</div>
+                <h3>Growth Partner Retainer</h3>
+                <div className="price">From $4,500+ ex GST / month</div>
+                <p className="desc">An ongoing partnership for established brands that want consistent production and paid media working toward bookings and revenue.</p>
+                <ul>
+                  <li>Monthly content and campaign production</li>
+                  <li>Paid media strategy and execution</li>
+                  <li>A dedicated senior account lead</li>
+                  <li>Reporting tied to bookings and revenue</li>
+                  <li>Live client portal</li>
+                </ul>
+                <a href="#apply" className="foot">Apply for Q1 2027 ↗</a>
+              </div>
+              <div className="tier">
+                <div className="num">( 02 ) · Project</div>
+                <h3>Flagship Campaign &amp; Documentary</h3>
+                <div className="price">Project-based</div>
+                <p className="desc">Hero films, launches and event productions: the format behind work like the Longines hero video and the Raffaele Ciuca 70th Anniversary documentary.</p>
+                <ul>
+                  <li>Hero films, from concept to delivery</li>
+                  <li>Launches and event productions</li>
+                  <li>Structured approvals at each stage</li>
+                </ul>
+                <a href="/work" className="foot">See flagship films ↗</a>
+              </div>
+              <div className="tier">
+                <div className="num">( 03 ) · Project</div>
+                <h3>Brand &amp; Conversion Web</h3>
+                <div className="price">Project-based</div>
+                <p className="desc">The foundations your content and campaigns point to, designed so attention turns into enquiries and bookings.</p>
+                <ul>
+                  <li>Brand identity</li>
+                  <li>High-converting custom web builds</li>
+                  <li>Designed to convert attention into booked revenue</li>
+                </ul>
+                <a href="#apply" className="foot">Discuss a project ↗</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="machine" id="operate">
+          <div className="wrap">
+            <div className="sec-head">
+              <div>
+                <div className="eyebrow">How We Operate</div>
+                <h2>One Melbourne partner, from first idea to booked revenue.</h2>
+              </div>
+              <p>A dedicated studio, a live client portal, and reporting tied to the commercial result.</p>
+            </div>
+            <div className="mach-grid">
+              <div className="mach">
+                <div className="k">13<small>people</small></div>
+                <h3>A dedicated Melbourne studio</h3>
+                <p>Strategy, production, paid media and creative under one roof, so you never manage five freelancers.</p>
+                <div className="roles">{['Strategy', 'Photo & Video', 'Editing', 'Design', 'Paid Media', 'Client Partner', 'Operations', 'Tech & Systems'].map(r => <span key={r}>{r}</span>)}</div>
+              </div>
+              <div className="mach">
+                <div className="k">Live<small>portal</small></div>
+                <h3>Live client portal</h3>
+                <p>Follow every project from strategy through to launch, in one place.</p>
+                <div className="dash">
+                  <div className="side"><i className="on" /><i /><i /><i /><i /><i /></div>
+                  <div className="main">
+                    <div className="bar"><b>Your project</b><span>Client portal view</span></div>
+                    <div className="stages">
+                      {[['Strategy', 'done', 'Done'], ['Production', 'done', 'Done'], ['Editing', 'done', 'Done'], ['Client Review', 'live', 'In review'], ['Live', 'next', 'Next']].map(([t, c, w], i) => (
+                        <div className="stage" key={t}><span className="n">{i + 1}</span><span>{t}</span><span className={`s ${c}`}>{w}</span></div>
+                      ))}
+                    </div>
+                    <div className="url">app.mdmmarketing.com.au</div>
+                  </div>
+                </div>
+              </div>
+              <div className="mach">
+                <div className="k">Clear<small>reporting</small></div>
+                <h3>Built for commercial accountability</h3>
+                <p>Clear monthly deliverables, structured approvals, and reporting tied to real bookings and revenue.</p>
+                <div className="gov">
+                  {[['Monthly deliverables', 'Agreed with you'], ['Structured approvals', 'At every stage'], ['Performance reporting', 'Bookings and revenue'], ['Client portal', 'Always up to date']].map(([a, b]) => (
+                    <div key={a}><span>{a}</span><span>{b}</span></div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="qual" id="apply">
+          <span id="contact" className="anchor" />
+          <div className="wrap">
+            <div className="sec-head">
+              <div>
+                <div className="eyebrow">Q1 2027 Intake</div>
+                <h2>Apply for a Q1 2027 partnership.</h2>
+              </div>
+              <p>We take on a limited number of new partners each quarter. A short application helps us confirm we&apos;re the right fit before a strategy call.</p>
+            </div>
+            <div className="fit-grid">
+              <div className="fit yes">
+                <h3><span className="ic">[ + ]</span>Who we work best with</h3>
+                <ul>
+                  <li>Established brands ready to scale</li>
+                  <li>Businesses investing $4,500 to $5,000+ ex GST per month</li>
+                  <li>Teams that want one senior partner across strategy, production and paid media</li>
+                  <li>Brands that value clear deliverables, structured approvals and measurable outcomes</li>
+                </ul>
+              </div>
+              <div className="fit no">
+                <h3><span className="ic">[ - ]</span>When we aren&apos;t the right fit</h3>
+                <ul>
+                  <li>One-off content requests without an ongoing growth plan</li>
+                  <li>Monthly investment under $4,500 ex GST</li>
+                  <li>Projects without agreed deliverables</li>
+                  <li>Brands looking for content volume without a growth goal</li>
+                </ul>
+              </div>
+            </div>
+            <ApplyForm />
           </div>
         </section>
       </main>
-
-      <MdFooter />
-    </div>
+      <Footer2027 heading="Ready to scale with a partner who owns the outcome?" />
+    </Site2027>
   )
 }
