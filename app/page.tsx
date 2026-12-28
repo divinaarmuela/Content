@@ -58,6 +58,12 @@ export default function HomePage() {
               <div><b>Limited Q1 2027 intake</b><span>By application</span></div>
             </div>
             <div className="hero-credit">Hero still · Raffaele Ciuca, Armadale · 70th Anniversary photography</div>
+          </div>
+        </header>
+
+        {/* the featured case study, its own section under the full-screen hero (28 Dec 2026) */}
+        <section className="proof-sec">
+          <div className="wrap">
             <div className="proof">
               <div className="proof-photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -81,7 +87,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        </header>
+        </section>
 
         <section className="selected" id="selected-work">
           <div className="wrap">

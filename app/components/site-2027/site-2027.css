@@ -450,3 +450,17 @@ body:has(.h27 .nav.open){overflow:hidden}
   .h27 .nav.open .navlinks{height:calc(100dvh - 84px)}
 }
 .h27 section[id],.h27 .anchor{scroll-margin-top:84px}
+/* THE HERO FILLS THE SCREEN (the owner, 28 Dec 2026: "make it full screen instead, currently it's crowded"): the
+   headline and buttons sit in the middle of the space, the facts at the bottom, with room between */
+.h27 .hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.h27 .hero > .wrap{flex:1;display:flex;flex-direction:column;padding-top:124px;padding-bottom:36px}
+.h27 .hero h1{margin-top:auto;padding-top:40px}
+.h27 .hero .hero-row{margin-top:36px}
+.h27 .hero .hero-meta{margin-top:auto;padding-top:56px}
+@media (max-width:720px){
+  .h27 .hero > .wrap{padding-top:108px}
+  .h27 .hero h1{padding-top:28px}
+  .h27 .hero .hero-meta{padding-top:40px}
+}
+.h27 .proof-sec{background:#0B0B0B;padding:56px 0}
+.h27 .proof-sec .proof{margin-top:0}
