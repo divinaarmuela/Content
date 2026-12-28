@@ -72,7 +72,11 @@ export async function POST(req: Request) {
     providerOptions: answers.provider === 'groq' ? { groq: { reasoningEffort: 'low' } } : undefined,
     // THE EMAIL ENDS THE TURN (the owner, 10 Dec 2026: "two confirmation replies"): the chat's card says what happened,
     // so the model is not asked to say it again
-    stopWhen: [stepCountIs(DEMO_LIMITS.steps), hasToolCall('send_confirmation')],
+    // ONE GO A TURN (the owner's screenshot, 28 Dec 2026: "like?Which dishes…", "order?Your order for Tiramisu…").
+    // Groq's model calls tools it does not have; each failed call started another step that answered again, glued
+    // onto the first with no space, and once invented the whole order. The email already ends the turn, so the demo
+    // never needs a second step.
+    stopWhen: [stepCountIs(1), hasToolCall('send_confirmation')],
     tools: {
       send_confirmation: tool({
         description: 'Email the visitor a confirmation of the booking or enquiry they just finished. Only after they said yes to an email and typed their address in this chat.',
