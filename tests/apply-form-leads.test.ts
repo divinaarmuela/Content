@@ -41,3 +41,12 @@ describe('every application emails hello and contact (28 Dec 2026)', () => {
     expect(route).toContain("cc: 'contact@mdmmarketing.com.au'")
   })
 })
+
+describe('the team email names a Q1 application and its four answers (28 Dec 2026)', () => {
+  it('says so in the subject and header, and lists the answers by question', () => {
+    const route = readFileSync('app/api/submit/route.ts', 'utf8')
+    expect(route).toContain("q1 ? 'Q1 2027 application' : 'New Lead'")
+    expect(route).toContain('q1Answers({ need, budget, timeline })')
+  })
+  it('the chat card offers to apply', () => expect(readFileSync('app/components/SiteAgent.tsx', 'utf8')).toContain('Apply for Q1 2027'))
+})

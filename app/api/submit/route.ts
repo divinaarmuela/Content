@@ -5,6 +5,7 @@ import { table, withRequestCache } from '@/lib/db'
 import { sendSystemEmail } from '../../lib/mailer'
 import { autoIngestLead } from '../../lib/lead-enrichment'
 import { announceAfter } from '@/lib/live'
+import { q1Answers } from '@/app/lib/lead-page-core'
 
 export async function POST(req: NextRequest) {
  return withRequestCache(async () => {
@@ -34,10 +35,17 @@ export async function POST(req: NextRequest) {
          </tr>`
       : ''
 
+  // A Q1 2027 APPLICATION SAYS SO, QUESTION BY QUESTION (the owner, 28 Dec 2026: "what email do hello and contact get
+  // for Q1"): its four answers by name, not folded into Needs and Budget
+  const q1 = q1Answers({ need, budget, timeline })
+  const answerRows = q1
+    ? q1.map(r => row(r.q.toUpperCase(), r.a)).join('')
+    : [row('SERVICE', model), row('NEEDS', need), row('BUDGET', budget), row('TIMING', timeline)].join('')
+
   const teamHtml = `
     <div style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;background:#F4F0E6;color:#0A0A0A;">
       <div style="background:#0A0A0A;padding:20px 32px;border-bottom:3px solid #0057FF;">
-        <p style="font-family:monospace;font-size:11px;letter-spacing:0.15em;color:#8A8A85;margin:0;">// NEW LEAD &middot; MD MEDIA MARKETING</p>
+        <p style="font-family:monospace;font-size:11px;letter-spacing:0.15em;color:#8A8A85;margin:0;">// ${q1 ? 'Q1 2027 APPLICATION' : 'NEW LEAD'} &middot; MD MEDIA MARKETING</p>
       </div>
       <div style="padding:32px;">
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
@@ -45,10 +53,7 @@ export async function POST(req: NextRequest) {
           ${row('EMAIL',    `<a href="mailto:${email}" style="color:#0057FF;">${email}</a>`)}
           ${row('PHONE',    phone)}
           ${row('BUSINESS', biz)}
-          ${row('SERVICE',  model)}
-          ${row('NEEDS',    need)}
-          ${row('BUDGET',   budget)}
-          ${row('TIMING',   timeline)}
+          ${answerRows}
         </table>
       </div>
       <div style="background:#0A0A0A;padding:16px 32px;">
@@ -140,7 +145,7 @@ export async function POST(req: NextRequest) {
       // contact"): named here, not read from GMAIL_USER, which is the sending account and may be neither
       to: 'hello@mdmmarketing.com.au',
       cc: 'contact@mdmmarketing.com.au',
-      subject: `New Lead — ${fname} ${lname} · ${biz}`,
+      subject: `${q1 ? 'Q1 2027 application' : 'New Lead'} — ${fname} ${lname} · ${biz}`,
       html: teamHtml,
       replyTo: email,
     })

@@ -179,10 +179,17 @@ export default function SiteAgent() {
                   <button type="button" className="sa-icon sa-icon-light" onClick={() => setOpen(false)} aria-label="Close">{Icon.close}</button>
                 </div>
                 <p className="sa-hello">Hi there.<br />How can we help?</p>
+                <p className="sa-hello-note">Q1 2027 intake now open</p>
               </div>
               <div className="sa-cards">
                 <button type="button" className="sa-row sa-row-main" onClick={() => setView('chat')}>
                   <span><b>{hasChat ? 'Continue your chat' : 'Chat with us'}</b><small>{hasChat ? 'Pick up where you left off' : 'Our assistant replies straight away'}</small></span>
+                  <span className="sa-row-go">{Icon.go}</span>
+                </button>
+                {/* THE Q1 2027 INTAKE, SECOND ONLY TO THE CHAT (the owner, 28 Dec 2026: "the Ask us anything banner should
+                    mention applying for Q1"): it opens the chat and asks to apply, and the agent takes it from there */}
+                <button type="button" className="sa-row sa-row-q1" disabled={busy || full} onClick={() => { setView('chat'); send('I would like to apply for a Q1 2027 spot') }} data-apply-q1>
+                  <span><b>Apply for Q1 2027</b><small>Limited spots · apply right here in the chat</small></span>
                   <span className="sa-row-go">{Icon.go}</span>
                 </button>
                 {/* THE NAVBAR'S OWN LINKS, IN ITS WORDS AND ITS ORDER (the owner, 3 Dec 2026: "look at this navbar"):
