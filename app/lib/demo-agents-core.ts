@@ -342,9 +342,5 @@ ${p('MD Media · mdmmarketing.com.au', 'margin:24px 0 0;font-size:12px;color:#8a
  *  note the model wrote to itself in brackets — "(waiting for email)", "[sending]" — is taken out of the bubble */
 const STAGE_NOTE = /\s*[([]\s*(?:waiting|awaiting|sending|calling|tool|pause|pending|wait)\b[^)\]]{0,60}[)\]]/gi
 export function demoReplyText(raw: string): string {
-  const t = raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
-  // ONE QUESTION A REPLY (the owner's screenshot, 28 Dec 2026: "menu?What would you like to order?May I have your
-  // first name…?" in one bubble). The model sometimes runs several questions together; the first one is the reply.
-  const first = t.indexOf('?')
-  return first >= 0 && t.indexOf('?', first + 1) >= 0 ? t.slice(0, first + 1).trim() : t
+  return raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
 }

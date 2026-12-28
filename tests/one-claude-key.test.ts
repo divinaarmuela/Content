@@ -20,10 +20,6 @@ describe('one Claude key for the whole app', () => {
 })
 
 import { demoReplyText } from '../app/lib/demo-agents-core'
-describe('a demo reply is one question (28 Dec 2026 screenshot)', () => {
-  it('keeps the first question when several run together', () => {
-    expect(demoReplyText('Sure! What would you like to order from our takeaway menu?What would you like to order?May I have your first name for the order?'))
-      .toBe('Sure! What would you like to order from our takeaway menu?')
-  })
-  it('leaves a one-question reply alone', () => expect(demoReplyText('Hi there! How can I help you today?')).toBe('Hi there! How can I help you today?'))
+describe('a demo reply is never cut (28 Dec 2026)', () => {
+  it('keeps the whole reply', () => expect(demoReplyText('One? Two?')).toBe('One? Two?'))
 })

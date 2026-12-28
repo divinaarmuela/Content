@@ -65,7 +65,11 @@ export async function POST(req: Request) {
     model: answers.provider === 'groq' ? groq(answers.model) : anthropic(answers.model),
     system: demoAgentInstructions(agent, now),
     messages: await convertToModelMessages(messages),
-    maxOutputTokens: DEMO_LIMITS.reply,
+    // GROQ'S MODEL THINKS FIRST, AND THE THINKING COUNTS (the owner's screenshot, 28 Dec 2026: a reply cut off at
+    // "I'm sorry, we"). 220 tokens ran out mid-sentence; it gets room to think, told to think little. The words stay
+    // short because the instructions say so (under 60), not because the cap cuts them.
+    maxOutputTokens: answers.provider === 'groq' ? DEMO_LIMITS.reply * 6 : DEMO_LIMITS.reply,
+    providerOptions: answers.provider === 'groq' ? { groq: { reasoningEffort: 'low' } } : undefined,
     // THE EMAIL ENDS THE TURN (the owner, 10 Dec 2026: "two confirmation replies"): the chat's card says what happened,
     // so the model is not asked to say it again
     stopWhen: [stepCountIs(DEMO_LIMITS.steps), hasToolCall('send_confirmation')],
