@@ -294,7 +294,7 @@ describe('the Q1 2027 intake (the owner, 28 Dec 2026)', () => {
   it('knows the intake, the price and the fit, and sends applicants to the form', () => {
     expect(SITE_AGENT_FACTS).toContain('Q1 2027')
     expect(SITE_AGENT_FACTS).toContain('$4,500+ ex GST a month')
-    expect(SITE_AGENT_FACTS).toContain('apply right here in the chat')
+    expect(SITE_AGENT_FACTS).toContain('apply in this chat')
   })
   it('draws /#apply as a link', () => {
     expect(linkParts('Apply at /#apply.')).toEqual([{ text: 'Apply at ' }, { text: '/#apply', href: '/#apply' }, { text: '.' }])

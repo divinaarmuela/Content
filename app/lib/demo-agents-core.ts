@@ -212,6 +212,7 @@ export function demoAgentInstructions(agent: DemoAgent, now: string): string {
     `Right now it is ${now} in Melbourne.`,
     '',
     'RULES',
+    '- ONE question per reply, never two. Ask it, then stop and wait for the answer.',
     '- Answer only from the FACTS below. If something is not there, say you would pass that to the team, and carry on. Never invent a price, a time, a person or a policy.',
     '- Keep every reply short: one to three sentences, under 60 words. Plain text only: no markdown, no lists, no headings, no emoji.',
     '- Ask one question at a time. Sound like a helpful person at the front desk.',
@@ -341,5 +342,9 @@ ${p('MD Media · mdmmarketing.com.au', 'margin:24px 0 0;font-size:12px;color:#8a
  *  note the model wrote to itself in brackets — "(waiting for email)", "[sending]" — is taken out of the bubble */
 const STAGE_NOTE = /\s*[([]\s*(?:waiting|awaiting|sending|calling|tool|pause|pending|wait)\b[^)\]]{0,60}[)\]]/gi
 export function demoReplyText(raw: string): string {
-  return raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
+  const t = raw.replace(STAGE_NOTE, '').replace(/[ \t]+\n/g, '\n').trim()
+  // ONE QUESTION A REPLY (the owner's screenshot, 28 Dec 2026: "menu?What would you like to order?May I have your
+  // first name…?" in one bubble). The model sometimes runs several questions together; the first one is the reply.
+  const first = t.indexOf('?')
+  return first >= 0 && t.indexOf('?', first + 1) >= 0 ? t.slice(0, first + 1).trim() : t
 }

@@ -223,6 +223,9 @@ export async function POST(req: Request) {
   void result.consumeStream()
   return result.toUIMessageStreamResponse({
     originalMessages: messages,
+    // THE REAL REASON, NOT "An error occurred" (28 Dec 2026: the chat failed and nobody could see why). The AI
+    // service's own message, cut short; it never carries a key. The chat still shows its own friendly words.
+    onError: (e) => { console.error('site agent:', e); return `AI error: ${String((e as Error)?.message ?? e).slice(0, 200)}` },
     onFinish: async ({ messages: all }) => {
       if (dry) return
       try {
