@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const answers = demoAgentModel({
-    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, GROQ_API_KEY: process.env.GROQ_API_KEY,
+    ANTHROPIC_API_KEY: process.env.ANT_API_KEY || process.env.ANTHROPIC_API_KEY, GROQ_API_KEY: process.env.GROQ_API_KEY,
     DEMO_AGENTS_PROVIDER: process.env.DEMO_AGENTS_PROVIDER, DEMO_AGENTS_GROQ_MODEL: process.env.DEMO_AGENTS_GROQ_MODEL,
   })
   if (!answers) return NextResponse.json({ error: 'The demos are not switched on' }, { status: 503 })

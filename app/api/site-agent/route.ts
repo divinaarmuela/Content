@@ -54,7 +54,7 @@ const leadFields = {
 export async function POST(req: Request) {
   // Claude, or Groq when it is asked for and has a key (site-agent-core siteAgentModel). Each variable is spelled out.
   const answers = siteAgentModel({
-    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, GROQ_API_KEY: process.env.GROQ_API_KEY,
+    ANTHROPIC_API_KEY: process.env.ANT_API_KEY || process.env.ANTHROPIC_API_KEY, GROQ_API_KEY: process.env.GROQ_API_KEY,
     SITE_AGENT_PROVIDER: process.env.SITE_AGENT_PROVIDER, SITE_AGENT_GROQ_MODEL: process.env.SITE_AGENT_GROQ_MODEL,
   })
   if (!answers) return NextResponse.json({ error: 'The chat is not switched on' }, { status: 503 })
