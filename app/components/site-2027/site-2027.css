@@ -435,3 +435,5 @@
 }
 body:has(.h27 .nav.open) .sa{display:none}
 body:has(.h27 .nav.open){overflow:hidden}
+/* no zoom on the phone while typing (the owner, 28 Dec 2026): iOS zooms into any field under 16px */
+.h27 .form-fields input{font-size:16px}
