@@ -3,6 +3,8 @@ import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import ScrollObserver from '../components/ScrollObserver'
 import ClinicResults from '../components/site-2027/ClinicResults'
+import SiteMedia from '../components/SiteMedia'
+import type { CaseNumbers } from '../work/caseNumbers'
 import type { CaseStudySection, CaseStudyVideo } from '../lib/case-studies-core'
 import type { Faq } from '../lib/schema-core'
 
@@ -32,6 +34,24 @@ export type CaseStudyView = {
   results?: 'luxe'
   faqs?: readonly Faq[]
   related?: readonly (readonly [string, string])[]
+  /** where the page sits: Case studies by default; the /work pages say Work */
+  crumb?: readonly [string, string]
+  /** any picture or film across the page under the title, kept in its own shape (a /work project's hero) */
+  heroMedia?: string | null
+  /** a /work project's figures (app/work/caseNumbers.ts) */
+  numbers?: CaseNumbers | null
+  /** a /work project's result line and what changed */
+  result?: { headline: string | null; lines: string[] } | null
+  next?: { name: string; href: string } | null
+}
+
+const isVideo = (src: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src)
+
+/** a picture, or a silent looping film when the CMS gave a video */
+function Pic({ src, alt, className }: { src: string; alt: string; className: string }) {
+  if (isVideo(src)) return <video src={src} autoPlay muted loop playsInline preload="metadata" aria-label={alt} className={className} />
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} loading="lazy" decoding="async" className={className} />
 }
 
 type Img = NonNullable<CaseStudySection['images']>[number]
@@ -58,16 +78,12 @@ function Strip({ videos }: { videos: CaseStudyVideo[] }) {
 /** Pictures across the page: one fills it, two sit side by side, more make a tidy grid. */
 function Gallery({ images }: { images: Img[] }) {
   if (images.length === 1) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={images[0].src} alt={images[0].alt} loading="lazy" decoding="async" className="block max-h-[88vh] w-full rounded-2xl object-cover" />
-    )
+    return <Pic src={images[0].src} alt={images[0].alt} className="block max-h-[88vh] w-full rounded-2xl object-cover" />
   }
   return (
     <div className={`grid gap-3 sm:gap-4 ${images.length === 2 ? 'sm:grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'}`}>
       {images.map(img => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={img.src} src={img.src} alt={img.alt} loading="lazy" decoding="async"
+        <Pic key={img.src} src={img.src} alt={img.alt}
           className={`block w-full rounded-2xl object-cover ${images.length === 2 ? 'aspect-[4/5]' : 'aspect-[3/4]'}`} />
       ))}
     </div>
@@ -122,8 +138,7 @@ function Section({ s, flip }: { s: CaseStudySection; flip: boolean }) {
         </div>
         {beside && (
           <div className={`lg:col-span-5 ${flip ? 'lg:order-1 lg:col-start-1' : 'lg:col-start-8'}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={beside.src} alt={beside.alt} loading="lazy" decoding="async" className="block w-full rounded-2xl object-cover lg:sticky lg:top-28" />
+            <Pic src={beside.src} alt={beside.alt} className="block max-h-[85vh] w-full rounded-2xl object-cover lg:sticky lg:top-28" />
           </div>
         )}
       </div>
@@ -132,6 +147,8 @@ function Section({ s, flip }: { s: CaseStudySection; flip: boolean }) {
     </section>
   )
 }
+
+const CRUMB = ['Case studies', '/case-studies'] as const
 
 export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph: React.ReactNode }) {
   return (
@@ -142,7 +159,7 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
         {/* ── TITLE ── */}
         <header className={`${WRAP} pb-[clamp(40px,7vh,90px)] pt-32 sm:pt-40`}>
           <div className={`${SANS} flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-cream/55`}>
-            <a href="/case-studies" className="text-cream/55 no-underline transition-colors hover:text-cream">Case studies</a>
+            <a href={(v.crumb ?? CRUMB)[1]} className="text-cream/55 no-underline transition-colors hover:text-cream">{(v.crumb ?? CRUMB)[0]}</a>
             <span aria-hidden>/</span>
             <span className="text-cream/80">{v.client}</span>
             {v.dateLabel && <><span aria-hidden>·</span><span>{v.dateLabel}</span></>}
@@ -171,6 +188,10 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
           <div className="relative aspect-[16/9] max-h-[92vh] w-full overflow-hidden bg-cream/[0.04]">
             <video src={v.heroVideo.src} poster={v.heroVideo.poster} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
           </div>
+        ) : v.heroMedia ? (
+          <div className="flex w-full justify-center bg-cream/[0.03]">
+            <SiteMedia src={v.heroMedia} alt={v.client} adapt className="block max-h-[92vh] w-auto max-w-full object-contain" />
+          </div>
         ) : v.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.cover.src} alt={v.cover.alt} className="block max-h-[92vh] w-full object-cover" />
@@ -189,7 +210,57 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
           </section>
         )}
 
+        {v.numbers && (
+          <section className={`${WRAP} pt-[clamp(56px,9vh,120px)]`} aria-label="The numbers">
+            <div className="grid gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <h2 className={H2}>{v.numbers.heading.join(' ')}</h2>
+                <p className={`mt-4 ${BODY}`}>{v.numbers.intro}</p>
+              </div>
+              <div className="lg:col-span-8">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {v.numbers.headline.map(n => (
+                    <div key={n.label} className="rounded-2xl border border-cream/15 bg-cream/[0.04] p-6">
+                      <p className="m-0 font-lamah font-medium leading-none tracking-[-0.04em] text-cream text-[clamp(2.6rem,5vw,4.2rem)]">{n.value}</p>
+                      <p className={`m-0 mt-4 ${SANS} text-[15px] text-cream/65`}>{n.label}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {v.numbers.detail.map(n => (
+                    <div key={n.label} className="rounded-2xl border border-cream/10 p-5">
+                      <p className="m-0 font-lamah font-medium leading-none tracking-[-0.02em] text-cream text-[clamp(1.6rem,2.6vw,2.2rem)]">{n.value}</p>
+                      <p className={`m-0 mt-2 ${SANS} text-sm text-cream/55`}>{n.label}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className={`mt-4 ${SANS} text-[13px] leading-[1.55] text-cream/40`}>{v.numbers.source}</p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {v.sections.map((s, i) => <Section key={i} s={s} flip={i % 2 === 1} />)}
+
+        {v.result && (v.result.headline || v.result.lines.length > 0) && (
+          <section className={`${WRAP} py-[clamp(48px,8vh,110px)]`} aria-label="The result">
+            <div className="grid gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <h2 className={`mb-6 ${H2}`}>The result</h2>
+                {v.result.headline && <p className="m-0 font-lamah font-medium leading-[1.1] tracking-[-0.025em] text-cream text-[clamp(1.8rem,3.6vw,3rem)]">{v.result.headline}</p>}
+              </div>
+              {v.result.lines.length > 0 && (
+                <ol className={`m-0 list-none p-0 lg:col-span-6 lg:col-start-7 ${BODY}`}>
+                  {v.result.lines.map((t, i) => (
+                    <li key={t} className="grid grid-cols-[2.25rem_1fr] gap-3 border-t border-cream/15 py-4 last:border-b">
+                      <span className="text-cream/40">{i + 1}</span><span className="text-cream/85">{t}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* ── QUESTIONS ── */}
         {v.faqs && v.faqs.length > 0 && (
@@ -215,7 +286,7 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
           <div className={WRAP}>
             {v.related && v.related.length > 0 && (
               <>
-                <p className={`m-0 mb-4 ${SANS} text-[13px] font-medium text-cream/45`}>The services behind this work</p>
+                {(v.crumb ?? CRUMB)[1] !== '/work' && <p className={`m-0 mb-4 ${SANS} text-[13px] font-medium text-cream/45`}>The services behind this work</p>}
                 <div className="flex flex-wrap gap-2">
                   {v.related.map(([label, href]) => (
                     <a key={href} href={href} className={`rounded-full border border-cream/20 bg-cream/[0.06] px-4 py-2 ${SANS} text-sm font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}>{label} →</a>
@@ -223,13 +294,19 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
                 </div>
               </>
             )}
+            {v.next && (
+              <a href={v.next.href} className="group mt-12 block no-underline">
+                <span className={`block ${SANS} text-[13px] font-medium text-cream/45`}>Next case study</span>
+                <span className="mt-2 block font-lamah font-medium text-cream leading-[1] tracking-[-0.03em] text-[clamp(1.8rem,4.5vw,3.4rem)] transition-opacity group-hover:opacity-70">{v.next.name} →</span>
+              </a>
+            )}
             <p className="mt-14 max-w-[18ch] font-lamah font-medium text-cream leading-[1.02] tracking-[-0.035em] text-[clamp(2rem,4.5vw,3.8rem)]">Want results like these in 2027?</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="/#apply" className={`inline-flex items-center gap-2 rounded-full border border-cream bg-cream px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-ink no-underline ${INVERT} visited:text-ink hover:bg-transparent hover:text-cream`}>
                 Apply for a Q1 2027 spot <span aria-hidden="true">→</span>
               </a>
-              <a href="/case-studies" className={`inline-flex items-center rounded-full border border-cream/20 bg-cream/[0.06] px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}>
-                All case studies
+              <a href={(v.crumb ?? CRUMB)[1]} className={`inline-flex items-center rounded-full border border-cream/20 bg-cream/[0.06] px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}>
+                {(v.crumb ?? CRUMB)[1] === '/work' ? 'All work' : 'All case studies'}
               </a>
             </div>
           </div>
