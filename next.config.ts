@@ -2,6 +2,9 @@ import type { NextConfig } from 'next'
 import { mediaRewrite } from './app/lib/media-fallback-core'
 
 const nextConfig: NextConfig = {
+  // THE TYPE CHECK RUNS ONCE, BEFORE THE PUSH (the owner, 28 Dec 2026: "why is the push taking 5 minutes"): `npx tsc
+  // --noEmit` gates every push, so the build does not repeat it; that repeat was most of Vercel's build time
+  typescript: { ignoreBuildErrors: true },
   // pdfkit ships its font metrics (.afm) as data files and resolves them via
   // runtime paths. Bundling rewrites those paths (producing errors like
   // "ENOENT ... C:\ROOT\...\Helvetica.afm"), so keep it external and let it
