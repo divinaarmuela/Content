@@ -39,7 +39,7 @@ export default function Reviews2027() {
               <blockquote>{r.text}</blockquote>
               <figcaption>
                 <span className="rv-av" style={{ background: r.color }} aria-hidden>{r.name[0]}</span>
-                <span className="rv-who"><b>{r.name}</b><small>{r.meta} · {r.when}</small></span>
+                <span className="rv-who"><b>{r.name}</b><small>{r.meta}</small></span>
                 <span className="rv-g" title="Google review"><GoogleG /></span>
               </figcaption>
             </figure>
