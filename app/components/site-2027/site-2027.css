@@ -647,3 +647,8 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .nav .cta:hover{background:#fff;color:var(--bg)}
 .h27 .btn-ghost{background:rgba(20,20,20,.35);border:1px solid rgba(255,255,255,.28);color:var(--cream)}
 .h27 .btn-ghost:hover{background:rgba(20,20,20,.5);border-color:rgba(255,255,255,.6)}
+/* hover inverts the colours (the owner, 29 Dec 2026) */
+.h27 .btn-light:hover,.h27 .btn-dark:hover,.h27 .nav .cta:hover{background:transparent;color:var(--cream);border-color:var(--cream)}
+.h27 .nav .cta{border:1px solid var(--cream)}
+.h27 .btn-ghost:hover{background:var(--cream);color:var(--bg);border-color:var(--cream)}
+.h27 .btn,.h27 .nav .cta{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
