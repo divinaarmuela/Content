@@ -44,6 +44,7 @@ import MetaPixel from "./MetaPixel";
 import UtmPassthrough from "./UtmPassthrough";
 import SiteAgent from "./components/SiteAgent";
 import MediaFallback from './components/MediaFallback'
+import ResumeVideos from './components/ResumeVideos'
 
 // shipped with the app, not fetched from Google at build time (30 Sep 2026 — see components/lama/fonts.ts)
 const geist = localFont({ src: '../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2', weight: '100 900', variable: '--font-sans', display: 'swap' })
@@ -70,6 +71,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteAgent />
           {/* a stored picture or video that will not load from storage is asked for again through our own site */}
           <MediaFallback publicBase={process.env.R2_PUBLIC_BASE_URL ?? null} />
+          {/* a silent looping film the browser paused while the tab was hidden plays again on return */}
+          <ResumeVideos />
         </body>
       </html>
   )
