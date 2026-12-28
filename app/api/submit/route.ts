@@ -136,7 +136,9 @@ export async function POST(req: NextRequest) {
   let emailOk = true
   try {
     await sendSystemEmail({
-      to: process.env.GMAIL_USER ?? 'hello@mdmmarketing.com.au',
+      // EVERY WEBSITE LEAD AND Q1 APPLICATION TO BOTH (the owner, 28 Dec 2026: "make sure the Q1 goes to hello and
+      // contact"): named here, not read from GMAIL_USER, which is the sending account and may be neither
+      to: 'hello@mdmmarketing.com.au',
       cc: 'contact@mdmmarketing.com.au',
       subject: `New Lead — ${fname} ${lname} · ${biz}`,
       html: teamHtml,

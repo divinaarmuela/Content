@@ -33,3 +33,11 @@ describe('the lead page shows the four answers (28 Dec 2026: "where is the answe
   })
   it('the lead page draws it', () => expect(readFileSync('app/dashboard/leads/[id]/LeadPage.tsx', 'utf8')).toContain('Q1 2027 application'))
 })
+
+describe('every application emails hello and contact (28 Dec 2026)', () => {
+  it('names both, never only the sending account', () => {
+    const route = readFileSync('app/api/submit/route.ts', 'utf8')
+    expect(route).toContain("to: 'hello@mdmmarketing.com.au'")
+    expect(route).toContain("cc: 'contact@mdmmarketing.com.au'")
+  })
+})
