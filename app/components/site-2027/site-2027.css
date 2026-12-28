@@ -656,7 +656,7 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .cr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .h27 .cr-card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
 .h27 .cr-l{font-size:13px;color:var(--cream-80)}
-.h27 .cr-d{font-family:var(--display);font-size:26px;font-weight:500;letter-spacing:-.02em;color:#3ecf6e;line-height:1.15}
+.h27 .cr-d{font-family:var(--display);font-size:26px;font-weight:500;letter-spacing:-.02em;color:var(--cream);line-height:1.15}
 .h27 .cr-r{font-size:13px;color:var(--muted)}
 .h27 .cr-lead{font-size:16px;line-height:1.55;color:var(--cream-80)}
 .h27 .cr-lead b{color:var(--cream);font-weight:500}
