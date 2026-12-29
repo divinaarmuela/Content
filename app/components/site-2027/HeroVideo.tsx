@@ -21,7 +21,7 @@ export default function HeroVideo() {
     return () => { v.removeEventListener('playing', show); v.removeEventListener('timeupdate', show) }
   }, [])
   return (
-    <video ref={ref} src={SHOWREEL.src} autoPlay muted loop playsInline preload="auto"
+    <video ref={ref} src={SHOWREEL.src} autoPlay muted loop playsInline preload="auto" aria-label="MD Media showreel: our films and campaign shoots"
       style={{ opacity: on ? 1 : 0, transition: 'opacity .9s ease' }} />
   )
 }

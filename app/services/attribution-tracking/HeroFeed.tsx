@@ -56,7 +56,7 @@ export default function HeroFeed() {
         <ol className="hf-feed">
           {[...shown].reverse().slice(0, 3).map(o => (
             <li key={o.id}>
-              <span className={`hf-logo hf-${o.ch}`}><img src={icon(o.ch)} alt="" width={18} height={18} /></span>
+              <span className={`hf-logo hf-${o.ch}`}><img src={icon(o.ch)} alt={`${CHANNELS.find(c => c.id === o.ch)?.name ?? o.ch} logo`} width={18} height={18} /></span>
               <div><b>Order #{o.id}</b><small>{o.via}</small></div>
               <span className="hf-val">${o.value}</span>
             </li>
@@ -66,7 +66,7 @@ export default function HeroFeed() {
         <div className="hf-split">
           {totals.map(c => (
             <div key={c.id} className="hf-row">
-              <span className={`hf-logo hf-sm hf-${c.id}`}><img src={c.icon} alt="" width={13} height={13} /></span>
+              <span className={`hf-logo hf-sm hf-${c.id}`}><img src={c.icon} alt={`${c.name} logo`} width={13} height={13} /></span>
               <span className="hf-name">{c.name}</span>
               <span className="hf-bar"><i className={`hf-${c.id}`} style={{ width: `${(c.sum / max) * 100}%` }} /></span>
               <span className="hf-sum">${c.sum}</span>

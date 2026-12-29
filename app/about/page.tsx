@@ -36,7 +36,7 @@ export default function AboutPage() {
       <header style={{ position: 'relative', minHeight: '78vh', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '140px clamp(20px, 4vw, 52px) clamp(48px, 7vh, 90px)', overflow: 'hidden' }}>
         <div className={styles.drift} style={{ position: 'absolute', inset: 0, zIndex: 0, opacity: 0.4 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={HERO_IMG} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <img src={HERO_IMG} alt="The MD Media team" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
         <div style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(180deg, rgba(11,11,11,0.6) 0%, rgba(11,11,11,0.5) 50%, #0B0B0B 100%)' }} />
         <div style={{ position: 'relative', zIndex: 3, width: '100%' }}>

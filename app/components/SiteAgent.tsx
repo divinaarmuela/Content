@@ -324,7 +324,7 @@ export default function SiteAgent() {
           <span className="sa-duo" aria-hidden onClick={() => { dismissNudge(); setOpen(true); if (hasChat) setView('chat') }}>
             <picture>
               <source media="(prefers-reduced-motion: reduce)" srcSet="/agent/founders-still.png" />
-              <img src="/agent/founders.webp" alt="" width={240} height={156} decoding="async" />
+              <img src="/agent/founders.webp" alt="MD Media's founders, ready to chat" width={240} height={156} decoding="async" />
             </picture>
           </span>
         )}

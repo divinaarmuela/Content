@@ -18,6 +18,9 @@ export const metadata: Metadata = {
 // case-study links follow the CMS: refresh at most every 5 minutes
 export const revalidate = 300
 
+/** what each card's photo shows (the photo is a background, so it is named here for screen readers) */
+const WORK_PHOTO_ALT: Record<string, string> = {"pmi": "Finalists at the PMI Australia Project Management Achievement Awards", "longines": "Longines watch campaign film still", "park-noire": "Park Noire menswear campaign", "pattons": "Pattons fabric structures at the Australian Open at dusk"}
+
 type Proj = { id: string; n: string; kind: string; v: string; big: string; bigStyle?: string; bigSize?: number; cap: string; cat: string; title: string; what: string; slug?: string }
 const MAIN: Proj[] = [
   { id: 'pmi', n: '01', kind: 'Event Production', v: 'v-pmi', big: 'PMI', cap: 'Flagship Event Production', cat: 'PMI', title: 'Flagship Event Production', what: 'Hero event highlights film capturing Melbourne’s premier project management awards and leadership summit.', slug: 'pmi' },
@@ -56,7 +59,7 @@ export default async function WorkPage() {
               const alt = i % 2 === 1
               return (
                 <article className={`proj${alt ? ' alt' : ''}`} id={p.id} key={p.id}>
-                  <div className={`visual ${p.v} has-photo${p.id === 'longines' || p.id === 'park-noire' ? ' has-film' : ''}`}>
+                  <div className={`visual ${p.v} has-photo${p.id === 'longines' || p.id === 'park-noire' ? ' has-film' : ''}`} role="img" aria-label={WORK_PHOTO_ALT[p.id] ?? `${p.cat}, ${p.title}`}>
                     {p.id === 'longines' && <Film2027 film="longines" />}
                     {p.id === 'park-noire' && <Film2027 film="park" />}
                     <div className="idx"><span>( {p.n} ) {p.kind}</span><span className="badge">Featured</span></div>
@@ -74,7 +77,7 @@ export default async function WorkPage() {
 
             <div className="next-grid">
               <article className="proj" id="raffaele-ciuca">
-                <div className="visual v-rc has-photo has-film">
+                <div className="visual v-rc has-photo has-film" role="img" aria-label="The Raffaele Ciuca Bridal boutique in Armadale at dusk">
                   <Film2027 film="rc" />
                   <div className="idx"><span>( 05 ) Documentary</span><span className="badge">Featured</span></div>
                   <div><div className="big serif" style={{ fontSize: 34 }}>Raffaele Ciuca</div><div className="cap">70th Anniversary Heritage Documentary &amp; Campaign</div></div>
@@ -90,7 +93,7 @@ export default async function WorkPage() {
               </article>
 
               <article className="proj" id="clinic">
-                <div className="visual v-clinic has-photo">
+                <div className="visual v-clinic has-photo" role="img" aria-label="A treatment at Melbourne Laser & Skin Clinic, photographed by MD Media">
                   <div className="idx"><span>( 06 ) Campaign</span><span className="badge">Featured</span></div>
                   <div><div className="big light" style={{ fontSize: 32 }}>Melbourne Laser &amp; Skin Clinic</div><div className="cap">Performance Content &amp; Paid Acquisition</div></div>
                 </div>

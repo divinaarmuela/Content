@@ -96,7 +96,7 @@ function CreditFilm({ on }: { on: On }) {
           return (
             <div key={n} className={`f-stop${p >= i + 1 ? ' hit' : ''}${i === 3 ? ' buy' : ''}${credited ? ' credited' : ''}`} style={{ top: px(i * ROW) }}>
               <span className="f-node" />
-              <span className="f-stop-t"><small>{day}</small><img className="f-logo" src={`/brand-icons/${logo}.svg`} alt="" width={14} height={14} />{n}</span>
+              <span className="f-stop-t"><small>{day}</small><img className="f-logo" src={`/brand-icons/${logo}.svg`} alt={logoAlt(logo)} width={14} height={14} />{n}</span>
               {i < 3 && <b className="f-amt">{p >= 5 ? `$${m.to[i]}` : '$0'}</b>}
               {i === 3 && <b className={`f-amt f-buyamt${p >= 4 ? ' show' : ''}`}>$300</b>}
             </div>
@@ -182,8 +182,8 @@ function ReportsFilm({ on }: { on: On }) {
   return (
     <div className={`f-rec p${p}`}>
       <div className="f-claims">
-        <div className="f-claim meta"><small><img src="/brand-icons/meta.svg" alt="" width={13} height={13} />Meta Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
-        <div className="f-claim google"><small><img src="/brand-icons/googleads.svg" alt="" width={13} height={13} />Google Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
+        <div className="f-claim meta"><small><img src="/brand-icons/meta.svg" alt="Meta logo" width={13} height={13} />Meta Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
+        <div className="f-claim google"><small><img src="/brand-icons/googleads.svg" alt="Google Ads logo" width={13} height={13} />Google Ads says</small><b>1 purchase</b><span>$300 · order DEMO-1042</span></div>
       </div>
       <div className="f-match"><span>Same order ID</span></div>
       <div className="f-total">
@@ -195,13 +195,20 @@ function ReportsFilm({ on }: { on: On }) {
   )
 }
 
+/** the tool each little logo stands for, for screen readers and image search */
+const LOGO_NAMES: Record<string, string> = {
+  meta: 'Meta', google: 'Google', googleads: 'Google Ads', gmail: 'Gmail', tiktok: 'TikTok', shopify: 'Shopify', linkedin: 'LinkedIn',
+  reddit: 'Reddit', googleanalytics: 'Google Analytics', googletagmanager: 'Google Tag Manager', microsoftclarity: 'Microsoft Clarity',
+}
+function logoAlt(slug: string): string { return `${LOGO_NAMES[slug] ?? slug} logo` }
+
 /* ───────── 05 · lead quality ───────── */
 function LeadsFilm({ on }: { on: On }) {
   // 0 empty · 1 leads pour in, Meta looks cheaper · 2 the ones that don't qualify fall away · 3 the sum: $600 ÷ qualified · 4 the verdict
   const { p } = useFilm(on, [400, 1800, 1700, 1500, 3000])
   const side = (name: string, logo: string, n: number, q: number, per: string, cost: string, win: boolean) => (
     <div className={`f-side${p >= 4 ? (win ? ' win' : ' lose') : ''}`}>
-      <p className="f-side-h"><img src={`/brand-icons/${logo}.svg`} alt="" width={15} height={15} /><b>{name}</b></p>
+      <p className="f-side-h"><img src={`/brand-icons/${logo}.svg`} alt={logoAlt(logo)} width={15} height={15} /><b>{name}</b></p>
       <div className="f-pile">
         {Array.from({ length: n }, (_, i) => {
           const qual = i < q

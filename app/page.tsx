@@ -54,7 +54,7 @@ export default function HomePage() {
       <main>
         <header className="hero">
           {/* THE HERO IS THE SHOWREEL IN COLOUR (the owner, 28 Dec 2026: the old site's hero, not grey) */}
-          <div className="hero-video" aria-hidden>
+          <div className="hero-video">
             <HeroVideo />
           </div>
           <div className="wrap">
@@ -117,7 +117,7 @@ export default function HomePage() {
               <a className="sel-card" href="/case-studies/raffaele-ciuca-70-years">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/raffaele-ciuca-atelier.jpg" alt="Raffaele Ciuca atelier still from the 70th Anniversary shoot" loading="lazy" />
-                <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+                <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-label="Preview of the Raffaele Ciuca 70th Anniversary film" />
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
@@ -127,7 +127,7 @@ export default function HomePage() {
               <a className="sel-card longines" href="/work#longines">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/longines-wrist.jpg" alt="Longines watch still from the Swatch Group Longines film" loading="lazy" />
-                <video className="card-video" src={FILMS.longines.preview} poster={FILMS.longines.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+                <video className="card-video" src={FILMS.longines.preview} poster={FILMS.longines.poster} autoPlay muted loop playsInline preload="metadata" aria-label="Preview of the Longines campaign film" />
                 <div className="kicker">Longines · Swatch Group</div>
                 <h3>Longines</h3>
                 <p>Hero video approved by Switzerland HQ.</p>

@@ -443,7 +443,7 @@ export default function AsciiHands({
           data-reveal={diagonal ? 'down' : undefined}
           style={diagonal ? { position: 'absolute', right: '20%', top: '-6%', width: '23%', maxWidth: 'none' } : undefined}
         >
-          <img className="ascii-hand" src="/hands/hand-left.jpg" alt="" />
+          <img className="ascii-hand" src="/hands/hand-left.jpg" alt="A hand reaching in from the left" />
           <canvas />
         </div>
       )}
@@ -455,7 +455,7 @@ export default function AsciiHands({
           data-reveal={diagonal ? 'up' : undefined}
           style={diagonal ? { position: 'absolute', right: '0%', bottom: '-6%', width: '23%', maxWidth: 'none' } : undefined}
         >
-          <img className="ascii-hand" src="/hands/hand-right.jpg" alt="" />
+          <img className="ascii-hand" src="/hands/hand-right.jpg" alt="A hand reaching in from the right" />
           <canvas />
         </div>
       )}

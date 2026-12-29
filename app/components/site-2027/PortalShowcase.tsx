@@ -26,6 +26,15 @@ const IMG = {
   f: '/2027/raffaele-ciuca-armadale.jpg',
 }
 
+const ALT: Record<string, string> = {
+  [IMG.a]: 'Raffaele Ciuca atelier still',
+  [IMG.b]: 'Longines watch still',
+  [IMG.c]: 'Park Noire menswear campaign',
+  [IMG.d]: 'Melbourne Laser & Skin Clinic treatment still',
+  [IMG.e]: 'PMI Australia awards finalists',
+  [IMG.f]: 'The Raffaele Ciuca Bridal boutique in Armadale',
+}
+
 function Chip({ tone, children }: { tone: 'ok' | 'wait' | 'live' | 'note'; children: React.ReactNode }) {
   return <span className={`ps-chip ps-${tone}`}>{children}</span>
 }
@@ -49,7 +58,7 @@ function ShootBrief() {
         </div>
         <div className="ps-mood">
           <span className="ps-lbl">The look</span>
-          <div className="ps-mood-grid">{[IMG.a, IMG.f, IMG.b].map(src => <img key={src} src={src} alt="" loading="lazy" />)}</div>
+          <div className="ps-mood-grid">{[IMG.a, IMG.f, IMG.b].map(src => <img key={src} src={src} alt={ALT[src] ?? 'Mood board picture'} loading="lazy" />)}</div>
         </div>
       </div>
       <div className="ps-actions">
@@ -68,7 +77,7 @@ function Editing() {
         {state === 'ok' ? <Chip tone="ok">Approved</Chip> : state === 'change' ? <Chip tone="note">Change asked</Chip> : <Chip tone="wait">In your review</Chip>}</div>
       <div className="ps-edit">
         <div className="ps-player">
-          <img src={IMG.f} alt="" loading="lazy" />
+          <img src={IMG.f} alt="Hero film frame: the Raffaele Ciuca Bridal boutique in Armadale" loading="lazy" />
           <span className="ps-play" />
           <div className="ps-scrub"><i style={{ width: '38%' }} /><em style={{ left: '22%' }} /><em style={{ left: '61%' }} /></div>
           <span className="ps-time">0:23 / 1:00</span>
@@ -102,7 +111,7 @@ function Designing() {
       <div className="ps-design">
         {items.map((it, i) => (
           <div key={it.t} className="ps-tile">
-            <img src={it.src} alt="" loading="lazy" />
+            <img src={it.src} alt={`Graphic for review: ${it.t}`} loading="lazy" />
             <div className="ps-tile-b">
               <b>{it.t}</b>
               {ok[i] ? <Chip tone="ok">Approved</Chip>
@@ -134,7 +143,7 @@ function Scheduling() {
             <span className="ps-dn">{d} <b>{9 + i}</b></span>
             {(posts[i] ?? []).map(p => (
               <div key={p.n + p.t} className={`ps-post ps-p-${p.s}`}>
-                <img src={p.img} alt="" loading="lazy" />
+                <img src={p.img} alt={`Scheduled post: ${p.n}, ${p.t}`} loading="lazy" />
                 <div><b>{p.n} · {p.t}</b><small>{word[p.s]}</small></div>
               </div>
             ))}

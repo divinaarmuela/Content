@@ -193,7 +193,7 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
           <div className="px-1.5"><Strip videos={v.heroVideos} /></div>
         ) : v.heroVideo ? (
           <div className="relative aspect-[16/9] max-h-[92vh] w-full overflow-hidden bg-cream/[0.04]">
-            <video src={v.heroVideo.src} poster={v.heroVideo.poster} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+            <video src={v.heroVideo.src} poster={v.heroVideo.poster} autoPlay muted loop playsInline preload="metadata" aria-label={`${v.client}: ${v.kicker}`} className="absolute inset-0 h-full w-full object-cover" />
           </div>
         ) : v.heroMedia ? (
           <div className="flex w-full justify-center bg-cream/[0.03]">

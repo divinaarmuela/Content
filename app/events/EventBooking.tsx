@@ -264,7 +264,7 @@ export default function EventBooking() {
                 }}>
                 {c.image_url && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.image_url} alt="" aria-hidden
+                  <img src={c.image_url} alt={c.name}
                     style={{ width: 92, height: 64, objectFit: 'contain', flexShrink: 0, background: 'rgba(255,255,255,0.04)' }} />
                 )}
                 <span style={{ flex: 1, minWidth: 0 }}>

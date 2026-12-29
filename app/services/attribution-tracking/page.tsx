@@ -135,7 +135,7 @@ export default function AttributionTrackingPage() {
               <ul className="at-visits">
                 {visits.map(([k, n, v]) => (
                   <li key={k}>
-                    <img src={`/brand-icons/${k}.svg`} alt="" width={18} height={18} />
+                    <img src={`/brand-icons/${k}.svg`} alt={`${n} logo`} width={18} height={18} />
                     <b>{n}</b><span>brought you {v}.</span>
                   </li>
                 ))}
@@ -157,7 +157,7 @@ export default function AttributionTrackingPage() {
               <h2>Installation and implementation</h2>
               <p>We set up and implement your tracking stack based on what your business needs. This can include:</p>
               <ul className="at-tools">
-                {tools.map(([t, src]) => <li key={t}>{src ? <img src={src} alt="" width={16} height={16} /> : <LayoutDashboard size={16} aria-hidden="true" />}{t}</li>)}
+                {tools.map(([t, src]) => <li key={t}>{src ? <img src={src} alt={`${t} logo`} width={16} height={16} /> : <LayoutDashboard size={16} aria-hidden="true" />}{t}</li>)}
               </ul>
             </li>
             <li><h2>Testing and walkthrough</h2><p>Once everything is set up, we test your tracking workflow and walk you through how it works, so you know what you’re looking at and how to use it.</p></li>
