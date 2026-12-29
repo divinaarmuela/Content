@@ -124,7 +124,7 @@ export default function CampaignShootsPage() {
   return (
     <div className={`cs ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <JsonLd graph={serviceGraph({ path: '/campaign-shoots', title: String(metadata.title), description: String(metadata.description), faqs: publishableFaqs(faqs as [string, string][], FAQ_UNFINISHED) })} />
-      <MdNav band />
+      <MdNav band solid />
 
       <main>
         {/* 1 — hero */}

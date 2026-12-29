@@ -106,7 +106,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
   return (
     <main className="relative z-10">
       {/* ── HERO ── */}
-      <header className="px-6 pt-10 sm:px-10 sm:pt-14">
+      <header className="px-6 pt-32 sm:px-10 sm:pt-36">
         <div className="flex flex-wrap items-end justify-between gap-8">
           <div>
             <p className={`m-0 ${SANS} text-[13px] font-medium text-cream/55`}>

@@ -30,7 +30,7 @@ export default async function CaseStudiesIndex() {
     <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable} bg-ink min-h-screen`}>
       <JsonLd graph={caseStudiesIndexGraph({ title: TITLE, description: DESCRIPTION, studies: items.map(i => ({ path: i.path, name: i.client })) })} />
       <MdNav band />
-      <main className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 sm:px-10 sm:pt-14">
+      <main className="mx-auto max-w-[1180px] px-6 pb-24 pt-32 sm:px-10 sm:pt-36">
         <p className={`${SANS} text-[13px] font-medium text-cream/55`}>Case studies</p>
         <h1 className="mt-4 max-w-[18ch] font-lamah font-medium text-cream leading-[1.02] tracking-[-0.035em] text-[clamp(2.2rem,5.5vw,4.4rem)]">The work, and what it did for the business.</h1>
         <p className={`mt-6 max-w-[56ch] ${SANS} text-cream/65 text-[clamp(1.05rem,1.4vw,1.25rem)] leading-[1.55]`}>{DESCRIPTION}</p>

@@ -7,9 +7,10 @@ import '../site-2027/site-2027.css'
  * 2027 nav from the homepage, on a solid dark bar so it reads over light pages as well as dark heroes. Every page
  * that rendered the Oct 2026 bar renders this; the links come from site-nav-core, as before.
  */
-export default function MdNav(_props: { band?: boolean } = {}) {
+/** `solid`: a page with a light top keeps the dark bar in its own space, or cream links vanish on cream. */
+export default function MdNav({ solid = false }: { band?: boolean; solid?: boolean } = {}) {
   return (
-    <div className={`h27 h27-bar ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
+    <div className={`h27 h27-bar${solid ? ' h27-solid' : ''} ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <Nav2027 />
     </div>
   )

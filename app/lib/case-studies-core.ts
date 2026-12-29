@@ -127,7 +127,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
       {
         heading: 'From the ad to the appointment',
-        images: [{ src: '/case-studies/luxe/p5.jpg', alt: 'The Soprano Titanium laser at Luxe, close up' }],
+        images: [{ src: '/case-studies/luxe/p5.jpg', alt: 'A Luxe Laser & Skin Solutions team member in the clinic' }],
         paragraphs: [
           'We introduced dedicated treatment landing pages rather than relying solely on a direct booking link.',
           'These pages gave customers space to understand the treatment, consider the offer and decide whether to book or enquire about a consultation.',
@@ -181,4 +181,18 @@ export const POST_EXTRAS: Record<string, { heroVideo?: { src: string; poster: st
     ],
     related: [['Branding Suite', '/services/branding-suite'], ['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']],
   },
+}
+
+/**
+ * Our own case studies as Journal entries, so the Journal's "Case study" topic lists every case study and not only
+ * the ones written as posts (the owner, 29 Dec 2026: "in the journal I can see a case study part, but Luxe is not
+ * there"). The category matches the CMS posts' own, so they share one chip; postPath sends them to /case-studies.
+ */
+export function caseStudiesAsPosts(category = 'Case study') {
+  return CASE_STUDIES.map(c => ({
+    id: null, slug: c.slug, title: c.headline, standfirst: c.metaDescription, category,
+    coverUrl: c.cover?.src ?? '', readMins: 6, publishedAt: c.publishedAt,
+    dateLabel: new Date(c.publishedAt + 'T00:00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }),
+    featured: false, sections: [],
+  }))
 }
