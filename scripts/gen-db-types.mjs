@@ -307,6 +307,21 @@ const GHOST_TABLES = {
   // CLIENT DELIVERABLES (the owner, 17 Dec 2026, app/lib/deliverables-core.ts): what each client gets a month, one row
   // per client, id = client_id. The Clients page's Deliverables tab; everyone on the team reads, a super admin or the
   // client's account manager writes.
+  // CLIENT DELIVERABLE FILES (the owner, 29 Dec 2026: "allow them to add deliverables in clients page as a file"):
+  // the documents that record what a client gets or got, such as a campaign's Final Deliverables PDF. One row per file,
+  // so two people uploading at once never overwrite each other. The bytes are in R2; the client's Deliverables tab
+  // lists them. Everyone on the team reads; any super admin or account manager adds and removes.
+  client_deliverable_files: [
+    ['id', col('string', false)],
+    ['client_id', col('string', false)],
+    ['name', col('string', false)],
+    ['url', col('string', false)],
+    ['size', col('number', true)],
+    ['content_type', col('string', true)],
+    ['uploaded_by', col('string', true)],
+    ['uploaded_by_name', col('string', true)],
+    ['uploaded_at', col('string', false)],
+  ],
   client_deliverables: [
     ['id', col('string', false)],
     ['client_id', col('string', false)],

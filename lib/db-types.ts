@@ -36,6 +36,7 @@ export type TableName =
   | 'client_brand'
   | 'client_contacts'
   | 'client_credentials'
+  | 'client_deliverable_files'
   | 'client_deliverables'
   | 'client_notes'
   | 'client_onboarding'
@@ -651,6 +652,18 @@ export interface ClientCredential {
   notes: string
   updated_by: string | null
   updated_by_name: string
+}
+
+export interface ClientDeliverableFile {
+  id: string
+  client_id: string
+  name: string
+  url: string
+  size: number | null
+  content_type: string | null
+  uploaded_by: string | null
+  uploaded_by_name: string | null
+  uploaded_at: string
 }
 
 export interface ClientDeliverable {
@@ -2571,6 +2584,7 @@ export const TABLE_COLUMNS = {
   client_brand: ['client_id', 'updated_at', 'updated_by', 'profile', 'docs', 'scan_status', 'scan_done', 'scan_total', 'scan_message', 'scan_started_at', 'id'],
   client_contacts: ['id', 'created_at', 'updated_at', 'client_id', 'name', 'role', 'email', 'phone', 'is_primary', 'notes', 'share_token'],
   client_credentials: ['id', 'created_at', 'updated_at', 'client_id', 'platform', 'label', 'username', 'secret_cipher', 'url', 'notes', 'updated_by', 'updated_by_name'],
+  client_deliverable_files: ['id', 'client_id', 'name', 'url', 'size', 'content_type', 'uploaded_by', 'uploaded_by_name', 'uploaded_at'],
   client_deliverables: ['id', 'client_id', 'ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['id', 'created_at', 'updated_at', 'client_id', 'body', 'author_id', 'author_name', 'visibility'],
   client_onboarding: ['id', 'client_id', 'draft', 'updated_by', 'updated_by_name', 'updated_at'],
@@ -2726,6 +2740,7 @@ export const NULLABLE_COLUMNS = {
   client_brand: ['scan_status', 'scan_done', 'scan_total', 'scan_message', 'scan_started_at'],
   client_contacts: ['share_token'],
   client_credentials: ['secret_cipher', 'updated_by'],
+  client_deliverable_files: ['size', 'content_type', 'uploaded_by', 'uploaded_by_name'],
   client_deliverables: ['ads', 'reels', 'graphics', 'stories', 'blog', 'linkedin', 'assigned_to', 'scheduler', 'notes', 'packages', 'updated_by', 'updated_at'],
   client_notes: ['author_id', 'visibility'],
   client_onboarding: ['updated_by', 'updated_by_name'],
@@ -2888,6 +2903,7 @@ export const JSON_COLUMNS = {
   client_brand: ['profile', 'docs'],
   client_contacts: [],
   client_credentials: [],
+  client_deliverable_files: [],
   client_deliverables: ['packages'],
   client_notes: [],
   client_onboarding: ['draft'],
@@ -3049,6 +3065,7 @@ export const JSON_ARRAY_COLUMNS = {
   client_brand: ['docs'],
   client_contacts: [],
   client_credentials: [],
+  client_deliverable_files: [],
   client_deliverables: ['packages'],
   client_notes: [],
   client_onboarding: [],
