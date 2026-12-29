@@ -120,7 +120,7 @@ export default function HomePage() {
                 <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
-                <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
+                <p>70th Anniversary documentary film and campaign photography.</p>
                 <span className="btn btn-light sel-cta">Read the case study <span>→</span></span>
               </a>
               <a className="sel-card longines" href="/work#longines">

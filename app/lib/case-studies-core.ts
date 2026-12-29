@@ -272,7 +272,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family did not want an anniversary video. They wanted a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of craft and relationships had created.',
       'We were appointed production partner: one shoot feeding a hero documentary, its teasers and story edits, and the photography for the boutique, the press and the website.',
     ],
-    services: ['Documentary film', 'Archive animation', 'Interviews', 'Campaign photography'],
+    services: ['Hero documentary film', 'Teaser films', 'Short-form and interview edits', 'Archive animation', 'Campaign photography', 'Website and in-store loops'],
     cover: { src: '/case-studies/rc/p2.jpg', alt: 'Raffaele Ciuca’s all my love window during Melbourne Fashion Week' },
     heroVideo: { src: '/2027/films/rc-preview.mp4', poster: '/2027/films/rc-hero.jpg' },
     film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the documentary' },
@@ -321,11 +321,13 @@ export const CASE_STUDIES: CaseStudy[] = [
       {
         heading: 'One library for every channel',
         paragraphs: [
-          'Everything came from the same production, so one library of film and stills serves social, the website and PR.',
-          '• The 50-minute 70th anniversary documentary',
-          '• The archive teaser',
-          '• Interview and runway edits',
-          '• 1,583 campaign stills',
+          'The scope was set to the house’s priorities and captured from one shoot.',
+          '• A hero documentary film, 3 to 5 minutes',
+          '• 1 to 2 teaser films',
+          '• 5 short-form campaign edits and 8 interview-led story edits',
+          '• 3 to 5 website and in-store screen loops',
+          '• 15 hero campaign images, 10 family and legacy portraits, 10 team and stylist portraits',
+          '• 10 boutique, 20 craftsmanship and detail, 20 archive, 10 PR and 20 website images',
         ],
         images: [
           { src: '/case-studies/rc/p3.jpg', alt: 'The Raffaele Ciuca showroom' },
@@ -335,7 +337,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
     ],
     faqs: [
-      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 50-minute 70th anniversary documentary, an archive teaser, interview and runway edits, and 1,583 campaign stills.'],
+      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 3 to 5 minute hero documentary, teaser films, short-form and interview-led edits, screen loops and a campaign photography library, all from one production.'],
       ['Does MD Media make documentary films for brands?', 'Yes. We plan one shoot to feed a hero film, its cutdowns and the photography, so a brand gets a full library from the same days.'],
     ],
     related: [['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
