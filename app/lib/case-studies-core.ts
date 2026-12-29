@@ -255,7 +255,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       ['What did MD Media produce for PMI Australia?', 'A hero event highlights film, a vertical social highlights film, short social videos, winner interview clips, a B-roll library and event photography.'],
       ['Does MD Media film awards nights and corporate events?', 'Yes. We plan coverage around the client’s brief, film for landscape and vertical at the same time, and deliver the hero film, social cuts and photography from one team.'],
     ],
-    related: [['Events', '/events'], ['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
+    related: [['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
     publishedAt: '2026-12-29',
   },
 ]
