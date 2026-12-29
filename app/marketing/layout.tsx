@@ -2,7 +2,7 @@ import SiteNav from '../components/md-nav/MdNav'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Ongoing Marketing & Content Systems · MD Media, Melbourne',
+  title: 'Ongoing Marketing and Content Systems · MD Media, Melbourne',
   description:
     'Consistent marketing, without the full-time hire. MD Media runs content, campaigns and reporting for Australian businesses. A full marketing system that runs whether you\'re in the room or not.',
   keywords:

@@ -28,7 +28,7 @@ const URL = 'https://www.mdmmarketing.com.au/services/attribution-tracking'
 const BOOK = bookCallHref('attribution-tracking')
 
 export const metadata: Metadata = {
-  title: 'Conversion & Marketing Attribution Tracking Melbourne | MD Media',
+  title: 'Conversion and Marketing Attribution Tracking Melbourne | MD Media',
   description:
     'We design and engineer attribution tracking workflows that help you understand what’s actually bringing in enquiries, purchases and revenue.',
   robots: 'index, follow',

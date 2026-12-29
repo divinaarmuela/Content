@@ -4,7 +4,7 @@ import JsonLd from '../components/json-ld/JsonLd'
 import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Brand Strategy & Identity | MD Media, Melbourne',
+  title: 'Brand Strategy and Identity | MD Media, Melbourne',
   description:
     "Looking like everyone else is a strategy too. Just a bad one. MD Media builds distinct brand identities, strategies and messaging systems. Melbourne based, Australia-wide.",
   keywords:

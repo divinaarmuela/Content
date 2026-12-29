@@ -5,7 +5,7 @@ import ServicePage from '../../components/service-page/ServicePage'
 import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Content Production Agency Melbourne | Photo & Video | MD Media',
+  title: 'Content Production Agency Melbourne | Photo and Video | MD Media',
   description:
     'Photo and video content that makes you look established, shot to your brand and built around your campaigns. From one-off shoots to full campaign production.',
   robots: 'index, follow',
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/services/content-visibility',
-    title: 'Content & Visibility | MD Media',
+    title: 'Content and Visibility | MD Media',
     description: 'Visibility is the foundation. Content is how people find you, understand you and start to trust you.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',

@@ -5,7 +5,7 @@ import ServicePage from '../../components/service-page/ServicePage'
 import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Branding Agency Melbourne | Brand Identity & Strategy | MD Media',
+  title: 'Branding Agency Melbourne | Brand Identity and Strategy | MD Media',
   description:
     'The full identity: how you look, how you sound, and how you’re remembered. Brand strategy, visual identity, tone of voice, guidelines and templates.',
   robots: 'index, follow',

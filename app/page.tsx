@@ -12,7 +12,7 @@ import Reviews2027 from './components/site-2027/Reviews2027'
 
 /** THE 2027 HOMEPAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
-  title: 'MD Media: Melbourne Growth & Production Partner · 2027',
+  title: 'MD Media: Melbourne Growth and Production Partner · 2027',
   description: 'Content-led growth for established brands ready to scale. Strategy, in-house production and paid media under one senior Melbourne team. Q1 2027 intake open.',
   keywords: 'Melbourne marketing agency, content production, paid media, growth partner, MD Media',
   robots: 'index, follow, max-image-preview:large',
@@ -20,9 +20,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/',
-    title: 'MD Media: Melbourne Growth & Production Partner',
+    title: 'MD Media: Melbourne Growth and Production Partner',
     description: 'Content-led growth for established brands ready to scale. Q1 2027 intake open.',
-    images: 'https://www.mdmmarketing.com.au/2027/raffaele-ciuca-armadale.jpg',
+    images: [{ url: 'https://www.mdmmarketing.com.au/og/mdmedia-team.jpg', width: 1200, height: 630, alt: 'The MD Media team' }],
     siteName: 'MD Media',
     locale: 'en_AU',
   },

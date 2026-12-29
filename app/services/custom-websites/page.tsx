@@ -5,7 +5,7 @@ import ServicePage from '../../components/service-page/ServicePage'
 import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Custom Web Design & Development Melbourne | MD Media',
+  title: 'Custom Web Design and Development Melbourne | MD Media',
   description:
     'Fast, custom sites that look like your brand and are built to convert. Then we keep them running so they never go stale.',
   robots: 'index, follow',

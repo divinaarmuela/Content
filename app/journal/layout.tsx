@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ogImages } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Journal | Brand, Content & Marketing Insights | MD Media',
+  title: 'Journal | Brand, Content and Marketing Insights | MD Media',
   description:
     'Straight talk on marketing, content, and brand for Australian businesses. Why the known business beats the best one, and what to do about it.',
   robots: 'index, follow',

@@ -4,7 +4,7 @@ import JsonLd from '../components/json-ld/JsonLd'
 import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Content Production & Creative Assets · MD Media, Melbourne',
+  title: 'Content Production and Creative Assets · MD Media, Melbourne',
   description:
     'Content that gets likes is a hobby. Content that converts is a business. Photography, video and copy engineered to sell, monthly or by project.',
   keywords:
