@@ -4,7 +4,7 @@
 User-agent: *
 Allow: /
 
-# AI search crawlers — explicitly allowed
+# AI search crawlers: explicitly allowed
 User-agent: GPTBot
 Allow: /
 
@@ -39,6 +39,21 @@ User-agent: Claude-User
 Allow: /
 
 User-agent: Perplexity-User
+Allow: /
+
+User-agent: GrokBot
+Allow: /
+
+User-agent: xAI-SearchBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: DuckAssistBot
 Allow: /
 
 Sitemap: https://www.mdmmarketing.com.au/sitemap.xml
