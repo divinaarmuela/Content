@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
       { source: '/work/park-noire', destination: '/case-studies/park-noire', permanent: true },
       { source: '/work/real-deal', destination: '/case-studies/real-deal', permanent: true },
       { source: '/work/pmi', destination: '/case-studies/pmi-australia-project-management-awards', permanent: true },
+      { source: '/work/raffaele-ciuca', destination: '/case-studies/raffaele-ciuca-70-years', permanent: true },
       { source: '/website', destination: '/services/custom-websites', permanent: true },
       ...[
         'build-personal-brand-attract-clients',
