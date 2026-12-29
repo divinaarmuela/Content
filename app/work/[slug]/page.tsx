@@ -6,7 +6,7 @@ import { clients } from '../../components/lama/workData'
 import { getSiteProject, getSiteProjects } from '../../lib/websiteData'
 import { CASE_NUMBERS } from '../caseNumbers'
 import CaseStudyArticle, { type CaseStudyView } from '../../case-studies/CaseStudyArticle'
-import type { CaseStudySection } from '../../lib/case-studies-core'
+import { WORK_EXTRAS, type CaseStudySection } from '../../lib/case-studies-core'
 
 // case pages refresh from the CMS at most every 5 minutes; slugs added via
 // the dashboard render on demand (dynamicParams defaults to true)
@@ -73,6 +73,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
   const used = sections.reduce((n, s) => n + (s.images?.length ?? 0), 0)
   // the rest across the page, four to a row
   for (let i = used; i < pics.length; i += 4) sections.push({ paragraphs: [], images: pics.slice(i, i + 4) })
+  const extra = WORK_EXTRAS[project.slug] ?? {}
+  if (extra.videos?.length) sections.push({ paragraphs: [], videos: extra.videos })
 
   const v: CaseStudyView = {
     client: project.name,
@@ -81,7 +83,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
     intro: [project.desc],
     services: [...project.services, ...(project.industry ? [project.industry] : [])],
     cover: null,
-    heroMedia: project.heroMedia || null,
+    heroMedia: extra.heroVideos?.length ? null : project.heroMedia || null,
+    heroVideos: extra.heroVideos,
     numbers: CASE_NUMBERS[project.slug] ?? null,
     sections,
     result: { headline: project.result || null, lines: project.study.outcome },

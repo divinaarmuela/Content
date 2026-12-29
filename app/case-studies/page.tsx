@@ -9,7 +9,7 @@ import { getJournalPosts } from '../lib/journalPosts'
 import { getSiteProjects } from '../lib/websiteData'
 
 /** /work projects with a full story behind them, listed here too (the owner, 29 Dec 2026). They keep their /work address. */
-const FEATURED_WORK = ['park-noire']
+const FEATURED_WORK = ['park-noire', 'real-deal']
 import { ogImages } from '../lib/schema-core'
 
 export const revalidate = 300

@@ -196,3 +196,13 @@ export function caseStudiesAsPosts(category = 'Case study') {
     featured: false, sections: [],
   }))
 }
+
+/**
+ * A /work project's own films, cut from the posts we made for them (the owner, 29 Dec 2026, of Real Deal: "do we not
+ * have any assets" in the CMS; the Reels were downloaded from their Instagram, posts before November being ours).
+ * The work page shows `heroVideos` across the top and `videos` after the story.
+ */
+const rd = (n: number) => ({ src: `/case-studies/real-deal/v${n}.mp4`, poster: `/case-studies/real-deal/v${n}.jpg`, label: '' })
+export const WORK_EXTRAS: Record<string, { heroVideos?: CaseStudyVideo[]; videos?: CaseStudyVideo[] }> = {
+  'real-deal': { heroVideos: [rd(1), rd(2), rd(3), rd(4)], videos: [rd(5), rd(6), rd(7)] },
+}
