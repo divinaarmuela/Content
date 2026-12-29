@@ -272,7 +272,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family did not want an anniversary video. They wanted a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of craft and relationships had created.',
       'We were appointed production partner: one shoot feeding a hero documentary, its teasers and story edits, and the photography for the boutique, the press and the website.',
     ],
-    services: ['Documentary film', 'Teaser and story edits', 'Archive animation and motion graphics', 'Interviews', 'Campaign photography', 'In-store and website loops'],
+    services: ['Documentary film', 'Archive animation', 'Interviews', 'Campaign photography'],
     cover: { src: '/case-studies/rc/p2.jpg', alt: 'Raffaele Ciuca’s all my love window during Melbourne Fashion Week' },
     heroVideo: { src: '/2027/films/rc-preview.mp4', poster: '/2027/films/rc-hero.jpg' },
     film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the documentary' },
@@ -294,9 +294,9 @@ export const CASE_STUDIES: CaseStudy[] = [
         images: [{ src: '/case-studies/rc/teaser.mp4', alt: 'The Raffaele Ciuca 70 years teaser: the archive animated, from Paganica to North Fitzroy' }],
       },
       {
-        heading: 'Five days, every voice, every room',
+        heading: 'Every voice, every room',
         paragraphs: [
-          'We captured the whole library in five condensed days across August, combining locations to keep the shoot efficient: the Armadale boutique and the alterations atelier, the Brunswick flagship, and the family at Nonna’s home.',
+          'We filmed across the house: the Armadale boutique and the alterations atelier, the Brunswick flagship, and the family at home.',
           'Interviews were direct to camera and intimate, with prompts written for each person and couples filmed together. One team captured film and photography on the same days, with macro lenses for the craft and natural sound throughout.',
         ],
         videos: [
@@ -309,7 +309,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       {
         heading: 'Built to the runway',
         paragraphs: [
-          'Rather than rush the film for a fixed date, the timeline built through the season: teasers and campaign imagery through September, the Melbourne Fashion Week capsule and the 23 October runway filmed as the film’s finale, and the documentary premiering in November.',
+          'The film built through the season, with the Melbourne Fashion Week capsule and the runway filmed as its finale before the premiere.',
         ],
         images: [
           { src: '/case-studies/rc/p5.jpg', alt: 'The all my love window at night during Melbourne Fashion Week' },
@@ -321,13 +321,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       {
         heading: 'One library for every channel',
         paragraphs: [
-          'Everything came from the one shoot, so a single reusable library feeds social, the website, PR, EDMs and the screens in store.',
-          '• A hero documentary film, 3 to 5 minutes',
-          '• Teaser films',
-          '• Short-form campaign edits and interview-led story edits',
-          '• Website and in-store screen loops',
-          '• Hero campaign images, family and legacy portraits, team and stylist portraits',
-          '• Boutique, craftsmanship and detail images, archive integration, PR and website images',
+          'Everything came from the same production, so one library of film and stills serves social, the website and PR.',
+          '• The 50-minute 70th anniversary documentary',
+          '• The archive teaser',
+          '• Interview and runway edits',
+          '• 1,583 campaign stills',
         ],
         images: [
           { src: '/case-studies/rc/p3.jpg', alt: 'The Raffaele Ciuca showroom' },
@@ -337,8 +335,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
     ],
     faqs: [
-      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A documentary-led campaign: a hero film, teasers, short-form and interview-led story edits, archive animation, website and in-store loops, and a campaign photography library.'],
-      ['How long was the Raffaele Ciuca shoot?', 'Five condensed days across August, across the boutiques, the alterations atelier and the family home, with the Fashion Week runway filmed in October.'],
+      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 50-minute 70th anniversary documentary, an archive teaser, interview and runway edits, and 1,583 campaign stills.'],
       ['Does MD Media make documentary films for brands?', 'Yes. We plan one shoot to feed a hero film, its cutdowns and the photography, so a brand gets a full library from the same days.'],
     ],
     related: [['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],

@@ -695,3 +695,8 @@ body:has(.h27 .nav.open){overflow:hidden}
 @media (max-width:640px){.h27 .logo-cloud{grid-template-columns:repeat(3,1fr)}.h27 .logo-cloud li{height:72px;padding:14px 10px}.h27 .logo-cloud img{max-height:24px}}
 .h27 .sel-card .sel-cta{margin-top:18px;align-self:flex-start}
 .h27 .proj .body > .btn{align-self:flex-start;width:auto}
+/* a picture card keeps its text off every edge (the owner, 29 Dec 2026: "why is the spacing like this") */
+.h27 .proj .visual.has-photo,.h27 .proj.alt .visual.has-photo,.h27 .next-grid .visual.has-photo,.h27 .next-grid .proj + .proj .visual.has-photo{padding:40px}
+.h27 .proj .visual.has-photo .big.wide{font-size:clamp(34px,4.4vw,60px);letter-spacing:.2em}
+.h27 .proj .visual.has-photo .big,.h27 .proj .visual.has-photo .cap{overflow-wrap:anywhere}
+@media (max-width:900px){.h27 .proj .visual.has-photo,.h27 .proj.alt .visual.has-photo,.h27 .next-grid .visual.has-photo,.h27 .next-grid .proj + .proj .visual.has-photo{padding:28px 24px}}
