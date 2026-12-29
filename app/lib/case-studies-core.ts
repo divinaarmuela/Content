@@ -165,9 +165,20 @@ export const CASE_STUDIES: CaseStudy[] = [
 export const LUXE_PATH = '/case-studies/luxe-laser-skin-solutions'
 
 /** What a journal-post case study gets on its page beyond the CMS text: the film at the top, the services links. */
-export const POST_EXTRAS: Record<string, { heroVideo?: { src: string; poster: string }; related?: [string, string][] }> = {
+export const POST_EXTRAS: Record<string, { heroVideo?: { src: string; poster: string }; heroVideos?: CaseStudyVideo[]; videos?: CaseStudyVideo[]; related?: [string, string][] }> = {
   'bas-foods-mediterranean-grocery-case-study-melbourne': {
-    heroVideo: { src: '/videos/work/basfoods.mp4', poster: '/videos/work/basfoods.jpg' },
+    // their own posted Reels, full quality and in their own shape (the owner, 29 Dec 2026: the old clip was small and cropped)
+    heroVideos: [
+      { src: '/case-studies/bas/v1.mp4', poster: '/case-studies/bas/v1.jpg', label: 'Products from every corner of the Mediterranean' },
+      { src: '/case-studies/bas/v2.mp4', poster: '/case-studies/bas/v2.jpg', label: 'The blind cheese tasting' },
+      { src: '/case-studies/bas/v3.mp4', poster: '/case-studies/bas/v3.jpg', label: 'Asking shoppers in the aisles' },
+      { src: '/case-studies/bas/v4.mp4', poster: '/case-studies/bas/v4.jpg', label: 'Reading the comments on the viral video' },
+    ],
+    videos: [
+      { src: '/case-studies/bas/v5.mp4', poster: '/case-studies/bas/v5.jpg', label: 'Christmas in the warehouse' },
+      { src: '/case-studies/bas/v6.mp4', poster: '/case-studies/bas/v6.jpg', label: 'The team on their favourite products' },
+      { src: '/case-studies/bas/v7.mp4', poster: '/case-studies/bas/v7.jpg', label: 'Street interviews' },
+    ],
     related: [['Branding Suite', '/services/branding-suite'], ['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']],
   },
 }

@@ -60,7 +60,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
     const services = opening ? opening.paragraphs.filter(x => x.startsWith('• ')).map(x => x.slice(2)) : []
     const sections = opening ? [...(opening.images?.length ? [{ paragraphs: [], images: opening.images }] : []), ...rest] : p.sections
     v = { client, kicker: p.standfirst, headline: p.title, dateLabel: p.dateLabel, intro: intro.length ? intro : [p.standfirst], services,
-      cover: p.coverUrl ? { src: p.coverUrl, alt: p.title } : null, heroVideo: extra.heroVideo ?? null, sections,
+      cover: p.coverUrl ? { src: p.coverUrl, alt: p.title } : null, heroVideo: extra.heroVideo ?? null, heroVideos: extra.heroVideos, sections: extra.videos ? [...sections, { paragraphs: [], videos: extra.videos }] : sections,
       related: extra.related ?? [['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']] }
     graph = caseStudyArticleGraph({ slug, headline: p.title, title: p.title, description: p.standfirst, client, image: p.coverUrl, publishedAt: p.publishedAt })
   }

@@ -32,6 +32,7 @@ export default function Nav2027({ active = null }: { active?: 'home' | 'work' | 
             </div>
           </div>
           <a href="/work" className={active === 'work' ? 'active' : ''}>Work</a>
+          <a href="/case-studies">Case Studies</a>
           <a href="/#operate">How We Operate</a>
           <a href="/journal">Journal</a>
           <a href="/events">Events</a>

@@ -111,7 +111,13 @@ function Section({ s, flip }: { s: CaseStudySection; flip: boolean }) {
   const images = s.images ?? []
   // pictures with no words: across the page on their own
   if (!s.heading && s.paragraphs.length === 0 && !s.bullets) {
-    return images.length ? <section className={`${WRAP} pt-[clamp(32px,6vh,72px)]`}><Gallery images={images} /></section> : null
+    if (!images.length && !s.videos?.length) return null
+    return (
+      <section className={`${WRAP} pt-[clamp(32px,6vh,72px)]`}>
+        {images.length > 0 && <Gallery images={images} />}
+        {s.videos && s.videos.length > 0 && <div className={images.length ? 'mt-4' : ''}><Strip videos={s.videos} /></div>}
+      </section>
+    )
   }
   // one picture sits beside the words; two or more go across the page under them
   const beside = images.length === 1 ? images[0] : null
