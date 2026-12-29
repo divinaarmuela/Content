@@ -82,7 +82,7 @@ export const clients: WorkClient[] = [
   {
     slug: 'park-noire',
     name: 'Park Noire',
-    industry: 'Hospitality & Nightlife',
+    industry: 'Fashion & Menswear',
     services: ['Brand Strategy', 'Visual Identity', 'Content Production'],
     desc: 'End-to-end brand strategy and content for a boutique Melbourne venue. Identity built around atmosphere, not just aesthetics.',
     img: 'c5a69a_301debe79d924d1485598c4f5f601013~mv2.jpg',

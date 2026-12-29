@@ -22,7 +22,7 @@ type Proj = { id: string; n: string; kind: string; v: string; big: string; bigSt
 const MAIN: Proj[] = [
   { id: 'pmi', n: '01', kind: 'Event Production', v: 'v-pmi', big: 'PMI', cap: 'Flagship Event Production', cat: 'PMI', title: 'Flagship Event Production', what: 'Hero event highlights film capturing Melbourne’s premier project management awards and leadership summit.', slug: 'pmi' },
   { id: 'longines', n: '02', kind: 'Luxury · Hero Film', v: 'v-longines', big: 'Longines', bigStyle: 'wide', cap: 'Swatch Group · Approved by Switzerland HQ', cat: 'Longines (Swatch Group)', title: 'Flagship Campaign Film', what: 'Luxury timepiece campaign filmed in Melbourne and approved directly by Switzerland HQ.', slug: 'longines' },
-  { id: 'park-noire', n: '03', kind: 'Campaign & Positioning', v: 'v-park', big: 'Park Noire', bigStyle: 'light', cap: 'Brand Launch & Campaign Direction', cat: 'Park Noire', title: 'Brand Launch & Campaign Direction', what: 'End-to-end visual identity and launch campaign built to position a new Melbourne venue from day one.', slug: 'park-noire' },
+  { id: 'park-noire', n: '03', kind: 'Campaign & Positioning', v: 'v-park', big: 'Park Noire', bigStyle: 'light', cap: 'Menswear Campaigns & Content', cat: 'Park Noire', title: 'Menswear Campaigns & Content', what: 'Monthly campaign shoots building a Melbourne menswear label’s visual world, from the November campaign film to the e-commerce photography.', slug: 'park-noire' },
 ]
 
 export default async function WorkPage() {

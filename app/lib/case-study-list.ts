@@ -1,4 +1,4 @@
-import { CASE_STUDIES, WORK_CASE_STUDIES, isCaseStudyCategory } from './case-studies-core'
+import { CASE_STUDIES, WORK_CASE_STUDIES, WORK_EXTRAS, isCaseStudyCategory } from './case-studies-core'
 import { getJournalPosts } from './journalPosts'
 import { getSiteProjects } from './websiteData'
 
@@ -19,7 +19,7 @@ export async function caseStudyList(): Promise<CaseStudyItem[]> {
       client: p.title.split(/[:|]/)[0].replace(/case study/i, '').trim(), title: p.title, line: p.standfirst, img: p.coverUrl })),
     ...WORK_CASE_STUDIES.map(s => projects.find(p => p.slug === s)).filter(p => !!p).map(p => ({ slug: p!.slug, path: `/case-studies/${p!.slug}`,
       client: p!.name, title: p!.name, line: p!.desc,
-      img: [...p!.galleryUrls, p!.cardMedia, p!.heroMedia].find(u => u && !isVid(u)) ?? '', video: [p!.cardMedia, p!.heroMedia].find(u => u && isVid(u)) })),
+      img: WORK_EXTRAS[p!.slug]?.card ?? [...p!.galleryUrls, p!.cardMedia, p!.heroMedia].find(u => u && !isVid(u)) ?? '', video: WORK_EXTRAS[p!.slug]?.heroVideo?.src ?? [p!.cardMedia, p!.heroMedia].find(u => u && isVid(u)) })),
   ]
 }
 

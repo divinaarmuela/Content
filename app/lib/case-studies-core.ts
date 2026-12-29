@@ -192,7 +192,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'PMI asked us to film the evening as more than a ceremony. The brief was to show the people behind Australia’s project success, and to make someone who was not in the room want to be part of it next year.',
     ],
     services: ['Event videography', 'Hero highlights film', 'Vertical social edits', 'Winner interviews', 'Event photography', 'B-roll library'],
-    cover: { src: '/case-studies/pmi/p6.jpg', alt: 'Finalists at the PMI media wall, PMI Australia Project Management Awards 2026' },
+    cover: { src: '/case-studies/pmi/p4.jpg', alt: 'The full room at the PMI Australia Project Management Awards 2026, W Melbourne' },
     heroVideo: { src: '/case-studies/pmi/hero.mp4', poster: '/case-studies/pmi/hero.jpg' },
     film: { src: '/case-studies/pmi/film.mp4', poster: '/case-studies/pmi/hero.jpg', title: 'PMI Australia Project Management Awards 2026: the hero highlights film' },
     sections: [
@@ -214,9 +214,9 @@ export const CASE_STUDIES: CaseStudy[] = [
         images: [{ src: '/case-studies/pmi/p5.jpg', alt: 'Award winners on stage at the PMI Australia Project Management Awards 2026' }],
       },
       {
-        heading: 'Winner interviews',
+        heading: 'The night in their words',
         paragraphs: [
-          'Straight after their awards, while the reaction was fresh, we interviewed selected winners about what the recognition meant, what they were proudest of and what great project management makes possible.',
+          'From the host’s welcome to the winners walking up to collect their awards, the edits are built from the people in the room. Straight after their awards, while the reaction was fresh, we interviewed selected winners about what the recognition meant, what they were proudest of and what great project management makes possible.',
           'Each answer was asked for in a full sentence, so it could stand alone as a soundbite in the film or as its own social post without the question on screen.',
         ],
         videos: [
@@ -237,6 +237,7 @@ export const CASE_STUDIES: CaseStudy[] = [
           { src: '/case-studies/pmi/p3.jpg', alt: 'An award announced on stage at the PMI Australia Project Management Awards 2026' },
           { src: '/case-studies/pmi/p1.jpg', alt: 'The ballroom set for the PMI Australia Project Management Awards 2026 at W Melbourne' },
         ],
+        videos: [{ src: '/case-studies/pmi/v5.mp4', poster: '/case-studies/pmi/v5.jpg', label: '' }],
       },
       {
         heading: 'What PMI received',
@@ -386,6 +387,15 @@ export function caseStudiesAsPosts(category = 'Case study') {
  * The work page shows `heroVideos` across the top and `videos` after the story.
  */
 const rd = (n: number) => ({ src: `/case-studies/real-deal/v${n}.mp4`, poster: `/case-studies/real-deal/v${n}.jpg`, label: '' })
-export const WORK_EXTRAS: Record<string, { heroVideos?: CaseStudyVideo[]; videos?: CaseStudyVideo[] }> = {
+const pn = (n: number) => ({ src: `/case-studies/park-noire/v${n}.mp4`, poster: `/case-studies/park-noire/v${n}.jpg`, label: '' })
+export const WORK_EXTRAS: Record<string, { heroVideo?: { src: string; poster: string }; heroVideos?: CaseStudyVideo[]; videos?: CaseStudyVideo[]; film?: { src: string; poster: string; title: string }; gallery?: string[]; card?: string }> = {
   'real-deal': { heroVideos: [rd(1), rd(2), rd(3), rd(4)], videos: [rd(5), rd(6), rd(7)] },
+  // the November 2026 campaign (the owner, 29 Dec 2026: the old videos were out of date)
+  'park-noire': {
+    heroVideo: { src: '/case-studies/park-noire/hero.mp4', poster: '/case-studies/park-noire/hero.jpg' },
+    film: { src: '/case-studies/park-noire/film.mp4', poster: '/case-studies/park-noire/hero.jpg', title: 'Park Noire: the November campaign film' },
+    videos: [pn(1), pn(2), pn(3), pn(4)],
+    gallery: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `/case-studies/park-noire/p${n}.jpg`),
+    card: '/case-studies/park-noire/hero.jpg',
+  },
 }
