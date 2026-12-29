@@ -1,4 +1,5 @@
 import type { DocMeta, MetaPatch, SearchHit } from '@/app/lib/docs-core'
+import { watchTable } from '@/lib/db-client'
 import type { CommentRow, NewComment, ShareAccess } from '@/app/lib/docs-share-core'
 import type { ActivityLite } from '@/app/lib/docs-history-core'
 import type { DbRow, DbSchema, RowPatch, SchemaOp } from '@/app/lib/docs-db-core'
@@ -17,6 +18,8 @@ export type Workspace = {
 
 export interface DocsApi {
   workspace(): Promise<Workspace>
+  /** the page list, live (optional: a test harness may leave it out and the list loads once) */
+  subscribePages?(onPages: (pages: DocMeta[]) => void): () => void
   getPage(id: string): Promise<{ page: DocMeta; content: unknown[] }>
   create(input: { parent_id?: string | null; title?: string; after_id?: string | null; kind?: 'database' }): Promise<DocMeta>
   patch(id: string, patch: MetaPatch): Promise<DocMeta>
@@ -66,6 +69,7 @@ const json = (method: string, body?: unknown, keepalive = false): RequestInit =>
 
 export const httpDocsApi: DocsApi = {
   workspace: async () => j<Workspace>(await fetch('/api/docs', { cache: 'no-store' })),
+  subscribePages: onPages => watchTable<DocMeta>('docs_pages', onPages, m => console.warn('docs: live page list paused:', m)),
   getPage: async id => j(await fetch(`/api/docs/${encodeURIComponent(id)}`, { cache: 'no-store' })),
   create: async input => (await j<{ page: DocMeta }>(await fetch('/api/docs', json('POST', input)))).page,
   patch: async (id, patch) => (await j<{ page: DocMeta }>(await fetch(`/api/docs/${encodeURIComponent(id)}`, json('PATCH', patch)))).page,

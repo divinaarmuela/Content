@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { buildTree, planMove, trashList, type DocMeta, type DocNode, type MetaPatch } from '@/app/lib/docs-core'
 import { KeyedSaveQueues } from '@/app/lib/docs-autosave-core'
 import { afterTrash, UNDO_MS } from '@/app/lib/docs-share-core'
+import { HOLD_ALL, hold, mergeLivePages, release, samePages } from '@/app/lib/docs-live-core'
 import type { DocsApi, Workspace } from './api'
 
 /**
@@ -101,6 +102,25 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     return () => { alive = false }
   }, [api])
 
+  // LIVE (29 Dec 2026): the page list follows the database, so a page someone else makes, renames, moves or trashes
+  // appears without a refresh. A field with a change of ours in flight keeps our value (docs-live-core). Starts once the
+  // first load is in, so the two never race to set the list.
+  const held = useRef(new Map<string, Map<string, number>>())
+  const loaded = ws !== null
+  useEffect(() => {
+    if (!loaded || !api.subscribePages) return
+    return api.subscribePages(live => {
+      const h = new Map(held.current)
+      // a title still being typed or saved is ours until its queue is empty
+      for (const p of live) if (titles.current?.isDirty(p.id)) { const m = new Map(h.get(p.id)); m.set('title', 1); h.set(p.id, m) }
+      setWs(w => {
+        if (!w) return w
+        const pages = mergeLivePages(w.pages, live, h)
+        return samePages(w.pages, pages) ? w : { ...w, pages }
+      })
+    })
+  }, [api, loaded])
+
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4000); return () => clearTimeout(t) }, [notice])
 
   const fail = useCallback((e: unknown) => setNotice(e instanceof Error ? e.message : 'Something went wrong'), [])
@@ -163,6 +183,9 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.()
     try {
       const row = await api.create({ parent_id, after_id: opts?.after_id ?? null, ...(opts?.kind ? { kind: opts.kind } : {}) })
+      // a live snapshot taken a moment before the page existed must not take it away again
+      hold(held.current, row.id, [HOLD_ALL])
+      setTimeout(() => release(held.current, row.id, [HOLD_ALL]), 10_000)
       upsertLocal(row)
       bodies.current.set(row.id, { page: row, content: [] })
       if (parent_id) toggleExpanded(parent_id, true)
@@ -173,13 +196,15 @@ export function DocsProvider({ api, currentId, navigate, children }: {
 
   const patchPage = useCallback(async (id: string, patch: MetaPatch) => {
     const before = byId.get(id)
+    const fields = [...Object.keys(patch), 'sort_key', 'parent_id']
+    hold(held.current, id, fields)
     patchLocal(id, patch as Partial<DocMeta>)
     try { const row = await api.patch(id, patch); patchLocal(id, { updated_at: row.updated_at, updated_by_name: row.updated_by_name, sort_key: row.sort_key, parent_id: row.parent_id }) }
     catch (e) {
       // put back only what this change touched, never a title typed meanwhile
       if (before) patchLocal(id, Object.fromEntries(Object.keys(patch).map(k => [k, before[k as keyof DocMeta]])) as Partial<DocMeta>)
       fail(e)
-    }
+    } finally { release(held.current, id, fields) }
   }, [api, byId, patchLocal, fail])
 
   const movePage = useCallback(async (dragId: string, targetId: string, pos: 'before' | 'after' | 'inside') => {
@@ -204,17 +229,19 @@ export function DocsProvider({ api, currentId, navigate, children }: {
     const go = afterTrash(id, currentId, pages ?? [])
     if (go) { leavingIds.current.add(id); if (currentId) leavingIds.current.add(currentId); navigate(go.go) }
     patchLocal(id, { archived_at: t })
+    hold(held.current, id, ['archived_at'])
     try {
       await api.action(id, 'trash')
       showUndo('Moved to Trash', () => {
         patchLocal(id, { archived_at: null })
+        hold(held.current, id, ['archived_at'])
         void api.action(id, 'restore').then(r => {
           if (r.page) upsertLocal(r.page)
           leavingIds.current.delete(id)
           navigate(id)
-        }, e => { patchLocal(id, { archived_at: t }); fail(e) })
+        }, e => { patchLocal(id, { archived_at: t }); fail(e) }).finally(() => release(held.current, id, ['archived_at']))
       })
-    } catch (e) { patchLocal(id, { archived_at: null }); leavingIds.current.delete(id); fail(e) }
+    } catch (e) { patchLocal(id, { archived_at: null }); leavingIds.current.delete(id); fail(e) } finally { release(held.current, id, ['archived_at']) }
   }, [api, patchLocal, upsertLocal, currentId, pages, navigate, fail, showUndo])
 
   const restorePage = useCallback(async (id: string) => {

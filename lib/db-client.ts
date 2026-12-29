@@ -40,6 +40,14 @@ export function snapshotToRows<T>(name: TableName, val: Record<string, any> | nu
   })
 }
 
+/**
+ * A whole table, live, outside React: `onRows` is called with every row now and again on every change. Returns the
+ * unsubscribe. For a screen that keeps its own state and merges what arrives (Docs' page list, docs-live-core).
+ */
+export function watchTable<T>(name: TableName, onRows: (rows: T[]) => void, onError?: (message: string) => void): () => void {
+  return onValue(ref(db(), `/mdm/tables/${name}`), snap => onRows(snapshotToRows<T>(name, snap.val())), e => onError?.(e.message))
+}
+
 export type ClientQuery<T> = { where?: (r: T) => boolean; orderBy?: [keyof T & string, 'asc' | 'desc'][]; limit?: number }
 
 /**

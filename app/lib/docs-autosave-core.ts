@@ -140,5 +140,8 @@ export class KeyedSaveQueues<V> {
 
   get dirty(): boolean { return [...this.qs.values()].some(q => q.dirty) }
 
+  /** is this key's newest value not yet stored? */
+  isDirty(key: string): boolean { return this.qs.get(key)?.dirty ?? false }
+
   dispose(): void { for (const q of this.qs.values()) q.dispose() }
 }
