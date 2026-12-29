@@ -114,13 +114,14 @@ export default function HomePage() {
               <a href="/work" className="btn btn-ghost">View selected work →</a>
             </div>
             <div className="sel-grid">
-              <a className="sel-card" href="/work#raffaele-ciuca">
+              <a className="sel-card" href="/case-studies/raffaele-ciuca-70-years">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/raffaele-ciuca-atelier.jpg" alt="Raffaele Ciuca atelier still from the 70th Anniversary shoot" loading="lazy" />
                 <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-hidden />
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
+                <span className="btn btn-light sel-cta">Read the case study <span>→</span></span>
               </a>
               <a className="sel-card longines" href="/work#longines">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -65,7 +65,7 @@ export default async function WorkPage() {
                     <div className="cat">{p.cat}</div>
                     <h2>{p.title}</h2>
                     <div className="block"><div className="lbl">What we worked on</div><p>{p.what}</p></div>
-                    {href && <a href={href} className="more">View full case study →</a>}
+                    {href && <a href={href} className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>}
                   </div>
                 </article>
               )
@@ -83,6 +83,7 @@ export default async function WorkPage() {
                   <h2>70th Anniversary Heritage Documentary &amp; Campaign</h2>
                   <div className="block"><div className="lbl">What we worked on</div><p>50-minute anniversary film and 1,583 campaign stills celebrating 70 years of an iconic Melbourne bridal house.</p></div>
                   <div className="block"><div className="lbl">The production</div><p className="factline">Produced in-house, from concept to delivery.</p></div>
+                  <a href="/case-studies/raffaele-ciuca-70-years" className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>
                 </div>
               </article>
 

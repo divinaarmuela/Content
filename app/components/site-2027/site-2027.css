@@ -693,3 +693,5 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .logo-cloud li:hover img{opacity:1}
 @media (max-width:1024px){.h27 .logo-cloud{grid-template-columns:repeat(5,1fr)}}
 @media (max-width:640px){.h27 .logo-cloud{grid-template-columns:repeat(3,1fr)}.h27 .logo-cloud li{height:72px;padding:14px 10px}.h27 .logo-cloud img{max-height:24px}}
+.h27 .sel-card .sel-cta{margin-top:18px;align-self:flex-start}
+.h27 .proj .body > .btn{align-self:flex-start;width:auto}
