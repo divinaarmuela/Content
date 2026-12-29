@@ -700,3 +700,4 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .proj .visual.has-photo .big.wide{font-size:clamp(34px,4.4vw,60px);letter-spacing:.2em}
 .h27 .proj .visual.has-photo .big,.h27 .proj .visual.has-photo .cap{overflow-wrap:anywhere}
 @media (max-width:900px){.h27 .proj .visual.has-photo,.h27 .proj.alt .visual.has-photo,.h27 .next-grid .visual.has-photo,.h27 .next-grid .proj + .proj .visual.has-photo{padding:28px 24px}}
+.h27 .sel-card .press{margin-top:8px;font-size:13px;color:rgba(249,244,235,.85)}

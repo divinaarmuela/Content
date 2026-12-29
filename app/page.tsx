@@ -121,6 +121,7 @@ export default function HomePage() {
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
+                <p className="press">Featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS</p>
                 <span className="btn btn-light sel-cta">Read the case study <span>→</span></span>
               </a>
               <a className="sel-card longines" href="/work#longines">

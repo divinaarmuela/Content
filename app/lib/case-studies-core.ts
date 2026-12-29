@@ -271,9 +271,10 @@ export const CASE_STUDIES: CaseStudy[] = [
     intro: [
       'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family wanted more than an anniversary video: a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of dressing brides, building relationships and carrying craftsmanship across generations had created.',
       'MD Media was the production partner. The brief asked for a 3 to 5 minute hero film. Over four months it became a 50 minute feature documentary, with a full campaign library around it.',
+      'The campaign was featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS.',
     ],
     services: ['Feature documentary', 'Interview films and teasers', 'Short form video', 'Carousels', 'Campaign photography', 'Archive scanning'],
-    cover: { src: '/case-studies/rc/p2.jpg', alt: 'Raffaele Ciuca’s all my love window during Melbourne Fashion Week' },
+    cover: { src: '/case-studies/rc/p2.jpg', alt: 'The Raffaele Ciuca boutique in Armadale at dusk' },
     heroVideo: { src: '/2027/films/rc-preview.mp4', poster: '/2027/films/rc-hero.jpg' },
     film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the premiere film' },
     sections: [
@@ -283,7 +284,7 @@ export const CASE_STUDIES: CaseStudy[] = [
           'The brief asked for documentary before advertisement: emotional rather than corporate, observed more than directed, premium and timeless, and grounded in real stories.',
           'It had to carry everything at once: the founder’s origins in tailoring, the family across generations, seventy years of archive, the boutiques, the craft of alterations, past and present brides, designers and industry voices, and the future of the house.',
         ],
-        images: [{ src: '/case-studies/rc/p1.jpg', alt: 'The Raffaele Ciuca flagship boutique in Brunswick, Melbourne' }],
+        images: [{ src: '/case-studies/rc/p1.jpg', alt: 'Framed photographs from the Raffaele Ciuca archive' }],
       },
       {
         heading: 'Seventy years of archive',
@@ -311,10 +312,10 @@ export const CASE_STUDIES: CaseStudy[] = [
           'Three more shoot days in November were covered at no charge, including a creative shoot in Brunswick on 27 November.',
         ],
         images: [
-          { src: '/case-studies/rc/p5.jpg', alt: 'The all my love window at night during Melbourne Fashion Week' },
-          { src: '/case-studies/rc/p7.jpg', alt: 'Models backstage in Raffaele Ciuca robes' },
-          { src: '/case-studies/rc/p8.jpg', alt: 'Behind the scenes on the Raffaele Ciuca shoot' },
-          { src: '/case-studies/rc/p6.jpg', alt: 'Melbourne Fashion Week capsule signage beside the Raffaele Ciuca window' },
+          { src: '/case-studies/rc/p5.jpg', alt: 'A Raffaele Ciuca seamstress at work on a gown in the atelier' },
+          { src: '/case-studies/rc/p7.jpg', alt: 'A bride being fitted by the Raffaele Ciuca team' },
+          { src: '/case-studies/rc/p8.jpg', alt: 'Family photographs from seventy years of Raffaele Ciuca' },
+          { src: '/case-studies/rc/p6.jpg', alt: 'The Raffaele Ciuca team at the boutique’s red cart' },
         ],
       },
       {
@@ -328,14 +329,15 @@ export const CASE_STUDIES: CaseStudy[] = [
           '• 150 archive scans, full interview transcripts, shoot snippets and the raw footage handover.',
         ],
         images: [
-          { src: '/case-studies/rc/p3.jpg', alt: 'The Raffaele Ciuca showroom' },
-          { src: '/case-studies/rc/p4.jpg', alt: 'A fitting room at Raffaele Ciuca' },
-          { src: '/case-studies/rc/p9.jpg', alt: 'Raffaele Ciuca shopping bags' },
+          { src: '/case-studies/rc/p3.jpg', alt: 'The tools of the Raffaele Ciuca atelier' },
+          { src: '/case-studies/rc/p4.jpg', alt: 'The Ciuca family together at the family home' },
+          { src: '/case-studies/rc/p9.jpg', alt: 'A bride in a Raffaele Ciuca gown' },
         ],
       },
     ],
     faqs: [
       ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 50 minute feature documentary, 41 finished films, interview pieces and teasers, 319 short form videos, 19 carousels and 1,583 edited stills, plus 150 archive scans and full interview transcripts.'],
+      ['Where was the Raffaele Ciuca campaign featured?', 'At Melbourne Fashion Week, in the Herald Sun and on 7NEWS.'],
       ['How long is the Raffaele Ciuca documentary?', '50 minutes. The brief asked for a 3 to 5 minute film; it grew into a feature documentary, delivered on 14 December 2026.'],
       ['How long did the production take?', 'Four months, from August to mid December 2026, across 10 filming and recording days, plus 3 extra shoot days at no charge.'],
     ],
