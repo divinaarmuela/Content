@@ -686,3 +686,10 @@ body:has(.h27 .nav.open){overflow:hidden}
 @keyframes arTitle{from{opacity:0;transform:translateY(45%) scale(.97);clip-path:inset(-10% -10% 110%)}to{opacity:1;transform:none;clip-path:inset(-10% -10% -10%)}}
 .h27-bar ~ * h1:not([data-reveal] h1),.h27-bar ~ h1{animation:arTitle 1.1s cubic-bezier(.2,.7,.2,1) .1s both}
 @media (prefers-reduced-motion: reduce){.h27-bar ~ * h1{animation:none}}
+/* BRANDS WE'VE WORKED WITH, above the footer: every logo, small, in an even grid (29 Dec 2026) */
+.h27 .logo-cloud{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.h27 .logo-cloud li{display:flex;align-items:center;justify-content:center;height:92px;padding:18px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.h27 .logo-cloud img{display:block;max-width:100%;max-height:30px;width:auto;height:auto;object-fit:contain;opacity:.82;transition:opacity .3s ease}
+.h27 .logo-cloud li:hover img{opacity:1}
+@media (max-width:1024px){.h27 .logo-cloud{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:640px){.h27 .logo-cloud{grid-template-columns:repeat(3,1fr)}.h27 .logo-cloud li{height:72px;padding:14px 10px}.h27 .logo-cloud img{max-height:24px}}

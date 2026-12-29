@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { BRANDS as WALL_BRANDS, logoFile } from './components/logo-wall/LogoWall'
 import JsonLd from './components/json-ld/JsonLd'
 import { homeGraph } from './lib/schema-core'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
@@ -37,6 +38,13 @@ const BRANDS: [string, string, string, number][] = [
   ['Bond Street Dental', '/2027/logos/bond-st-dental.png', 'AHPRA-compliant clinical content', 26],
   ['Addicted to Audio', '/2027/logos/addicted-to-audio.png', 'Product & production shoots', 54],
   ['Bare Society Laser', '/2027/logos/bare-society-laser.svg', 'Launch and content', 40],
+]
+
+// every logo on file: the flagship marks, then the content logo wall's brands not already in them
+const FLAGSHIP_NAMES = new Set(['Park Noire', 'Bond St Dental', 'Addicted to Audio'])
+const ALL_LOGOS: [string, string][] = [
+  ...BRANDS.map(([n, logo]) => [n, logo] as [string, string]),
+  ...WALL_BRANDS.filter(b => !FLAGSHIP_NAMES.has(b)).map(b => [b, `/logos/content-visibility/${logoFile(b)}.png`] as [string, string]),
 ]
 
 export default function HomePage() {
@@ -126,20 +134,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="brands">
-          <div className="wrap">
-            <div className="top">
-              <div className="eyebrow">Flagship Brands We Work With</div>
-              <div className="note">Established brands across luxury, events and lifestyle</div>
-            </div>
-            <div className="brand-grid">
-              {BRANDS.map(([n, logo, t, h]) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <div className="brand" key={n}><div className="wm"><img src={logo} alt={`${n} logo`} style={{ height: h }} loading="lazy" /></div><div className="tag">{t}</div></div>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <Reviews2027 />
 
@@ -266,6 +260,22 @@ export default function HomePage() {
               </div>
             </div>
             <ApplyForm />
+          </div>
+        </section>
+        {/* BRANDS WE'VE WORKED WITH, right above the footer (the owner, 29 Dec 2026: "with more of the logos", smaller):
+            the flagship marks first, then every brand from the content logo wall */}
+        <section className="brands">
+          <div className="wrap">
+            <div className="top">
+              <div className="eyebrow">Brands We’ve Worked With</div>
+              <div className="note">Luxury, events, hospitality, health and lifestyle</div>
+            </div>
+            <ul className="logo-cloud">
+              {ALL_LOGOS.map(([n, logo]) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <li key={n}><img src={logo} alt={`${n} logo`} loading="lazy" /></li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>
