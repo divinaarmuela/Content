@@ -1,4 +1,4 @@
-import { CASE_STUDIES, postPath } from './case-studies-core'
+import { CASE_STUDIES, postPath, workPath } from './case-studies-core'
 /**
  * The sitemap's URL list — pure, no imports (app/sitemap.ts feeds it the CMS records).
  *
@@ -49,7 +49,7 @@ export function buildSitemapEntries(input: {
     out.push(lastModified && /^\d{4}-\d{2}-\d{2}/.test(lastModified) ? { url, lastModified } : { url })
   }
   STATIC_ROUTES.forEach(p => add(p))
-  for (const c of input.caseStudies) if (SLUG.test(c.slug)) add(`/work/${c.slug}`)
+  for (const c of input.caseStudies) if (SLUG.test(c.slug)) add(workPath(c.slug))
   add('/case-studies')
   for (const c of CASE_STUDIES) add(`/case-studies/${c.slug}`, c.publishedAt)
   // a journal post filed as a case study lives under /case-studies (its /journal address redirects there)

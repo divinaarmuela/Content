@@ -30,6 +30,8 @@ export type CaseStudyView = {
   cover: { src: string; alt: string } | null
   heroVideo?: { src: string; poster: string } | null
   heroVideos?: CaseStudyVideo[]
+  /** the finished film with sound, before the story */
+  film?: { src: string; poster: string; title: string } | null
   sections: CaseStudySection[]
   results?: 'luxe'
   faqs?: readonly Faq[]
@@ -201,6 +203,15 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.cover.src} alt={v.cover.alt} className="block max-h-[92vh] w-full object-cover" />
         ) : null}
+
+        {/* ── THE FILM ── */}
+        {v.film && (
+          <section className={`${WRAP} pt-[clamp(56px,9vh,120px)]`} aria-label="The film">
+            <h2 className={H2}>The film</h2>
+            <video src={v.film.src} poster={v.film.poster} controls playsInline preload="none" aria-label={v.film.title}
+              className="mt-8 block aspect-[16/9] w-full rounded-2xl bg-black object-contain" />
+          </section>
+        )}
 
         {/* ── RESULTS ── */}
         {v.results === 'luxe' && (

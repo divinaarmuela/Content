@@ -1,5 +1,7 @@
 import SiteNav from '../components/md-nav/MdNav'
 import type { Metadata } from 'next'
+import JsonLd from '../components/json-ld/JsonLd'
+import { simplePageGraph } from '../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Brand Strategy & Identity | MD Media, Melbourne',
@@ -21,5 +23,5 @@ export const metadata: Metadata = {
 }
 
 export default function BrandingLayout({ children }: { children: React.ReactNode }) {
-  return <><SiteNav />{children}</>
+  return <><JsonLd graph={simplePageGraph({ path: '/branding', title: String(metadata.title), description: String(metadata.description), crumb: 'Branding' })} /><SiteNav />{children}</>
 }

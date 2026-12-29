@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
       // the old Wix blog (/post/<slug>) — recovered into the Journal (app/journal/recoveredPosts.ts, 21 Dec 2026);
       // permanent so the rankings those URLs earned carry over. Pattons already has its case study under /work.
       { source: '/post/pattons-award-winning-case-study', destination: '/work/pattons', permanent: true },
+      // CMS projects that are case studies live in the case study section (app/lib/case-studies-core.ts WORK_CASE_STUDIES)
+      { source: '/work/park-noire', destination: '/case-studies/park-noire', permanent: true },
+      { source: '/work/real-deal', destination: '/case-studies/real-deal', permanent: true },
+      { source: '/work/pmi', destination: '/case-studies/pmi-australia-project-management-awards', permanent: true },
       { source: '/website', destination: '/services/custom-websites', permanent: true },
       ...[
         'build-personal-brand-attract-clients',

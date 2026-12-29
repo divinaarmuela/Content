@@ -35,12 +35,31 @@ export type CaseStudy = {
   cover: { src: string; alt: string } | null
   /** the full-width strip under the title: the client's own videos, playing (instead of the cover) */
   heroVideos?: CaseStudyVideo[]
+  /** one landscape film across the page under the title (instead of the cover) */
+  heroVideo?: { src: string; poster: string }
+  /** the finished film, with sound and controls, before the story */
+  film?: { src: string; poster: string; title: string }
   sections: CaseStudySection[]
   /** the four before and after cards, when the study has them */
   results?: 'luxe'
   faqs?: Faq[]
   related?: [label: string, href: string][]
   publishedAt: string
+}
+
+/**
+ * CMS projects that are case studies (the owner, 29 Dec 2026: Park Noire and Real Deal "can be used as a case study").
+ * They render in the case study section at /case-studies/{slug}; their old /work address redirects there
+ * (next.config.ts). Every other CMS project stays a Work page.
+ */
+export const WORK_CASE_STUDIES = ['park-noire', 'real-deal']
+/** an old /work slug that now lives under a different case study slug */
+export const WORK_SLUG_MOVED: Record<string, string> = { pmi: 'pmi-australia-project-management-awards' }
+
+/** Where a CMS project's page lives. */
+export function workPath(slug: string): string {
+  if (WORK_SLUG_MOVED[slug]) return `/case-studies/${WORK_SLUG_MOVED[slug]}`
+  return WORK_CASE_STUDIES.includes(slug) ? `/case-studies/${slug}` : `/work/${slug}`
 }
 
 /** Is this journal post a case study? (its category in the CMS) */
@@ -158,6 +177,85 @@ export const CASE_STUDIES: CaseStudy[] = [
       ['Campaign Shoots', '/campaign-shoots'],
       ['Attribution Tracking', '/services/attribution-tracking'],
     ],
+    publishedAt: '2026-12-29',
+  },
+  {
+    // from PMI's own PAPA 2026 videography brief and the films and photos we delivered (the owner, 29 Dec 2026)
+    slug: 'pmi-australia-project-management-awards',
+    client: 'PMI Australia',
+    metaTitle: 'PMI Australia Project Management Awards 2026 Event Film | MD Media',
+    metaDescription: 'How MD Media filmed and photographed the PMI Australia Project Management Awards 2026 at W Melbourne: a hero highlights film, social cuts, winner interviews and a B-roll library.',
+    kicker: 'Event film, social content and photography',
+    headline: 'Filming the night Australia’s project community celebrates its best',
+    intro: [
+      'The PMI Australia Project Management Awards recognise the best of Australia’s project community: delivery, leadership, innovation, sustainability, social impact and research. The 2026 awards were held at W Melbourne on Thursday 19 November.',
+      'PMI asked us to film the evening as more than a ceremony. The brief was to show the people behind Australia’s project success, and to make someone who was not in the room want to be part of it next year.',
+    ],
+    services: ['Event videography', 'Hero highlights film', 'Vertical social edits', 'Winner interviews', 'Event photography', 'B-roll library'],
+    cover: { src: '/case-studies/pmi/p4.jpg', alt: 'The full room at the PMI Australia Project Management Awards 2026, W Melbourne' },
+    heroVideo: { src: '/case-studies/pmi/hero.mp4', poster: '/case-studies/pmi/hero.jpg' },
+    film: { src: '/case-studies/pmi/film.mp4', poster: '/case-studies/pmi/hero.jpg', title: 'PMI Australia Project Management Awards 2026: the hero highlights film' },
+    sections: [
+      {
+        heading: 'The brief',
+        paragraphs: [
+          'The night had to feel prestigious, celebratory, human, inspiring and energetic. Stage moments mattered, but PMI wanted the story to reach past them: the anticipation before a name is read, the reactions of finalists and winners, colleagues celebrating together and the energy of the room.',
+          'Candid moments came first and staged footage second. The film follows the shape of the night: anticipation, recognition, celebration and community.',
+        ],
+        images: [{ src: '/case-studies/pmi/p2.jpg', alt: 'PMI Australia Project Management Awards 2026 signage at W Melbourne' }],
+      },
+      {
+        heading: 'How we covered the night',
+        paragraphs: [
+          'We started before the doors opened: the venue, the room being set, the signage and the trophies. Then guests arriving, finalists and teams coming in, and the conversations at the bar.',
+          'Through the ceremony we covered the host and speakers, every category introduction, finalists listening, the announcements, winners walking to the stage and the handshakes, and sponsors presenting their awards. After the formal part we stayed with the winners: back at their tables, with their teams, and with the photographers.',
+          'Key moments were framed for both landscape and vertical, so every award could be cut for social as well as for the main film.',
+        ],
+        images: [{ src: '/case-studies/pmi/p5.jpg', alt: 'Award winners on stage at the PMI Australia Project Management Awards 2026' }],
+      },
+      {
+        heading: 'Winner interviews',
+        paragraphs: [
+          'Straight after their awards, while the reaction was fresh, we interviewed selected winners about what the recognition meant, what they were proudest of and what great project management makes possible.',
+          'Each answer was asked for in a full sentence, so it could stand alone as a soundbite in the film or as its own social post without the question on screen.',
+        ],
+        videos: [
+          { src: '/case-studies/pmi/v1.mp4', poster: '/case-studies/pmi/v1.jpg', label: '' },
+          { src: '/case-studies/pmi/v2.mp4', poster: '/case-studies/pmi/v2.jpg', label: '' },
+          { src: '/case-studies/pmi/v3.mp4', poster: '/case-studies/pmi/v3.jpg', label: '' },
+          { src: '/case-studies/pmi/v4.mp4', poster: '/case-studies/pmi/v4.jpg', label: '' },
+        ],
+      },
+      {
+        heading: 'The community in the room',
+        paragraphs: [
+          'Sponsors were shown as part of the night rather than in separate logo shots: presenting awards, meeting finalists and talking with guests. The photography covered the arrivals, the media wall, every winner and the whole room together.',
+        ],
+        images: [
+          { src: '/case-studies/pmi/p6.jpg', alt: 'Guests at the PMI media wall, PMI Australia Project Management Awards 2026' },
+          { src: '/case-studies/pmi/p7.jpg', alt: 'A winning team celebrating at the PMI Australia Project Management Awards 2026' },
+          { src: '/case-studies/pmi/p3.jpg', alt: 'An award announced on stage at the PMI Australia Project Management Awards 2026' },
+          { src: '/case-studies/pmi/p1.jpg', alt: 'The ballroom set for the PMI Australia Project Management Awards 2026 at W Melbourne' },
+        ],
+      },
+      {
+        heading: 'What PMI received',
+        paragraphs: [
+          '• A hero event highlights film, landscape, for PMI’s channels and future awards promotion',
+          '• A vertical social highlights film',
+          '• Short social videos built from winner interviews, reactions and key moments',
+          '• Clean interview clips for each winner we spoke to',
+          '• A B-roll library without graphics or music, for PMI to use in future communications',
+          '• Event photography from arrivals to the final group shot',
+        ],
+      },
+    ],
+    faqs: [
+      ['Where were the PMI Australia Project Management Awards 2026 held?', 'At W Melbourne on Thursday 19 November 2026.'],
+      ['What did MD Media produce for PMI Australia?', 'A hero event highlights film, a vertical social highlights film, short social videos, winner interview clips, a B-roll library and event photography.'],
+      ['Does MD Media film awards nights and corporate events?', 'Yes. We plan coverage around the client’s brief, film for landscape and vertical at the same time, and deliver the hero film, social cuts and photography from one team.'],
+    ],
+    related: [['Events', '/events'], ['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
     publishedAt: '2026-12-29',
   },
 ]

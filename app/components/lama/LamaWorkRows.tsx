@@ -6,6 +6,7 @@ import Reveal from './Reveal'
 import { Scramble } from './Scramble'
 import SiteMedia from '../SiteMedia'
 import type { SiteProject } from '../../lib/websiteData'
+import { workPath } from '../../lib/case-studies-core'
 
 // Lama Lama case-row accordion. The header keeps the collapsed 12-col
 // anatomy (name 2/12, pills 3/12, ( + ) 1/12, media right) but is a button:
@@ -77,7 +78,7 @@ export default function LamaWorkRows({ projects }: { projects: SiteProject[] }) 
                       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                         <div className="flex flex-wrap gap-3">
                           <Link
-                            href={`/work/${c.slug}`}
+                            href={workPath(c.slug)}
                             className="border border-cream/25 px-5 py-3 font-lamam text-[11px] uppercase tracking-wider text-cream no-underline transition-colors hover:bg-cream/10"
                           >
                             View case ↗︎

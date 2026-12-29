@@ -1,5 +1,5 @@
 import { buildLlmsTxt } from '../lib/llms-core'
-import { CASE_STUDIES, isCaseStudyCategory, postPath } from '../lib/case-studies-core'
+import { CASE_STUDIES, isCaseStudyCategory, postPath, workPath } from '../lib/case-studies-core'
 import { ORG_DESCRIPTION } from '../lib/schema-core'
 import { getSiteProjects } from '../lib/websiteData'
 import { getJournalPosts } from '../lib/journalPosts'
@@ -31,7 +31,7 @@ export async function GET() {
     work: [
       ...CASE_STUDIES.map(c => ({ path: `/case-studies/${c.slug}`, title: `${c.client}: case study`, description: c.metaDescription })),
       ...posts.filter(p => isCaseStudyCategory(p.category)).map(p => ({ path: postPath(p), title: p.title, description: p.standfirst })),
-      ...projects.map(p => ({ path: `/work/${p.slug}`, title: `${p.name}: case study`, description: p.desc })),
+      ...projects.map(p => ({ path: workPath(p.slug), title: `${p.name}: case study`, description: p.desc })),
     ],
     journal: posts.filter(p => !isCaseStudyCategory(p.category)).map(p => ({ path: postPath(p), title: p.title, description: p.standfirst })),
   })

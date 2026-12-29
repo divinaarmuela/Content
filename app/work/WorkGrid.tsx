@@ -7,6 +7,7 @@ import AsciiHands from '../components/AsciiHands'
 import SiteMedia from '../components/SiteMedia'
 import type { SiteProject } from '../lib/websiteData'
 import { collectServices, hasService } from '../lib/services-core'
+import { workPath } from '../lib/case-studies-core'
 
 // The static-pack Work page grid: kicker, big two-line headline, intro,
 // mono FILTER chip row with a live project count, then an auto-fit card
@@ -87,7 +88,7 @@ export default function WorkGrid({ projects }: { projects: SiteProject[] }) {
       <section className="px-6 pb-[clamp(70px,10vh,120px)] pt-[clamp(40px,6vh,72px)] sm:px-10">
         <div className="grid gap-[clamp(28px,4vw,56px)] [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
           {visible.map(({ p }) => (
-            <a key={p.slug} href={`/work/${p.slug}`} className="group flex h-full flex-col text-cream no-underline">
+            <a key={p.slug} href={workPath(p.slug)} className="group flex h-full flex-col text-cream no-underline">
               <div className="relative overflow-hidden rounded-[14px]">
                 {/* A 4:5 frame, filled.
 

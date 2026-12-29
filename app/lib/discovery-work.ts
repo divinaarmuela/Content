@@ -1,4 +1,5 @@
 import { SECTORS, type SectorClient } from '../work/sectors'
+import { workPath } from './case-studies-core'
 
 /**
  * A SNEAK PEEK OF OUR WORK, AT THE END OF THE DISCOVERY FORM (Abby, via the owner, 20 Nov 2026: "add what business
@@ -30,7 +31,7 @@ const tileOf = (c: SectorClient, sector: string): WorkTile | null => {
   const image = c.media?.image ?? (c.media?.video ? `${c.media.video}.jpg` : null)
   // a brand with no picture is not shown: an empty frame is no inspiration
   if (!image || LEFT_OFF.has(c.name)) return null
-  return { name: c.name, sector, image, video: c.media?.video ? `${c.media.video}.mp4` : null, href: c.slug ? `/work/${c.slug}` : '/work' }
+  return { name: c.name, sector, image, video: c.media?.video ? `${c.media.video}.mp4` : null, href: c.slug ? workPath(c.slug) : '/work' }
 }
 
 const tiles = (sector: (typeof SECTORS)[number]): WorkTile[] =>

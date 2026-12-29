@@ -265,13 +265,16 @@ const imageOrNull = (url: string | null | undefined) =>
 
 export function caseStudyGraph(p: {
   slug: string; name: string; desc: string; industry: string; services: string[]; image?: string | null
+  /** where the page lives: /work/{slug} unless it is in the case study section */
+  path?: string
 }): Graph {
-  const path = `/work/${p.slug}`
+  const path = p.path ?? `/work/${p.slug}`
+  const section = path.startsWith('/case-studies/') ? { name: 'Case studies', path: '/case-studies' } : { name: 'Work', path: '/work' }
   const url = abs(path)
   const image = imageOrNull(p.image)
   return pageGraph({
     path, name: `${p.name} — Case Study`, description: p.desc,
-    crumbs: [{ name: 'Work', path: '/work' }, { name: p.name, path }],
+    crumbs: [section, { name: p.name, path }],
     page: { mainEntity: ref(`${url}#case-study`) },
     extra: [{
       '@type': 'CreativeWork', '@id': `${url}#case-study`, url, name: `${p.name} — MD Media case study`,

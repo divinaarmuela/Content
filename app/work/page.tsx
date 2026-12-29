@@ -5,6 +5,7 @@ import { getSiteProjects } from '../lib/websiteData'
 import ClinicResults from '../components/site-2027/ClinicResults'
 import Film2027 from '../components/site-2027/Film2027'
 import Site2027, { Footer2027 } from '../components/site-2027/Site2027'
+import { WORK_SLUG_MOVED, workPath } from '../lib/case-studies-core'
 
 /** THE 2027 WORK PAGE (the owner's handoff, 28 Dec 2026: "make it live"). */
 export const metadata: Metadata = {
@@ -28,11 +29,11 @@ export default async function WorkPage() {
   // "View full case study" shows only when that study is actually published in the CMS, never a dead link
   const projects = await getSiteProjects().catch(() => [])
   const published = new Set(projects.map(p => p.slug))
-  const study = (slug?: string) => (slug && published.has(slug) ? `/work/${slug}` : null)
+  const study = (slug?: string) => (slug && (published.has(slug) || WORK_SLUG_MOVED[slug]) ? workPath(slug) : null)
 
   return (
     <Site2027 active="work">
-      <JsonLd graph={workIndexGraph({ title: String(metadata.title), description: String(metadata.description), studies: projects.map(p => ({ path: `/work/${p.slug}`, name: p.name })) })} />
+      <JsonLd graph={workIndexGraph({ title: String(metadata.title), description: String(metadata.description), studies: projects.map(p => ({ path: workPath(p.slug), name: p.name })) })} />
       <main>
         <header className="work-hero">
           <div className="wrap">

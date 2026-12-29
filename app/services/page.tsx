@@ -4,6 +4,9 @@ import GradientHero from '../components/GradientHero'
 import MdFooter from '../components/md-footer/MdFooter'
 import { interTight } from '../components/lama/fonts'
 import './services.css'
+import JsonLd from '../components/json-ld/JsonLd'
+import { simplePageGraph } from '../lib/schema-core'
+import { metadata } from './layout'
 
 const CALENDLY = '/book-call?cta=services'
 
@@ -49,6 +52,7 @@ const services = [
 export default function ServicesPage() {
   return (
     <>
+      <JsonLd graph={simplePageGraph({ path: '/services', title: String(metadata.title), description: String(metadata.description), crumb: 'Services', type: 'CollectionPage' })} />
       <SiteNav />
       <main className={`ed-main svc-27 ${interTight.variable}`}>
         <GradientHero

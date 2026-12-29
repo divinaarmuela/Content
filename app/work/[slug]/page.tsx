@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { caseStudyGraph, ogImages, seoDescription } from '../../lib/schema-core'
 import { clients } from '../../components/lama/workData'
 import { getSiteProject, getSiteProjects } from '../../lib/websiteData'
-import { CASE_NUMBERS } from '../caseNumbers'
-import CaseStudyArticle, { type CaseStudyView } from '../../case-studies/CaseStudyArticle'
-import { WORK_EXTRAS, type CaseStudySection } from '../../lib/case-studies-core'
+import CaseStudyArticle from '../../case-studies/CaseStudyArticle'
+import { workPath } from '../../lib/case-studies-core'
+import { workCaseView } from '../../lib/work-case-view'
 
 // case pages refresh from the CMS at most every 5 minutes; slugs added via
 // the dashboard render on demand (dynamicParams defaults to true)
@@ -28,7 +28,7 @@ export const revalidate = 300
 export async function generateStaticParams() {
   const projects = await getSiteProjects()
   return projects.length > 0
-    ? projects.map(p => ({ slug: p.slug }))
+    ? projects.filter(p => workPath(p.slug) === `/work/${p.slug}`).map(p => ({ slug: p.slug }))
     : clients.map(c => ({ slug: c.slug }))
 }
 
@@ -61,37 +61,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  */
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  // a project that is a case study lives in the case study section (next.config.ts redirects too)
+  if (workPath(slug) !== `/work/${slug}`) permanentRedirect(workPath(slug))
   const [project, all] = await Promise.all([getSiteProject(slug), getSiteProjects()])
   if (!project) notFound()
-
-  const index = all.findIndex(p => p.slug === project.slug)
-  const next = all.length > 1 ? all[(index + 1) % all.length] : null
-  const pics = project.galleryUrls.map((src, i) => ({ src, alt: `${project.name}, work by MD Media (${i + 1})` }))
-  const sections: CaseStudySection[] = []
-  if (project.study.challenge.length) sections.push({ heading: 'What the client needed', paragraphs: project.study.challenge, images: pics.slice(0, 1) })
-  if (project.study.approach.length) sections.push({ heading: 'What we did', paragraphs: project.study.approach, images: pics.slice(1, 2) })
-  const used = sections.reduce((n, s) => n + (s.images?.length ?? 0), 0)
-  // the rest across the page, four to a row
-  for (let i = used; i < pics.length; i += 4) sections.push({ paragraphs: [], images: pics.slice(i, i + 4) })
-  const extra = WORK_EXTRAS[project.slug] ?? {}
-  if (extra.videos?.length) sections.push({ paragraphs: [], videos: extra.videos })
-
-  const v: CaseStudyView = {
-    client: project.name,
-    kicker: project.desc,
-    headline: project.name,
-    intro: [project.desc],
-    services: [...project.services, ...(project.industry ? [project.industry] : [])],
-    cover: null,
-    heroMedia: extra.heroVideos?.length ? null : project.heroMedia || null,
-    heroVideos: extra.heroVideos,
-    numbers: CASE_NUMBERS[project.slug] ?? null,
-    sections,
-    result: { headline: project.result || null, lines: project.study.outcome },
-    related: project.websiteUrl ? [['Visit their website', project.websiteUrl]] : [],
-    crumb: ['Work', '/work'],
-    next: next && next.slug !== project.slug ? { name: next.name, href: `/work/${next.slug}` } : null,
-  }
+  const work = all.filter(p => workPath(p.slug) === `/work/${p.slug}`)
+  const index = work.findIndex(p => p.slug === project.slug)
+  const next = work.length > 1 ? work[(index + 1) % work.length] : null
+  const v = workCaseView(project, ['Work', '/work'], next && next.slug !== project.slug ? { name: next.name, href: `/work/${next.slug}` } : null)
   const graph = <JsonLd graph={caseStudyGraph({ slug: project.slug, name: project.name, desc: project.desc, industry: project.industry, services: project.services, image: [project.heroMedia, project.cardMedia].find(u => u && !/\.(mp4|webm|mov)(\?|$)/i.test(u)) ?? null })} />
   return <CaseStudyArticle v={v} graph={graph} />
 }

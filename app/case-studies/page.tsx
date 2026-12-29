@@ -4,12 +4,7 @@ import { archivo, sometype, interTight } from '../components/lama/fonts'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import { caseStudiesIndexGraph } from '../lib/schema-core'
-import { CASE_STUDIES, isCaseStudyCategory } from '../lib/case-studies-core'
-import { getJournalPosts } from '../lib/journalPosts'
-import { getSiteProjects } from '../lib/websiteData'
-
-/** /work projects with a full story behind them, listed here too (the owner, 29 Dec 2026). They keep their /work address. */
-const FEATURED_WORK = ['park-noire', 'real-deal']
+import { caseStudyList } from '../lib/case-study-list'
 import { ogImages } from '../lib/schema-core'
 
 export const revalidate = 300
@@ -26,16 +21,7 @@ export const metadata: Metadata = {
 
 /** THE CASE STUDIES SECTION (29 Dec 2026): every case study, written for the section or filed as one in the Journal. */
 export default async function CaseStudiesIndex() {
-  const [all, projects] = await Promise.all([getJournalPosts(), getSiteProjects()])
-  const posts = all.filter(p => isCaseStudyCategory(p.category))
-  const isVid = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
-  const work = FEATURED_WORK.map(slug => projects.find(p => p.slug === slug)).filter(Boolean).map(p => p!)
-  const items = [
-    ...CASE_STUDIES.map(c => ({ path: `/case-studies/${c.slug}`, client: c.client, title: c.headline, line: c.kicker, img: c.cover?.src ?? '' })),
-    ...posts.map(p => ({ path: `/case-studies/${p.slug}`, client: p.title.split(/[:|]/)[0].replace(/case study/i, '').trim(), title: p.title, line: p.standfirst, img: p.coverUrl })),
-    ...work.map(p => ({ path: `/work/${p.slug}`, client: p.name, title: p.name, line: p.desc,
-      img: [...p.galleryUrls, p.cardMedia, p.heroMedia].find(u => u && !isVid(u)) ?? '', video: [p.cardMedia, p.heroMedia].find(u => u && isVid(u)) ?? '' })),
-  ] as { path: string; client: string; title: string; line: string; img: string; video?: string }[]
+  const items = await caseStudyList()
   return (
     <div className={`${archivo.variable} ${sometype.variable} ${interTight.variable} bg-ink min-h-screen`}>
       <JsonLd graph={caseStudiesIndexGraph({ title: TITLE, description: DESCRIPTION, studies: items.map(i => ({ path: i.path, name: i.client })) })} />

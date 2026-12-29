@@ -65,7 +65,7 @@ export default function ContentVisibilityPage() {
       work={[
         { name: 'Cecconi’s', href: '/work/cecconis', media: { video: `${V}/cecconis`, label: 'Cecconi’s — content by MD Media' } },
         { name: 'Waterside', href: '/work/waterside', media: { video: `${V}/waterside`, label: 'Waterside — content by MD Media' } },
-        { name: 'Park Noire', href: '/work/park-noire', media: { video: `${V}/park-noire`, label: 'Park Noire — content by MD Media' } },
+        { name: 'Park Noire', href: '/case-studies/park-noire', media: { video: `${V}/park-noire`, label: 'Park Noire — content by MD Media' } },
       ]}
       logosTitle="Brands we’ve created content for"
       faqs={FAQS}

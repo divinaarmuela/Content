@@ -17,7 +17,7 @@ export default function Page() {
     work: [
       { name: 'Cecconi’s', kind: 'Fine dining', href: '/work/cecconis', media: { video: `${V}/cecconis`, label: 'Cecconi’s — content by MD Media' } },
       { name: 'The Waterside', kind: 'Venue & events', href: '/work/waterside', media: { video: `${V}/waterside`, label: 'The Waterside — content by MD Media' } },
-      { name: 'Park Noire', kind: 'Fashion', href: '/work/park-noire', media: { video: `${V}/park-noire`, label: 'Park Noire — content by MD Media' } },
+      { name: 'Park Noire', kind: 'Fashion', href: '/case-studies/park-noire', media: { video: `${V}/park-noire`, label: 'Park Noire — content by MD Media' } },
       { name: 'Death & Co', kind: 'Cocktail bar', media: { video: `${V}/hero`, label: 'Content by MD Media', shape: 'landscape' } },
     ],
     included: {
