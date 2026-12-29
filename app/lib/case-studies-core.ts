@@ -274,7 +274,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'The campaign was featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS.',
     ],
     services: ['Feature documentary', 'Interview films and teasers', 'Short form video', 'Carousels', 'Campaign photography', 'Archive scanning'],
-    cover: { src: '/case-studies/rc/p2.jpg', alt: 'The Raffaele Ciuca boutique in Armadale at dusk' },
+    cover: { src: '/case-studies/rc/p10.jpg', alt: 'A bride in a Raffaele Ciuca gown with the atelier team at the fitting' },
     heroVideo: { src: '/2027/films/rc-preview.mp4', poster: '/2027/films/rc-hero.jpg' },
     film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the premiere film' },
     sections: [
@@ -377,7 +377,7 @@ export const CASE_STUDIES: CaseStudy[] = [
         ],
         images: [
           { src: '/case-studies/pattons/p3.jpg', alt: 'Looking up through a Pattons lattice canopy at the Australian Open 2026' },
-          { src: '/case-studies/pattons/p4.jpg', alt: 'A Pattons shade structure over a terrace at the Australian Open 2026' },
+          { src: '/case-studies/pattons/p4.jpg', alt: 'Crowds under Pattons canopies lit blue at night, Australian Open 2026' },
         ],
         videos: [
           { src: '/case-studies/pattons/v1.mp4', poster: '/case-studies/pattons/v1.jpg', label: '' },
@@ -391,7 +391,10 @@ export const CASE_STUDIES: CaseStudy[] = [
         paragraphs: [
           'At Albert Park, Pattons’ builds for the Grand Prix include a 1,000sqm pavilion standing 10m high. We filmed it from the air and from underneath, alongside the hospitality structures around the circuit.',
         ],
-        images: [{ src: '/case-studies/pattons/f1.mp4', alt: 'Pattons structures at the Formula 1 Australian Grand Prix, Albert Park' }],
+        images: [
+          { src: '/case-studies/pattons/p8.jpg', alt: 'Albert Park from the air during the Formula 1 Australian Grand Prix, with a Pattons pavilion in the foreground' },
+          { src: '/case-studies/pattons/p9.jpg', alt: 'Inside a Pattons lattice pavilion at the Formula 1 Australian Grand Prix' },
+        ],
         videos: [
           { src: '/case-studies/pattons/v5.mp4', poster: '/case-studies/pattons/v5.jpg', label: '' },
           { src: '/case-studies/pattons/v6.mp4', poster: '/case-studies/pattons/v6.jpg', label: '' },
@@ -406,8 +409,8 @@ export const CASE_STUDIES: CaseStudy[] = [
           'We film the builds as they progress, so each structure is documented as a journey from first frame to finished install. Recent work runs from the launch of the IC8, an 8m inverted conic, to the event builds at the Open and the Grand Prix.',
         ],
         images: [
-          { src: '/case-studies/pattons/p5.jpg', alt: 'Rod Laver Arena and Melbourne Park from the air during the Australian Open 2026' },
-          { src: '/case-studies/pattons/p6.jpg', alt: 'Pattons canopies in front of the Melbourne skyline at the Australian Open 2026' },
+          { src: '/case-studies/pattons/p6.jpg', alt: 'Pattons conic sails beside the Brabham Grandstand at the Formula 1 Australian Grand Prix' },
+          { src: '/case-studies/pattons/p5.jpg', alt: 'Crowds under a Pattons shade structure lit pink at night, Australian Open 2026' },
         ],
       },
       {
