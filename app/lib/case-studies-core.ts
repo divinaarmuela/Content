@@ -260,22 +260,22 @@ export const CASE_STUDIES: CaseStudy[] = [
     publishedAt: '2026-12-29',
   },
   {
-    // from Raffaele Ciuca's Production Partner Brief, our proposal "Iconic Then. Iconic Now." and the delivered
-    // film, edits and photographs (the owner, 29 Dec 2026)
+    // from Raffaele Ciuca's Production Partner Brief and its Final Deliverables record (the owner, 29 Dec 2026:
+    // "heres the actual info"). Every figure below is from that record; nothing from the proposal's plan.
     slug: 'raffaele-ciuca-70-years',
     client: 'Raffaele Ciuca',
-    metaTitle: 'Raffaele Ciuca 70 Years Documentary Film Case Study | MD Media',
-    metaDescription: 'How MD Media made the documentary-led 70 years campaign for Raffaele Ciuca, Melbourne’s family bridal house: a hero film, story edits, archive animation and a campaign image library.',
-    kicker: 'Documentary film, campaign content and photography',
+    metaTitle: 'Raffaele Ciuca 70 Years Documentary Case Study | MD Media',
+    metaDescription: 'How MD Media made Raffaele Ciuca’s 70 years campaign: a 50 minute feature documentary, 41 finished films, 319 short form pieces and 1,583 edited stills over four months.',
+    kicker: 'Feature documentary, campaign content and photography',
     headline: 'Seventy years of a family bridal house, made visible',
     intro: [
-      'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family did not want an anniversary video. They wanted a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of craft and relationships had created.',
-      'We were appointed production partner: one shoot feeding a hero documentary, its teasers and story edits, and the photography for the boutique, the press and the website.',
+      'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family wanted more than an anniversary video: a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of dressing brides, building relationships and carrying craftsmanship across generations had created.',
+      'MD Media was the production partner. The brief asked for a 3 to 5 minute hero film. Over four months it became a 50 minute feature documentary, with a full campaign library around it.',
     ],
-    services: ['Hero documentary film', 'Teaser films', 'Short-form and interview edits', 'Archive animation', 'Campaign photography', 'Website and in-store loops'],
+    services: ['Feature documentary', 'Interview films and teasers', 'Short form video', 'Carousels', 'Campaign photography', 'Archive scanning'],
     cover: { src: '/case-studies/rc/p2.jpg', alt: 'Raffaele Ciuca’s all my love window during Melbourne Fashion Week' },
     heroVideo: { src: '/2027/films/rc-preview.mp4', poster: '/2027/films/rc-hero.jpg' },
-    film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the documentary' },
+    film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the premiere film' },
     sections: [
       {
         heading: 'The brief',
@@ -286,18 +286,16 @@ export const CASE_STUDIES: CaseStudy[] = [
         images: [{ src: '/case-studies/rc/p1.jpg', alt: 'The Raffaele Ciuca flagship boutique in Brunswick, Melbourne' }],
       },
       {
-        heading: 'Not an anniversary. A house made visible.',
+        heading: 'Seventy years of archive',
         paragraphs: [
-          'Our reading was that Raffaele Ciuca is a family house, not a retailer. So the film follows one unbroken story carried by many voices, from the founder’s arrival to the bride standing in the mirror today.',
-          'The archive is woven through the new footage with match cuts between past and present, animated photographs, and the logo and shopfronts evolving on screen, so the history and the house today are seen together.',
+          'Archive and present day had to feel inseparable. We scanned 150 archive photographs and documents, from the first shop to the family albums, and wove them through the new footage as animated photographs and evolving shopfronts.',
         ],
         images: [{ src: '/case-studies/rc/teaser.mp4', alt: 'The Raffaele Ciuca 70 years teaser: the archive animated, from Paganica to North Fitzroy' }],
       },
       {
-        heading: 'Every voice, every room',
+        heading: '28 people, in their own words',
         paragraphs: [
-          'We filmed across the house: the Armadale boutique and the alterations atelier, the Brunswick flagship, and the family at home.',
-          'Interviews were direct to camera and intimate, with prompts written for each person and couples filmed together. One team captured film and photography on the same days, with macro lenses for the craft and natural sound throughout.',
+          'We interviewed 28 people across more than 27 sessions: the family, the stylists and alterations team, brides, designers and industry voices. Every interview was transcribed in full, 34 transcript sections, so the story could be built from what people actually said.',
         ],
         videos: [
           { src: '/case-studies/rc/v1.mp4', poster: '/case-studies/rc/v1.jpg', label: '' },
@@ -307,9 +305,10 @@ export const CASE_STUDIES: CaseStudy[] = [
         ],
       },
       {
-        heading: 'Built to the runway',
+        heading: 'Ten filming days over four months',
         paragraphs: [
-          'The film built through the season, with the Melbourne Fashion Week capsule and the runway filmed as its finale before the premiere.',
+          'From August to mid December 2026 we filmed and recorded on 10 days: 5 core production days, the Melbourne Fashion Week runway, interviews in Armadale on 16 September, the capsule install and Giannarelli shoot on 23 September, a narration session on 2 December, and the Christmas party and documentary screening night on 14 December.',
+          'Three more shoot days in November were covered at no charge, including a creative shoot in Brunswick on 27 November.',
         ],
         images: [
           { src: '/case-studies/rc/p5.jpg', alt: 'The all my love window at night during Melbourne Fashion Week' },
@@ -319,15 +318,15 @@ export const CASE_STUDIES: CaseStudy[] = [
         ],
       },
       {
-        heading: 'One library for every channel',
-        paragraphs: [
-          'The scope was set to the house’s priorities and captured from one shoot.',
-          '• A hero documentary film, 3 to 5 minutes',
-          '• 1 to 2 teaser films',
-          '• 5 short-form campaign edits and 8 interview-led story edits',
-          '• 3 to 5 website and in-store screen loops',
-          '• 15 hero campaign images, 10 family and legacy portraits, 10 team and stylist portraits',
-          '• 10 boutique, 20 craftsmanship and detail, 20 archive, 10 PR and 20 website images',
+        heading: 'What we delivered',
+        paragraphs: [],
+        bullets: [
+          'A 50 minute feature documentary, expanded from the briefed 3 to 5 minute film and delivered on 14 December 2026, with narration and extra review rounds.',
+          '41 finished films, interview pieces and teasers.',
+          '319 short form video pieces and 19 carousels.',
+          '1,583 edited stills: 1,501 campaign stills and 82 capsule stills.',
+          'The Christmas party and screening night recap film, capsule video clips and Melbourne Fashion Week content.',
+          '150 archive scans, full interview transcripts, shoot snippets and the raw footage handover.',
         ],
         images: [
           { src: '/case-studies/rc/p3.jpg', alt: 'The Raffaele Ciuca showroom' },
@@ -337,8 +336,9 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
     ],
     faqs: [
-      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 3 to 5 minute hero documentary, teaser films, short-form and interview-led edits, screen loops and a campaign photography library, all from one production.'],
-      ['Does MD Media make documentary films for brands?', 'Yes. We plan one shoot to feed a hero film, its cutdowns and the photography, so a brand gets a full library from the same days.'],
+      ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 50 minute feature documentary, 41 finished films, interview pieces and teasers, 319 short form videos, 19 carousels and 1,583 edited stills, plus 150 archive scans and full interview transcripts.'],
+      ['How long is the Raffaele Ciuca documentary?', '50 minutes. The brief asked for a 3 to 5 minute film; it grew into a feature documentary, delivered on 14 December 2026.'],
+      ['How long did the production take?', 'Four months, from August to mid December 2026, across 10 filming and recording days, plus 3 extra shoot days at no charge.'],
     ],
     related: [['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
     publishedAt: '2026-12-29',
