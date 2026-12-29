@@ -11,7 +11,7 @@ import DeletionRequestForm from './DeletionRequestForm'
  */
 
 export const metadata: Metadata = {
-  title: 'Data Deletion — MD Media Marketing',
+  title: 'Data Deletion | MD Media Marketing',
   description: 'How to ask MD Media to delete the personal information we hold about you, and how to check a request.',
   robots: legalRobots(DATA_DELETION_DRAFT),
   alternates: { canonical: 'https://www.mdmmarketing.com.au/data-deletion' },

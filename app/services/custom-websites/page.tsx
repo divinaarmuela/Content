@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
+import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Custom Web Design & Development Melbourne | MD Media',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     'Fast, custom sites that look like your brand and are built to convert. Then we keep them running so they never go stale.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services/custom-websites' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/services/custom-websites',
     title: 'Custom Websites — MD Media',

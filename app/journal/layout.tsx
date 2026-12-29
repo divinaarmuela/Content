@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ogImages } from '../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Journal | Brand, Content & Marketing Insights | MD Media',
@@ -6,10 +7,10 @@ export const metadata: Metadata = {
     'Straight talk on marketing, content, and brand for Australian businesses. Why the known business beats the best one, and what to do about it.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/journal' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/journal',
-    title: 'Journal — MD Media Marketing',
+    title: 'Journal | MD Media Marketing',
     description: 'Straight talk on marketing, content, and brand for Australian businesses.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',

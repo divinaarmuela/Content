@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ogImages, seoDescription, seoTitle } from '../../lib/schema-core'
 import { notFound } from 'next/navigation'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { caseStudyArticleGraph } from '../../lib/schema-core'
@@ -28,12 +29,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const f = await find(slug)
   if (!f) return {}
   const url = `${SITE}/case-studies/${slug}`
-  const title = f.kind === 'own' ? f.own.metaTitle : `${f.post.title} | MD Media`
-  const description = f.kind === 'own' ? f.own.metaDescription : f.post.standfirst
+  const title = f.kind === 'own' ? f.own.metaTitle : seoTitle(f.post.title)
+  const description = seoDescription(f.kind === 'own' ? f.own.metaDescription : f.post.standfirst)
+  const image = f.kind === 'own' ? (f.own.cover?.src ?? f.own.heroVideos?.[0]?.poster) : (f.post.coverUrl || POST_EXTRAS[slug]?.heroVideos?.[0]?.poster)
   return {
-    title, description, robots: 'index, follow',
+    title: { absolute: title }, description, robots: 'index, follow',
     alternates: { canonical: url },
-    openGraph: { type: 'article', url, title, description, siteName: 'MD Media Marketing', locale: 'en_AU' },
+    openGraph: { type: 'article', url, title, description, images: ogImages(image), siteName: 'MD Media Marketing', locale: 'en_AU' },
   }
 }
 

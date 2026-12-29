@@ -9,7 +9,7 @@ import { APP_INFO_DRAFT, LEGAL_EMAIL, legalRobots } from '../lib/legal-pages'
  */
 
 export const metadata: Metadata = {
-  title: 'The MD Media App — MD Media Marketing',
+  title: 'The MD Media App | MD Media Marketing',
   description: 'What the MD Media app does, who uses it, and how it uses connected Instagram and Facebook accounts.',
   robots: legalRobots(APP_INFO_DRAFT),
   alternates: { canonical: 'https://www.mdmmarketing.com.au/app-info' },

@@ -13,6 +13,7 @@ import HeroFeed from './HeroFeed'
 import '../../components/home-v2/home.css'
 import '../../ai-agents/ai-agents.css'
 import './attribution.css'
+import { ogImages } from '../../lib/schema-core'
 
 /**
  * /services/attribution-tracking (the owner, 17 Dec 2026: "this is a new page on the site as a service", then "create a
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     'We design and engineer attribution tracking workflows that help you understand what’s actually bringing in enquiries, purchases and revenue.',
   robots: 'index, follow',
   alternates: { canonical: URL },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: URL,
     title: 'Attribution Tracking Made Simple — MD Media',

@@ -370,3 +370,29 @@ export function caseStudiesIndexGraph(opts: { title: string; description: string
     extra: [itemList(`${url}#case-studies`, 'MD Media case studies', opts.studies)],
   })
 }
+
+/**
+ * THE SHARE PICTURE FOR A PAGE THAT HAS NONE OF ITS OWN (29 Dec 2026 audit: 40 of 44 pages in the sitemap had no
+ * og:image, so a link pasted into LinkedIn or iMessage showed a blank box). A page that sets `openGraph` replaces
+ * its parent's whole openGraph, the generated /opengraph-image card included, so each one names its picture here:
+ * its own photo when it has one, else the MD Media card.
+ */
+export const OG_DEFAULT = 'https://www.mdmmarketing.com.au/opengraph-image'
+export function ogImages(src?: string | null): { url: string; width?: number; height?: number }[] {
+  const own = src && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(src) ? (src.startsWith('/') ? `https://www.mdmmarketing.com.au${src}` : src) : null
+  return own ? [{ url: own }] : [{ url: OG_DEFAULT, width: 1200, height: 630 }]
+}
+
+/** A page title with the brand after it when there is room (Google shows about 60 characters), never a dash. */
+export function seoTitle(title: string, brand = 'MD Media'): string {
+  const t = title.replace(/\s*[\u2013\u2014]\s*/g, ': ').trim()
+  return t.length + brand.length + 3 <= 62 ? `${t} | ${brand}` : t
+}
+
+/** A meta description cut at a word, at most about 160 characters, no dashes. */
+export function seoDescription(text: string, max = 158): string {
+  const t = text.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max - 1)
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '') + '…'
+}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
+import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Branding Agency Melbourne | Brand Identity & Strategy | MD Media',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     'The full identity: how you look, how you sound, and how you’re remembered. Brand strategy, visual identity, tone of voice, guidelines and templates.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services/branding-suite' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/services/branding-suite',
     title: 'Branding Suite — MD Media',

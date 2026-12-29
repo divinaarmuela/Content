@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
+import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Marketing Strategy & Consulting Melbourne | MD Media',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     'Positioning, offers and a marketing roadmap. We work out what you should be known for, then decide what to build first.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services/strategy' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/services/strategy',
     title: 'Strategy & Consulting — MD Media',

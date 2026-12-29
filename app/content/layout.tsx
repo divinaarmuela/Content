@@ -6,7 +6,7 @@ import { simplePageGraph } from '../lib/schema-core'
 export const metadata: Metadata = {
   title: 'Content Production & Creative Assets · MD Media, Melbourne',
   description:
-    'Content that gets likes is a hobby. Content that converts is a business. MD Media produces photography, video, and copy engineered to sell. Monthly subscription or project-based production.',
+    'Content that gets likes is a hobby. Content that converts is a business. Photography, video and copy engineered to sell, monthly or by project.',
   keywords:
     'content production Melbourne, video production Australia, photography agency, content subscription, creative assets, UGC production, brand content studio',
   robots: 'index, follow, max-image-preview:large',

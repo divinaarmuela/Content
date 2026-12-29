@@ -6,6 +6,7 @@ import MdFooter from '../components/md-footer/MdFooter'
 import { caseStudiesIndexGraph } from '../lib/schema-core'
 import { CASE_STUDIES, isCaseStudyCategory } from '../lib/case-studies-core'
 import { getJournalPosts } from '../lib/journalPosts'
+import { ogImages } from '../lib/schema-core'
 
 export const revalidate = 300
 
@@ -16,7 +17,7 @@ const SANS = 'font-[family-name:var(--font-inter-tight),Helvetica,Arial,sans-ser
 export const metadata: Metadata = {
   title: TITLE, description: DESCRIPTION, robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/case-studies' },
-  openGraph: { type: 'website', url: 'https://www.mdmmarketing.com.au/case-studies', title: TITLE, description: DESCRIPTION, siteName: 'MD Media Marketing', locale: 'en_AU' },
+  openGraph: { images: ogImages(), type: 'website', url: 'https://www.mdmmarketing.com.au/case-studies', title: TITLE, description: DESCRIPTION, siteName: 'MD Media Marketing', locale: 'en_AU' },
 }
 
 /** THE CASE STUDIES SECTION (29 Dec 2026): every case study, written for the section or filed as one in the Journal. */

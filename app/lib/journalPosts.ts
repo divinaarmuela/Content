@@ -71,7 +71,11 @@ const fromRow = (r: PostRow): JournalPost => ({
   publishedAt: r.published_at,
   dateLabel: formatPostDate(r.published_at),
   featured: !!r.featured,
-  sections: Array.isArray(r.sections) ? r.sections : [],
+  // a section saved with a heading and nothing under it has no paragraphs list at all; every page maps over it
+  // (29 Dec 2026: /journal/signal-vs-noise-in-personal-branding answered 500 on the live site because of one)
+  sections: Array.isArray(r.sections)
+    ? r.sections.filter(Boolean).map(s => ({ ...s, paragraphs: Array.isArray(s.paragraphs) ? s.paragraphs.filter(x => typeof x === 'string') : [] }))
+    : [],
 })
 
 const fromFallback = (a: Article): JournalPost => ({

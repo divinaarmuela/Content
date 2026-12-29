@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import JsonLd from '../../components/json-ld/JsonLd'
-import { caseStudyGraph } from '../../lib/schema-core'
+import { caseStudyGraph, ogImages, seoDescription } from '../../lib/schema-core'
 import { clients } from '../../components/lama/workData'
 import { getSiteProject, getSiteProjects } from '../../lib/websiteData'
 import { CASE_NUMBERS } from '../caseNumbers'
@@ -37,15 +37,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const project = await getSiteProject(slug)
   if (!project) return {}
   return {
-    title: `${project.name} Case Study | MD Media`,
-    description: project.desc,
+    title: { absolute: `${project.name} Case Study | MD Media` },
+    description: seoDescription(project.desc),
     robots: 'index, follow',
     alternates: { canonical: `https://www.mdmmarketing.com.au/work/${project.slug}` },
     openGraph: {
       type: 'article',
       url: `https://www.mdmmarketing.com.au/work/${project.slug}`,
       title: `${project.name} Case Study | MD Media`,
-      description: project.desc,
+      description: seoDescription(project.desc),
+      images: ogImages([project.cardMedia, project.heroMedia, ...project.galleryUrls].find(u => u && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)) ?? null),
       siteName: 'MD Media Marketing',
       locale: 'en_AU',
     },

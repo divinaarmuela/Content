@@ -13,14 +13,14 @@ import BookCallFlow from './BookCallFlow'
  * Rules for the links and tracking: app/lib/book-call-core.ts.
  */
 export const metadata: Metadata = {
-  title: 'Book a call — MD Media, Melbourne',
+  title: 'Book a call | MD Media, Melbourne',
   description: 'Book a free 10-minute call with MD Media. Pick a time that suits you.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/book-call' },
   openGraph: {
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/book-call',
-    title: 'Book a call — MD Media',
+    title: 'Book a call | MD Media',
     description: 'A free 10-minute call. Pick a time that suits you.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',

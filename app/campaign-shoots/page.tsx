@@ -8,17 +8,18 @@ import MdNav from '../components/md-nav/MdNav'
 import './campaign.css'
 import LazyLoop from '../components/lazy-loop/LazyLoop'
 import ProductSlider, { type ProductShot } from '../components/product-slider/ProductSlider'
+import { ogImages } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'Ecommerce Campaign Shoots & Product Photography Melbourne | MD Media',
+  title: 'Ecommerce Campaign Shoots Melbourne | MD Media',
   description:
-    'Campaign shoots for ecommerce brands. We cast the models, run the full production and deliver evergreen content that lasts until your next drop. You don’t need to be there.',
+    'Campaign shoots for ecommerce brands. We cast the models, run the production and deliver content that lasts until your next drop. You do not need to be there.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/campaign-shoots' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/campaign-shoots',
-    title: 'One shoot. The whole drop covered. — MD Media',
+    title: 'One shoot. The whole drop covered. | MD Media',
     description: 'Campaign shoots for ecommerce brands. Priced by project.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',

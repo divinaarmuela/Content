@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ogImages, seoDescription, seoTitle } from '../../lib/schema-core'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { isCaseStudyCategory } from '../../lib/case-studies-core'
 import JsonLd from '../../components/json-ld/JsonLd'
@@ -35,16 +36,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const post = await getJournalPost(slug)
   if (!post) return {}
+  const title = seoTitle(post.title)
+  const description = seoDescription(post.standfirst)
   return {
-    title: `${post.title} — MD Media Journal`,
-    description: post.standfirst,
+    title: { absolute: title },
+    description,
     robots: 'index, follow',
     alternates: { canonical: `https://www.mdmmarketing.com.au/journal/${post.slug}` },
     openGraph: {
       type: 'article',
       url: `https://www.mdmmarketing.com.au/journal/${post.slug}`,
       title: post.title,
-      description: post.standfirst,
+      description,
+      images: ogImages(post.coverUrl || null),
       siteName: 'MD Media Marketing',
       locale: 'en_AU',
     },

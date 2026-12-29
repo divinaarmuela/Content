@@ -2,17 +2,18 @@ import type { Metadata } from 'next'
 import JsonLd from '../../components/json-ld/JsonLd'
 import { serviceGraph, publishableFaqs } from '../../lib/schema-core'
 import ServicePage from '../../components/service-page/ServicePage'
+import { ogImages } from '../../lib/schema-core'
 
 export const metadata: Metadata = {
   title: 'Content Production Agency Melbourne | Photo & Video | MD Media',
   description:
-    'Photo and video content that makes you look established, shot to your brand and built around your promotional campaigns. From one-off shoots to full campaign production, concept to delivery.',
+    'Photo and video content that makes you look established, shot to your brand and built around your campaigns. From one-off shoots to full campaign production.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/services/content-visibility' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/services/content-visibility',
-    title: 'Content & Visibility — MD Media',
+    title: 'Content & Visibility | MD Media',
     description: 'Visibility is the foundation. Content is how people find you, understand you and start to trust you.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',

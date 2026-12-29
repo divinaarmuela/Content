@@ -1,4 +1,5 @@
 import { archivo, sometype, interTight } from '../lama/fonts'
+import AutoReveal from '../AutoReveal'
 import Nav2027 from '../site-2027/Nav2027'
 import '../site-2027/site-2027.css'
 
@@ -12,6 +13,7 @@ export default function MdNav({ solid = false }: { band?: boolean; solid?: boole
   return (
     <div className={`h27 h27-bar${solid ? ' h27-solid' : ''} ${archivo.variable} ${sometype.variable} ${interTight.variable}`}>
       <Nav2027 />
+      <AutoReveal />
     </div>
   )
 }

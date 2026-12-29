@@ -76,7 +76,7 @@ export default function Reveal({
   }, [gate])
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={className} data-reveal>
       <div
         onTransitionEnd={() => { if (shown) setSettled(true) }}
         style={{

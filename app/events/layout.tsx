@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
 import JsonLd from '../components/json-ld/JsonLd'
 import { simplePageGraph } from '../lib/schema-core'
+import { ogImages } from '../lib/schema-core'
 
 export const metadata: Metadata = {
-  title: 'The Room | Founder & Marketing Networking Events Melbourne | MD Media',
+  title: 'The Room | Founder Networking Events Melbourne | MD Media',
   description:
-    'Small, invite-first rooms for Melbourne business owners and operators. No pitches, no panels reading slides — real conversations about growing a business.',
+    'Small, invite-first rooms for Melbourne business owners and operators. No pitches and no panels, just real conversations about growing a business.',
   robots: 'index, follow',
   alternates: { canonical: 'https://www.mdmmarketing.com.au/events' },
-  openGraph: {
+  openGraph: { images: ogImages(),
     type: 'website',
     url: 'https://www.mdmmarketing.com.au/events',
-    title: 'The Room — Events by MD Media',
+    title: 'The Room: Events by MD Media',
     description: 'Small, invite-first rooms for Melbourne business owners and operators.',
     siteName: 'MD Media Marketing',
     locale: 'en_AU',
