@@ -54,7 +54,7 @@ export type CaseStudy = {
  */
 export const WORK_CASE_STUDIES = ['park-noire', 'real-deal']
 /** an old /work slug that now lives under a different case study slug */
-export const WORK_SLUG_MOVED: Record<string, string> = { pmi: 'pmi-australia-project-management-awards', 'raffaele-ciuca': 'raffaele-ciuca-70-years' }
+export const WORK_SLUG_MOVED: Record<string, string> = { pmi: 'pmi-australia-project-management-awards', 'raffaele-ciuca': 'raffaele-ciuca-70-years', pattons: 'pattons-australian-open-grand-prix' }
 
 /** Where a CMS project's page lives. */
 export function workPath(slug: string): string {
@@ -329,8 +329,8 @@ export const CASE_STUDIES: CaseStudy[] = [
           '• 150 archive scans, full interview transcripts, shoot snippets and the raw footage handover.',
         ],
         images: [
-          { src: '/case-studies/rc/p3.jpg', alt: 'The tools of the Raffaele Ciuca atelier' },
-          { src: '/case-studies/rc/p4.jpg', alt: 'The Ciuca family together at the family home' },
+          { src: '/case-studies/rc/p3.jpg', alt: 'A Raffaele Ciuca gown laid out on the Raffaele Ciuca Bridal rug' },
+          { src: '/case-studies/rc/p4.jpg', alt: 'The Ciuca family laughing together at the family home' },
           { src: '/case-studies/rc/p9.jpg', alt: 'A bride in a Raffaele Ciuca gown' },
         ],
       },
@@ -342,6 +342,88 @@ export const CASE_STUDIES: CaseStudy[] = [
       ['How long did the production take?', 'Four months, from August to mid December 2026, across 10 filming and recording days, plus 3 extra shoot days at no charge.'],
     ],
     related: [['Campaign Shoots', '/campaign-shoots'], ['Content & Visibility', '/services/content-visibility']],
+    publishedAt: '2026-12-29',
+  },
+  {
+    // from Pattons' own project record and the AO 2026 and Grand Prix films and photos we delivered (the owner, 29 Dec 2026: highlight the AO and F1)
+    slug: 'pattons-australian-open-grand-prix',
+    client: 'Pattons',
+    metaTitle: 'Pattons at the Australian Open and the Grand Prix Case Study | MD Media',
+    metaDescription: 'How MD Media films the fabric structures Pattons builds at the Australian Open and the Formula 1 Australian Grand Prix, and the content that helped Pattons secure both tenders for 5 to 10 years.',
+    kicker: 'Australian Open · Formula 1 Australian Grand Prix',
+    headline: 'Engineering you have to stand under to understand',
+    intro: [
+      'Pattons design, fabricate and install large scale fabric structures for major events and venues across Australia. Their work sits at the Australian Open and the Formula 1 Australian Grand Prix, including a 1,000sqm, 10m high pavilion at Albert Park.',
+      'We run their social across every platform and film their builds from the first frame to the finished install. Our content helped Pattons win awards and secure the Australian Open and F1 tenders for 5 to 10 years.',
+    ],
+    services: ['Content Production', 'Social Media', 'Ongoing Marketing', 'Visual Identity'],
+    cover: { src: '/case-studies/pattons/p1.jpg', alt: 'Melbourne Park and the Australian Open 2026 site at dusk' },
+    heroVideo: { src: '/case-studies/pattons/hero.mp4', poster: '/case-studies/pattons/hero.jpg' },
+    film: { src: '/case-studies/pattons/film.mp4', poster: '/case-studies/pattons/hero.jpg', title: 'Pattons at the Australian Open 2026' },
+    sections: [
+      {
+        heading: 'The brief',
+        paragraphs: [
+          'Structures at this scale are impressive when you stand underneath them and almost impossible to convey in a single photo. Pattons’ social presence was not doing the engineering justice.',
+          'The job was to show the size, the detail and the work behind each build, to the event owners and venues who award the tenders as much as to the public.',
+        ],
+        images: [{ src: '/case-studies/pattons/p2.jpg', alt: 'Pattons lattice canopies over a guest lounge at the Australian Open 2026' }],
+      },
+      {
+        heading: 'The Australian Open',
+        paragraphs: [
+          'At the Australian Open 2026 we filmed Pattons’ structures across Melbourne Park: the lattice canopies, the shade structures over the terraces and the builds around Garden Square and the Northern Car Park.',
+          'Drone shots give the scale of the site, and the ground shots stay under the fabric, where the engineering is. Each area became its own film, with the Pattons team explaining what was built and why.',
+        ],
+        images: [
+          { src: '/case-studies/pattons/p3.jpg', alt: 'Looking up through a Pattons lattice canopy at the Australian Open 2026' },
+          { src: '/case-studies/pattons/p4.jpg', alt: 'A Pattons shade structure over a terrace at the Australian Open 2026' },
+        ],
+        videos: [
+          { src: '/case-studies/pattons/v1.mp4', poster: '/case-studies/pattons/v1.jpg', label: '' },
+          { src: '/case-studies/pattons/v2.mp4', poster: '/case-studies/pattons/v2.jpg', label: '' },
+          { src: '/case-studies/pattons/v3.mp4', poster: '/case-studies/pattons/v3.jpg', label: '' },
+          { src: '/case-studies/pattons/v4.mp4', poster: '/case-studies/pattons/v4.jpg', label: '' },
+        ],
+      },
+      {
+        heading: 'The Formula 1 Australian Grand Prix',
+        paragraphs: [
+          'At Albert Park, Pattons’ builds for the Grand Prix include a 1,000sqm pavilion standing 10m high. We filmed it from the air and from underneath, alongside the hospitality structures around the circuit.',
+        ],
+        images: [{ src: '/case-studies/pattons/f1.mp4', alt: 'Pattons structures at the Formula 1 Australian Grand Prix, Albert Park' }],
+        videos: [
+          { src: '/case-studies/pattons/v5.mp4', poster: '/case-studies/pattons/v5.jpg', label: '' },
+          { src: '/case-studies/pattons/v6.mp4', poster: '/case-studies/pattons/v6.jpg', label: '' },
+          { src: '/case-studies/pattons/v7.mp4', poster: '/case-studies/pattons/v7.jpg', label: '' },
+          { src: '/case-studies/pattons/v8.mp4', poster: '/case-studies/pattons/v8.jpg', label: '' },
+        ],
+      },
+      {
+        heading: 'Filmed to the build calendar',
+        paragraphs: [
+          'The content calendar is mapped to Pattons’ project schedule rather than a posting grid. Installs happen on tight timelines and often inside live event windows, so access is cleared and shoots are planned well in advance. Working off their build calendar puts us on site at the right moment.',
+          'We film the builds as they progress, so each structure is documented as a journey from first frame to finished install. Recent work runs from the launch of the IC8, an 8m inverted conic, to the event builds at the Open and the Grand Prix.',
+        ],
+        images: [
+          { src: '/case-studies/pattons/p5.jpg', alt: 'Rod Laver Arena and Melbourne Park from the air during the Australian Open 2026' },
+          { src: '/case-studies/pattons/p6.jpg', alt: 'Pattons canopies in front of the Melbourne skyline at the Australian Open 2026' },
+          { src: '/case-studies/pattons/p7.jpg', alt: 'An AO26 arch beside a Pattons structure at the Australian Open 2026' },
+        ],
+      },
+      {
+        heading: 'What it did for Pattons',
+        paragraphs: [
+          'Our content helped Pattons win awards and secure the Australian Open and F1 tenders for 5 to 10 years.',
+        ],
+      },
+    ],
+    faqs: [
+      ['What does Pattons build at the Australian Open and the Grand Prix?', 'Large scale fabric structures: lattice canopies and shade structures across Melbourne Park for the Australian Open, and builds at Albert Park for the Formula 1 Australian Grand Prix, including a 1,000sqm, 10m high pavilion.'],
+      ['What does MD Media do for Pattons?', 'We run Pattons’ social across every platform and film their builds, from aerial and on the ground films of each event to the launch of new structures such as the IC8.'],
+      ['What did the content do for Pattons?', 'It helped Pattons win awards and secure the Australian Open and F1 tenders for 5 to 10 years.'],
+    ],
+    related: [['Content & Visibility', '/services/content-visibility'], ['Campaign Shoots', '/campaign-shoots']],
     publishedAt: '2026-12-29',
   },
 ]

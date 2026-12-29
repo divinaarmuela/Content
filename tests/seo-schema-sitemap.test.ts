@@ -9,7 +9,7 @@ import {
 describe('sitemap entries', () => {
   it('static routes then published records, deduped, bad slugs dropped, no fake lastmod', () => {
     const e = buildSitemapEntries({
-      caseStudies: [{ slug: 'pattons' }, { slug: 'pattons' }, { slug: 'Bad Slug' }],
+      caseStudies: [{ slug: 'sample-project' }, { slug: 'sample-project' }, { slug: 'Bad Slug' }],
       posts: [{ slug: 'a-post', publishedAt: '2026-07-14' }, { slug: 'b-post', publishedAt: null }],
     })
     // + /case-studies and our own case studies (29 Dec 2026)
@@ -17,7 +17,7 @@ describe('sitemap entries', () => {
     expect(e[0]).toEqual({ url: 'https://www.mdmmarketing.com.au/' })
     expect(e.find(x => x.url.endsWith('/journal/a-post'))?.lastModified).toBe('2026-07-14')
     expect(e.find(x => x.url.endsWith('/journal/b-post'))).not.toHaveProperty('lastModified')
-    expect(e.find(x => x.url.endsWith('/work/pattons'))).not.toHaveProperty('lastModified')
+    expect(e.find(x => x.url.endsWith('/work/sample-project'))).not.toHaveProperty('lastModified')
   })
   it('never lists private, redirecting, off-host or legal routes', () => {
     const urls = buildSitemapEntries({ caseStudies: [], posts: [] }).map(x => x.url)

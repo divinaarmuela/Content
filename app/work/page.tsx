@@ -23,6 +23,7 @@ const MAIN: Proj[] = [
   { id: 'pmi', n: '01', kind: 'Event Production', v: 'v-pmi', big: 'PMI', cap: 'Flagship Event Production', cat: 'PMI', title: 'Flagship Event Production', what: 'Hero event highlights film capturing Melbourne’s premier project management awards and leadership summit.', slug: 'pmi' },
   { id: 'longines', n: '02', kind: 'Luxury · Hero Film', v: 'v-longines', big: 'Longines', bigStyle: 'wide', cap: 'Swatch Group · Approved by Switzerland HQ', cat: 'Longines (Swatch Group)', title: 'Flagship Campaign Film', what: 'Luxury timepiece campaign filmed in Melbourne and approved directly by Switzerland HQ.', slug: 'longines' },
   { id: 'park-noire', n: '03', kind: 'Campaign & Positioning', v: 'v-park', big: 'Park Noire', bigStyle: 'light', cap: 'Menswear Campaigns & Content', cat: 'Park Noire', title: 'Menswear Campaigns & Content', what: 'Monthly campaign shoots building a Melbourne menswear label’s visual world, from the November campaign film to the e-commerce photography.', slug: 'park-noire' },
+  { id: 'pattons', n: '04', kind: 'Major Events', v: 'v-pattons', big: 'Pattons', bigStyle: 'light', cap: 'Australian Open · F1 Grand Prix', cat: 'Pattons', title: 'Australian Open & F1 Grand Prix', what: 'Films of the fabric structures Pattons builds at the Australian Open and the Formula 1 Australian Grand Prix. Our content helped Pattons win awards and secure both tenders for 5 to 10 years.', slug: 'pattons' },
 ]
 
 export default async function WorkPage() {
@@ -75,7 +76,7 @@ export default async function WorkPage() {
               <article className="proj" id="raffaele-ciuca">
                 <div className="visual v-rc has-photo has-film">
                   <Film2027 film="rc" />
-                  <div className="idx"><span>( 04 ) Documentary</span><span className="badge">Featured</span></div>
+                  <div className="idx"><span>( 05 ) Documentary</span><span className="badge">Featured</span></div>
                   <div><div className="big serif" style={{ fontSize: 34 }}>Raffaele Ciuca</div><div className="cap">70th Anniversary Heritage Documentary &amp; Campaign</div></div>
                 </div>
                 <div className="body">
@@ -90,7 +91,7 @@ export default async function WorkPage() {
 
               <article className="proj" id="clinic">
                 <div className="visual v-clinic has-photo">
-                  <div className="idx"><span>( 05 ) Campaign</span><span className="badge">Featured</span></div>
+                  <div className="idx"><span>( 06 ) Campaign</span><span className="badge">Featured</span></div>
                   <div><div className="big light" style={{ fontSize: 32 }}>Melbourne Laser &amp; Skin Clinic</div><div className="cap">Performance Content &amp; Paid Acquisition</div></div>
                 </div>
                 <div className="body">
