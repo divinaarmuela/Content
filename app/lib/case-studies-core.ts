@@ -408,7 +408,6 @@ export const CASE_STUDIES: CaseStudy[] = [
         images: [
           { src: '/case-studies/pattons/p5.jpg', alt: 'Rod Laver Arena and Melbourne Park from the air during the Australian Open 2026' },
           { src: '/case-studies/pattons/p6.jpg', alt: 'Pattons canopies in front of the Melbourne skyline at the Australian Open 2026' },
-          { src: '/case-studies/pattons/p7.jpg', alt: 'An AO26 arch beside a Pattons structure at the Australian Open 2026' },
         ],
       },
       {
