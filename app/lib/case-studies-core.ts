@@ -319,14 +319,13 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
       {
         heading: 'What we delivered',
-        paragraphs: [],
-        bullets: [
-          'A 50 minute feature documentary, expanded from the briefed 3 to 5 minute film and delivered on 14 December 2026, with narration and extra review rounds.',
-          '41 finished films, interview pieces and teasers.',
-          '319 short form video pieces and 19 carousels.',
-          '1,583 edited stills: 1,501 campaign stills and 82 capsule stills.',
-          'The Christmas party and screening night recap film, capsule video clips and Melbourne Fashion Week content.',
-          '150 archive scans, full interview transcripts, shoot snippets and the raw footage handover.',
+        paragraphs: [
+          '• A 50 minute feature documentary, expanded from the briefed 3 to 5 minute film and delivered on 14 December 2026, with narration and extra review rounds.',
+          '• 41 finished films, interview pieces and teasers.',
+          '• 319 short form video pieces and 19 carousels.',
+          '• 1,583 edited stills (1,501 campaign stills and 82 capsule stills).',
+          '• The Christmas party and screening night recap film, capsule video clips and Melbourne Fashion Week content.',
+          '• 150 archive scans, full interview transcripts, shoot snippets and the raw footage handover.',
         ],
         images: [
           { src: '/case-studies/rc/p3.jpg', alt: 'The Raffaele Ciuca showroom' },
