@@ -192,7 +192,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       'PMI asked us to film the evening as more than a ceremony. The brief was to show the people behind Australia’s project success, and to make someone who was not in the room want to be part of it next year.',
     ],
     services: ['Event videography', 'Hero highlights film', 'Vertical social edits', 'Winner interviews', 'Event photography', 'B-roll library'],
-    cover: { src: '/case-studies/pmi/p4.jpg', alt: 'The full room at the PMI Australia Project Management Awards 2026, W Melbourne' },
+    cover: { src: '/case-studies/pmi/p6.jpg', alt: 'Finalists at the PMI media wall, PMI Australia Project Management Awards 2026' },
     heroVideo: { src: '/case-studies/pmi/hero.mp4', poster: '/case-studies/pmi/hero.jpg' },
     film: { src: '/case-studies/pmi/film.mp4', poster: '/case-studies/pmi/hero.jpg', title: 'PMI Australia Project Management Awards 2026: the hero highlights film' },
     sections: [

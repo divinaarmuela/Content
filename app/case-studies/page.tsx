@@ -5,6 +5,7 @@ import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import { caseStudiesIndexGraph } from '../lib/schema-core'
 import { caseStudyList } from '../lib/case-study-list'
+import LazyLoop from '../components/lazy-loop/LazyLoop'
 import { ogImages } from '../lib/schema-core'
 
 export const revalidate = 300
@@ -34,10 +35,10 @@ export default async function CaseStudiesIndex() {
           {items.map(i => (
             <a key={i.path} href={i.path} className="group block overflow-hidden rounded-2xl border border-cream/10 bg-cream/[0.03] text-cream no-underline transition-colors hover:border-cream/30">
               {i.video ? (
-                <video src={i.video} poster={i.img || undefined} autoPlay muted loop playsInline preload="metadata" aria-label={i.client} className="block aspect-[16/10] w-full object-cover" />
+                <LazyLoop video={i.video} poster={i.img || undefined} label={i.client} className="block aspect-[16/10] w-full object-cover" />
               ) : i.img ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={i.img} alt={i.client} loading="lazy" className="block aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+                <img src={i.img} alt={i.client} loading="lazy" className="block aspect-[16/10] w-full object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.02]" />
               ) : null}
               <div className="p-6">
                 <p className={`${SANS} text-[13px] font-medium text-cream/55`}>{i.client}</p>

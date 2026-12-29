@@ -1,4 +1,5 @@
 import { archivo, sometype, interTight } from '../components/lama/fonts'
+import LazyLoop from '../components/lazy-loop/LazyLoop'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
 import ScrollObserver from '../components/ScrollObserver'
@@ -51,7 +52,7 @@ const isVideo = (src: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src)
 
 /** a picture, or a silent looping film when the CMS gave a video */
 function Pic({ src, alt, className }: { src: string; alt: string; className: string }) {
-  if (isVideo(src)) return <video src={src} autoPlay muted loop playsInline preload="metadata" aria-label={alt} className={className} />
+  if (isVideo(src)) return <LazyLoop video={src} label={alt} className={className} />
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={alt} loading="lazy" decoding="async" className={className} />
 }
@@ -61,8 +62,7 @@ type Img = NonNullable<CaseStudySection['images']>[number]
 function Loop({ v, className = '' }: { v: CaseStudyVideo; className?: string }) {
   return (
     <figure className={`relative m-0 overflow-hidden bg-cream/[0.04] ${className}`}>
-      <video src={v.src} poster={v.poster} autoPlay muted loop playsInline preload="metadata" aria-label={v.label}
-        className="absolute inset-0 h-full w-full object-cover" />
+      <LazyLoop video={v.src} poster={v.poster} label={v.label || 'Work by MD Media'} className="absolute inset-0 h-full w-full object-cover" />
     </figure>
   )
 }

@@ -23,28 +23,34 @@ import { useEffect, useRef } from 'react'
  * - the source is attached 400px before the clip is in sight, so it has loaded by then;
  * - it rewinds while off screen, never in sight.
  */
-export default function LazyLoop({ src, className, label }: { src: string; className?: string; label: string }) {
+export default function LazyLoop({ src, className, label, video, poster }: {
+  src?: string; className?: string; label: string
+  /** a full video URL, when it is not `${src}.mp4` (a CMS film, a case study clip); `poster` goes with it */
+  video?: string; poster?: string
+}) {
   const ref = useRef<HTMLVideoElement>(null)
+  const mp4 = video ?? `${src}.mp4`
+  const jpg = video ? poster : `${src}.jpg`
 
   useEffect(() => {
     const v = ref.current
     if (!v) return
     // the poster behind the video, placed as the video itself is (cover, its own object-position)
-    v.style.backgroundImage = `url(${src}.jpg)`
+    if (jpg) v.style.backgroundImage = `url(${jpg})`
     v.style.backgroundSize = 'cover'
     v.style.backgroundPosition = getComputedStyle(v).objectPosition
     v.style.backgroundRepeat = 'no-repeat'
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const near = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting && !v.src) { v.preload = 'auto'; v.src = `${src}.mp4` }
+        if (e.isIntersecting && !v.src) { v.preload = 'auto'; v.src = mp4 }
       },
       { rootMargin: '400px 0px' },
     )
     const seen = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          if (!v.src) v.src = `${src}.mp4`
+          if (!v.src) v.src = mp4
           v.play().catch(() => {})
         } else if (v.src) {
           // rewound out of sight, so it comes back on its first frame and plays from there
@@ -57,7 +63,7 @@ export default function LazyLoop({ src, className, label }: { src: string; class
     near.observe(v)
     seen.observe(v)
     return () => { near.disconnect(); seen.disconnect() }
-  }, [src])
+  }, [mp4, jpg])
 
-  return <video ref={ref} className={className} muted loop playsInline preload="none" poster={`${src}.jpg`} aria-label={label} />
+  return <video ref={ref} className={className} muted loop playsInline preload="none" poster={jpg} aria-label={label} />
 }

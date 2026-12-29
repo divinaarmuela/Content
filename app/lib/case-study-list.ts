@@ -14,7 +14,7 @@ export async function caseStudyList(): Promise<CaseStudyItem[]> {
   const [posts, projects] = await Promise.all([getJournalPosts(), getSiteProjects()])
   return [
     ...CASE_STUDIES.map(c => ({ slug: c.slug, path: `/case-studies/${c.slug}`, client: c.client, title: c.headline, line: c.kicker,
-      img: c.cover?.src ?? c.heroVideo?.poster ?? '', video: c.heroVideo?.src })),
+      img: c.cover?.src ?? c.heroVideo?.poster ?? '' })),
     ...posts.filter(p => isCaseStudyCategory(p.category)).map(p => ({ slug: p.slug, path: `/case-studies/${p.slug}`,
       client: p.title.split(/[:|]/)[0].replace(/case study/i, '').trim(), title: p.title, line: p.standfirst, img: p.coverUrl })),
     ...WORK_CASE_STUDIES.map(s => projects.find(p => p.slug === s)).filter(p => !!p).map(p => ({ slug: p!.slug, path: `/case-studies/${p!.slug}`,
