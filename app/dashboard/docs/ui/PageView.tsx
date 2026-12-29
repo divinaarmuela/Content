@@ -6,6 +6,8 @@ import { ChevronRight, ImagePlus, MoreHorizontal, Smile, Star, Check, Loader2, A
 import { breadcrumbs as crumbsOf, coverStyle, editedAgo, COVER_SWATCHES, type DocMeta } from '@/app/lib/docs-core'
 import { SaveQueue, newSessionId, type SaveStatus } from '@/app/lib/docs-autosave-core'
 import { useDocs } from './store'
+import { useLiveMode } from './live/useLiveMode'
+import { personColour } from '@/app/lib/docs-collab-core'
 import { EmojiGrid, Popover, MenuItem, MovePicker } from './bits'
 import DatabaseView from './db/DatabaseView'
 import { RowFullPage } from './db/RowPeek'
@@ -47,6 +49,10 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
 
   // THE AUTOSAVE: one queue per open page; flushed when the page is left, hidden or the tab closes
   const queueRef = useRef<SaveQueue<() => unknown[]> | null>(null)
+  // LIVE EDITING (29 Dec 2026): the switch and this page's live generation (live/useLiveMode)
+  const liveMode = useLiveMode(id)
+  const liveNow = useRef(false)
+  const usedLive = useRef(false)
   const unloading = useRef(false)
   const myName = useRef<string | null>(null)
   myName.current = ws?.me.name ?? null
@@ -56,7 +62,7 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
       send: async (get, seq) => {
         const content = get()
         setCachedContent(id, content)
-        const r = await api.save(id, content, SESSION, seq, { keepalive: unloading.current })
+        const r = await api.save(id, content, SESSION, seq, { keepalive: unloading.current, live: liveNow.current })
         if (!r.stale) patchLocal(id, { updated_at: r.updated_at, updated_by_name: myName.current })
       },
       onStatus: (s, err) => { setStatus(s); setSaveErr(s === 'error' ? err ?? 'Could not save' : null) },
@@ -102,6 +108,26 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
     void api.getPage(id).then(b => { setCachedContent(id, b.content); setBody(b); setEditorKey(k => k + 1); setHistoryTick(t => t + 1) })
   }, [api, id, setCachedContent])
 
+  // live only on a page that can be edited (not in the trash) and only once we know who is typing
+  const me = ws?.me
+  const liveOk = liveMode.on && !!me && !!meta && !meta.archived_at && !isUnderTrash(meta, byId) && meta.kind !== 'database'
+  liveNow.current = liveOk
+  const live = useMemo(() => (liveOk && me ? {
+    epoch: liveMode.epoch,
+    user: { name: me.name || 'Someone', color: personColour(me.id) },
+    fresh: async () => (await api.getPage(id)).content,
+  } : null), [liveOk, liveMode.epoch, me, api, id])
+
+  // BACK TO THE ORDINARY EDITOR after live editing (the switch went off): this tab's copy may be older than what
+  // others typed live, so the page is read fresh before anyone can save over it
+  useEffect(() => {
+    if (liveOk) { usedLive.current = true; return }
+    if (!liveMode.ready || !usedLive.current) return
+    let alive = true
+    void api.getPage(id).then(b => { if (alive) { setCachedContent(id, b.content); setBody(b); setEditorKey(k => k + 1) } }, () => {})
+    return () => { alive = false }
+  }, [liveOk, liveMode.ready, api, id, setCachedContent])
+
   // not a page: maybe a database row opened as a full page
   if (!meta && ws) return <RowFullPage id={id} onOpenSidebar={onOpenSidebar} />
   if (!meta) {
@@ -132,9 +158,9 @@ export default function PageView({ id, onOpenSidebar }: { id: string; onOpenSide
             <div className="flex h-[max(420px,calc(100dvh-var(--dbx-chrome,9rem)-200px))] flex-col px-4 pb-6 sm:px-[54px]"><DatabaseView id={id} /></div>
           ) : loadErr ? (
             <p className="px-6 sm:px-[54px] py-6 text-[14px] text-red-600">{loadErr} <button className="underline" onClick={() => { setLoadErr(null); getBody(id).then(setBody, e => setLoadErr(String(e?.message ?? e))) }}>Try again</button></p>
-          ) : body ? (
+          ) : body && liveMode.ready ? (
             <div className="pb-[30vh]">
-              <Editor key={`${id}:${editorKey}`} pageId={id} initialContent={body.content} onChange={onChange} smallText={meta.small_text} />
+              <Editor key={`${id}:${editorKey}:${live ? `live-${liveMode.epoch}` : 'plain'}`} pageId={id} initialContent={body.content} onChange={onChange} smallText={meta.small_text} live={live} />
             </div>
           ) : <EditorSkeleton />}
         </div>

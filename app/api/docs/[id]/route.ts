@@ -45,7 +45,7 @@ export async function PUT(req: Request, { params }: Ctx) {
     const seq = Number(body?.seq)
     if (!Array.isArray(content)) throw new AuthzError('Nothing to save', 400)
     if (!/^[a-zA-Z0-9-]{8,80}$/.test(session) || !Number.isInteger(seq) || seq < 1) throw new AuthzError('Bad save', 400)
-    return saveContent(user, id, content, { session, seq })
+    return saveContent(user, id, content, { session, seq, live: body?.live === true })
   })
 }
 

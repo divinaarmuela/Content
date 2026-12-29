@@ -1,5 +1,5 @@
 import 'server-only'
-import { table } from '@/lib/db'
+import { rtdbFetch, table } from '@/lib/db'
 import type { Client, DocsBody, DocsFavourite, DocsPage, TeamUser as TeamUserRow } from '@/lib/db-types'
 import { AuthzError, requireSignedIn, type TeamUser } from './authz'
 import {
@@ -7,6 +7,7 @@ import {
   searchPages, MAX_CONTENT_BYTES, byKey, type DocMeta, type MetaPatch, type SearchHit,
 } from './docs-core'
 import { acceptSave } from './docs-autosave-core'
+import { LIVE_SWITCH_PATH, livePage, liveOn, newEpoch, plainSaveVerdict } from './docs-collab-core'
 import { firstImage } from './docs-db-core'
 import { after } from 'next/server'
 import { unshareIfClientChanged, removeCommentsAndShares } from './docs-share'
@@ -117,17 +118,33 @@ export async function overwriteContent(user: TeamUser, id: string, content: unkn
   if (!page) throw new AuthzError('That page is gone', 404)
   await writeBody(id, content, null)
   await pages().update(id, { updated_at: now(), updated_by: user.id, updated_by_name: user.name })
+  // LIVE EDITING: a restore replaces the page, so the live copy starts again from it. Everyone with the page open sees
+  // the generation change and reloads it; changes still on their way go to the old generation and are dropped there.
+  await rtdbFetch(livePage(id), { method: 'PUT', body: JSON.stringify({ epoch: newEpoch() }) })
 }
 
 /** Store a page's blocks. `stale: true` when a newer save from the same tab already landed (nothing changed). */
 export async function saveContent(
-  user: TeamUser, id: string, content: unknown[], save: { session: string; seq: number },
+  user: TeamUser, id: string, content: unknown[], save: { session: string; seq: number; live?: boolean },
 ): Promise<{ stale: boolean; updated_at: string }> {
   const page = await pages().get(id, { fresh: true })
   // a database row is a page too: its body is stored the same way (docs-db.ts)
   const isRow = !page && await rowExists(id)
   if (!page && !isRow) throw new AuthzError('That page is gone', 404)
+  // LIVE EDITING (docs-collab-core plainSaveVerdict): a whole-page save from a tab still on the old editor must not
+  // overwrite what others are typing live. A live editor's own save skips this (no extra reads while typing).
+  let resetLive = false
+  if (page && !save.live) {
+    const [sw, state] = await Promise.all([
+      rtdbFetch(LIVE_SWITCH_PATH).catch(() => null),
+      rtdbFetch(livePage(id), { query: { shallow: 'true' } }).catch(() => null),
+    ])
+    const verdict = plainSaveVerdict({ live: false, switchOn: liveOn(sw, id), liveStateExists: state != null })
+    if (verdict === 'refuse') throw new AuthzError('This page is now edited live. Refresh the page to keep editing', 409)
+    resetLive = verdict === 'save-and-reset'
+  }
   const ok = await writeBody(id, content, save)
+  if (ok && resetLive) await rtdbFetch(livePage(id), { method: 'DELETE' }).catch(() => {})
   const t = now()
   if (ok && page) await pages().update(id, { updated_at: t, updated_by: user.id, updated_by_name: user.name })
   if (ok) later(() => recordVersion(user, id, 'edit', { content }))
@@ -201,6 +218,7 @@ export async function deleteForever(id: string, user?: TeamUser): Promise<number
   await removeDatabases(all.filter(p => set.has(p.id) && p.kind === 'database').map(p => p.id))
   await removeCommentsAndShares(ids)
   await removeHistory(ids)
+  await Promise.all(ids.map(i => rtdbFetch(livePage(i), { method: 'DELETE' }).catch(() => {})))
   if (user) later(() => logDocsActivity(user, { page_id: id, page_title: page.title, kind: 'deleted', detail: ids.length > 1 ? `and ${ids.length - 1} sub-page${ids.length > 2 ? 's' : ''}` : null }))
   return ids.length
 }

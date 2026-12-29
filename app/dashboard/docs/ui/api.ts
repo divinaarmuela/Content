@@ -23,7 +23,7 @@ export interface DocsApi {
   getPage(id: string): Promise<{ page: DocMeta; content: unknown[] }>
   create(input: { parent_id?: string | null; title?: string; after_id?: string | null; kind?: 'database' }): Promise<DocMeta>
   patch(id: string, patch: MetaPatch): Promise<DocMeta>
-  save(id: string, content: unknown[], session: string, seq: number, opts?: { keepalive?: boolean }): Promise<{ stale: boolean; updated_at: string }>
+  save(id: string, content: unknown[], session: string, seq: number, opts?: { keepalive?: boolean; live?: boolean }): Promise<{ stale: boolean; updated_at: string }>
   action(id: string, action: 'trash' | 'restore' | 'duplicate' | 'favourite' | 'unfavourite'): Promise<{ page?: DocMeta }>
   deleteForever(id: string): Promise<void>
   search(q: string): Promise<SearchHit[]>
@@ -74,7 +74,7 @@ export const httpDocsApi: DocsApi = {
   create: async input => (await j<{ page: DocMeta }>(await fetch('/api/docs', json('POST', input)))).page,
   patch: async (id, patch) => (await j<{ page: DocMeta }>(await fetch(`/api/docs/${encodeURIComponent(id)}`, json('PATCH', patch)))).page,
   save: async (id, content, session, seq, opts) => {
-    const body = { content, session, seq }
+    const body = { content, session, seq, ...(opts?.live ? { live: true } : {}) }
     // a keepalive request (the tab is closing) is capped at 64 KB by browsers; past that, a normal one is our best try
     const keep = !!opts?.keepalive && JSON.stringify(body).length < 60_000
     return j(await fetch(`/api/docs/${encodeURIComponent(id)}`, json('PUT', body, keep)))
