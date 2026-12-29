@@ -61,7 +61,6 @@ function Loop({ v, className = '' }: { v: CaseStudyVideo; className?: string }) 
     <figure className={`relative m-0 overflow-hidden bg-cream/[0.04] ${className}`}>
       <video src={v.src} poster={v.poster} autoPlay muted loop playsInline preload="metadata" aria-label={v.label}
         className="absolute inset-0 h-full w-full object-cover" />
-      <figcaption className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-10 ${SANS} text-[13px] text-cream/85`}>{v.label}</figcaption>
     </figure>
   )
 }

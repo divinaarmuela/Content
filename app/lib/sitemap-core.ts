@@ -12,6 +12,7 @@ import { SITE } from './schema-core'
 
 export const STATIC_ROUTES = [
   '/',
+  '/services',
   '/services/strategy',
   '/services/branding-suite',
   '/services/custom-websites',
