@@ -151,6 +151,10 @@ function Section({ s, flip }: { s: CaseStudySection; flip: boolean }) {
       </div>
       {across.length > 0 && <div className="mt-[clamp(32px,6vh,72px)]"><Gallery images={across} /></div>}
       {s.videos && s.videos.length > 0 && <div className="mt-[clamp(32px,6vh,72px)]"><Strip videos={s.videos} /></div>}
+      {s.film && (
+        <video src={s.film.src} poster={s.film.poster} controls playsInline preload="none" aria-label={s.film.title}
+          className="mt-[clamp(32px,6vh,72px)] block aspect-[16/9] w-full rounded-2xl bg-black object-contain" />
+      )}
     </section>
   )
 }

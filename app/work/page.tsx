@@ -87,7 +87,7 @@ export default async function WorkPage() {
                   <h2>70th Anniversary Heritage Documentary &amp; Campaign</h2>
                   <div className="block"><div className="lbl">What we worked on</div><p>50-minute anniversary film and 1,583 campaign stills celebrating 70 years of an iconic Melbourne bridal house.</p></div>
                   <div className="block"><div className="lbl">The production</div><p className="factline">Produced in-house, from concept to delivery.</p></div>
-                  <div className="block"><div className="lbl">In the press</div><p className="factline">Featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS.</p></div>
+                  <div className="block"><div className="lbl">In the press</div><p className="factline">Featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS.</p></div>
                   <a href="/case-studies/raffaele-ciuca-70-years" className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>
                 </div>
               </article>

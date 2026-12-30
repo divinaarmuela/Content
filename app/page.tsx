@@ -121,7 +121,7 @@ export default function HomePage() {
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
-                <p className="press">Featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS</p>
+                <p className="press">Featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS</p>
                 <span className="btn btn-light sel-cta">Read the case study <span>→</span></span>
               </a>
               <a className="sel-card longines" href="/work#longines">
@@ -144,7 +144,7 @@ export default function HomePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <li><img src="/2027/press/herald-sun.svg" alt="Herald Sun logo" loading="lazy" /></li>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <li><img src="/2027/press/7news.svg" alt="7NEWS logo" loading="lazy" /></li>
+              <li><img src="/2027/press/9news.svg" alt="9NEWS logo" loading="lazy" /></li>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
             </ul>

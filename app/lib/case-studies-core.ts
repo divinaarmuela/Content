@@ -17,6 +17,8 @@ export type CaseStudySection = {
   images?: { src: string; alt: string; after?: number }[]
   /** short muted loops shown as a strip under the section (vertical social videos) */
   videos?: CaseStudyVideo[]
+  /** one landscape video with sound and controls under the section (a news segment, a finished film) */
+  film?: { src: string; poster: string; title: string }
 }
 
 export type CaseStudyVideo = { src: string; poster: string; label: string }
@@ -271,7 +273,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     intro: [
       'Raffaele Ciuca has dressed Melbourne brides since 1956. For its 70th year the family wanted more than an anniversary video: a year-long campaign, Then. Now. Always., built on a documentary about what seventy years of dressing brides, building relationships and carrying craftsmanship across generations had created.',
       'MD Media was the production partner. The brief asked for a 3 to 5 minute hero film. Over four months it became a 50 minute feature documentary, with a full campaign library around it.',
-      'The campaign was featured at Melbourne Fashion Week, in the Herald Sun and on 7NEWS.',
+      'The campaign was featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS.',
     ],
     services: ['Feature documentary', 'Interview films and teasers', 'Short form video', 'Carousels', 'Campaign photography', 'Archive scanning'],
     cover: { src: '/case-studies/rc/p10.jpg', alt: 'A bride in a Raffaele Ciuca gown with the atelier team at the fitting' },
@@ -319,6 +321,13 @@ export const CASE_STUDIES: CaseStudy[] = [
         ],
       },
       {
+        heading: 'As seen on 9NEWS',
+        paragraphs: [
+          'The anniversary reached the evening news. 9NEWS told the Raffaele Ciuca story as a family affair, four generations of one Melbourne bridal house, with Jo Hall reporting from the boutique.',
+        ],
+        film: { src: '/case-studies/rc/9news.mp4', poster: '/case-studies/rc/9news.jpg', title: '9NEWS: Raffaele Ciuca, a family affair' },
+      },
+      {
         heading: 'What we delivered',
         paragraphs: [
           '• A 50 minute feature documentary, expanded from the briefed 3 to 5 minute film and delivered on 14 December 2026, with narration and extra review rounds.',
@@ -337,7 +346,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     faqs: [
       ['What did MD Media make for Raffaele Ciuca’s 70th anniversary?', 'A 50 minute feature documentary, 41 finished films, interview pieces and teasers, 319 short form videos, 19 carousels and 1,583 edited stills, plus 150 archive scans and full interview transcripts.'],
-      ['Where was the Raffaele Ciuca campaign featured?', 'At Melbourne Fashion Week, in the Herald Sun and on 7NEWS.'],
+      ['Where was the Raffaele Ciuca campaign featured?', 'At Melbourne Fashion Week, in the Herald Sun and on 9NEWS.'],
       ['How long is the Raffaele Ciuca documentary?', '50 minutes. The brief asked for a 3 to 5 minute film; it grew into a feature documentary, delivered on 14 December 2026.'],
       ['How long did the production take?', 'Four months, from August to mid December 2026, across 10 filming and recording days, plus 3 extra shoot days at no charge.'],
     ],
