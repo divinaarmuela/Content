@@ -60,7 +60,7 @@ export default function SmileStrip({ photos, base = '/hospitality/' }: { photos:
       <div ref={track} className="hx-smile-track">
         {[...photos, ...photos].map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={`${p.src}-${i}`} src={`${base}${p.src}.jpg`} alt={i < photos.length ? p.alt : ''} aria-hidden={i >= photos.length} loading="lazy" decoding="async" />
+          <img key={`${p.src}-${i}`} src={`${base}${p.src}.jpg`} alt={p.alt} aria-hidden={i >= photos.length} loading="lazy" decoding="async" />
         ))}
       </div>
     </div>

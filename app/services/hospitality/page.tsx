@@ -148,7 +148,7 @@ export default function HospitalityPage() {
                 ...HOSPITALITY_LOGOS.map(b => (
                   <li key={`${b}-${copy}`} aria-hidden={copy === 1}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/logos/content-visibility/${logoFile(b)}.png`} alt={copy === 0 ? b : ''} loading="lazy" />
+                    <img src={`/logos/content-visibility/${logoFile(b)}.png`} alt={`${b} logo`} loading="lazy" />
                   </li>
                 )),
                 <li key={`glass-den-${copy}`} className="hx-logo-text" aria-hidden={copy === 1}>The Glass Den</li>,

@@ -133,7 +133,7 @@ export default function ProductSlider({ shots, label }: { shots: readonly Produc
           // the first set is the one a screen reader hears; the others are the same pictures again
           <figure key={`${copy}-${shot.src}`} className={shot.wide ? 'ps-slide ps-slide-wide' : 'ps-slide'} aria-hidden={copy > 0 || undefined}>
             <div className="ps-frame">
-              <img src={shot.src} alt={copy === 0 ? shot.alt : ''} draggable={false} decoding="async" loading={copy === 0 && i < 6 ? 'eager' : 'lazy'} />
+              <img src={shot.src} alt={shot.alt} draggable={false} decoding="async" loading={copy === 0 && i < 6 ? 'eager' : 'lazy'} />
             </div>
             <figcaption>{shot.caption}</figcaption>
           </figure>
