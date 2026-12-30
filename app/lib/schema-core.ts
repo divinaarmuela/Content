@@ -23,6 +23,8 @@ const ref = (id: string) => ({ '@id': id })
 // ── business facts: the same ones the old global graph published ──────────────────────────────────────
 const BUSINESS = {
   name: 'MD Media Marketing',
+  legalName: 'MD Media Marketing Pty Ltd',
+  abn: '75 681 730 512',
   alternateName: 'MD Media',
   email: 'hello@mdmmarketing.com.au',
   telephone: '+61447764477',
@@ -30,10 +32,10 @@ const BUSINESS = {
   foundingDate: '2024',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: '56/23 Chambers Rd',
-    addressLocality: 'Altona North',
+    streetAddress: '27 Ascot Vale Rd',
+    addressLocality: 'Flemington',
     addressRegion: 'VIC',
-    postalCode: '3025',
+    postalCode: '3031',
     addressCountry: 'AU',
   },
   sameAs: [
@@ -43,9 +45,25 @@ const BUSINESS = {
     'https://youtube.com/@mdmediapodcast',
   ],
   founders: [
-    { '@type': 'Person', name: 'Divina Armuela', jobTitle: 'Co-Founder & Managing Director' },
-    { '@type': 'Person', name: 'Martin Kormushoski', jobTitle: 'Co-Founder & Creative Director' },
+    { id: 'divina-armuela', name: 'Divina Armuela', jobTitle: 'Co-Founder & Managing Director' },
+    { id: 'martin-kormushoski', name: 'Martin Kormushoski', jobTitle: 'Co-Founder & CPO' },
   ],
+}
+
+/** The industries our work is in, taken from the published case studies (correct here, not in the graphs). */
+export const NICHES = [
+  'Luxury and fashion brands', 'Bridal', 'Beauty and aesthetic clinics', 'Hospitality and restaurants',
+  'Events and awards', 'Property', 'Food and grocery retail', 'Ecommerce',
+] as const
+
+const personId = (id: string) => `${SITE}/#${id}`
+
+/** One Person node per founder, each tied back to the business. */
+function founderNodes(): Node[] {
+  return BUSINESS.founders.map(f => ({
+    '@type': 'Person', '@id': personId(f.id), name: f.name, jobTitle: f.jobTitle,
+    worksFor: ref(ORG_ID), affiliation: ref(ORG_ID),
+  }))
 }
 
 /** The business in one sentence — the homepage entity and /llms.txt both use it. */
@@ -75,7 +93,7 @@ const serviceId = (path: string) => `${abs(path)}#service`
 /** Compact org + site nodes every non-home page repeats, so its references resolve inside its own graph. */
 function compactEntities(): Node[] {
   return [
-    { '@type': 'Organization', '@id': ORG_ID, name: BUSINESS.name, url: abs('/'), logo: BUSINESS.logo },
+    { '@type': 'Organization', '@id': ORG_ID, name: BUSINESS.name, legalName: BUSINESS.legalName, url: abs('/'), logo: BUSINESS.logo },
     {
       '@type': 'WebSite', '@id': WEBSITE_ID, url: abs('/'), name: BUSINESS.name,
       alternateName: BUSINESS.alternateName, inLanguage: 'en-AU', publisher: ref(ORG_ID),
@@ -126,7 +144,10 @@ export function homeGraph(opts: { name: string; description: string }): Graph {
       '@type': ['Organization', 'LocalBusiness'],
       '@id': ORG_ID,
       name: BUSINESS.name,
+      legalName: BUSINESS.legalName,
       alternateName: BUSINESS.alternateName,
+      taxID: `ABN ${BUSINESS.abn}`,
+      identifier: { '@type': 'PropertyValue', propertyID: 'ABN', value: BUSINESS.abn },
       url,
       description: ORG_DESCRIPTION,
       logo: BUSINESS.logo,
@@ -136,11 +157,14 @@ export function homeGraph(opts: { name: string; description: string }): Graph {
       address: BUSINESS.address,
       areaServed: AREA_SERVED,
       foundingDate: BUSINESS.foundingDate,
-      founder: BUSINESS.founders,
+      founder: BUSINESS.founders.map(f => ref(personId(f.id))),
+      knowsAbout: [...SERVICES.map(s => s.serviceType), ...NICHES],
+      audience: NICHES.map(n => ({ '@type': 'BusinessAudience', name: n })),
       sameAs: BUSINESS.sameAs,
       contactPoint: ref(contactPointId),
       hasOfferCatalog: ref(catalogId),
     },
+    ...founderNodes(),
     {
       '@type': 'ContactPoint', '@id': contactPointId, contactType: 'sales',
       email: BUSINESS.email, telephone: BUSINESS.telephone, url: `${url}#contact`,
@@ -219,7 +243,11 @@ export function simplePageGraph(opts: { path: string; title: string; description
   return pageGraph({
     path: opts.path, name: opts.title, description: opts.description, type: opts.type,
     crumbs: [{ name: opts.crumb, path: opts.path }],
-    page: opts.type === 'AboutPage' ? { about: ref(ORG_ID), mainEntity: ref(ORG_ID) } : undefined,
+    page: opts.type === 'AboutPage'
+      ? { about: ref(ORG_ID), mainEntity: ref(ORG_ID), mentions: BUSINESS.founders.map(f => ref(personId(f.id))) }
+      : undefined,
+    // the About page names the founders, so it carries their Person nodes (their @ids resolve inside this graph)
+    extra: opts.type === 'AboutPage' ? founderNodes() : undefined,
   })
 }
 

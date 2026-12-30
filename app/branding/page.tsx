@@ -433,8 +433,8 @@ export default function BrandingPage() {
             </div>
             <div className="footer-col">
               <h4>&raquo; Office</h4>
-              <p>56/23 Chambers Rd</p>
-              <p>Altona North VIC 3025</p>
+              <p>27 Ascot Vale Rd</p>
+              <p>Flemington VIC 3031</p>
               <a href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a>
               <a href="tel:+61447764477">0447 764 477</a>
             </div>
