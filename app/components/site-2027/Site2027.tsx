@@ -23,7 +23,10 @@ export function Footer2027({ heading }: { heading: string }) {
             <h2>{heading}</h2>
             <p>Limited Q1 2027 partnerships · From $4,500+ ex GST / month</p>
           </div>
-          <a href="/#apply" className="btn btn-light">Apply for a Q1 2027 spot →</a>
+          <div className="foot-btns">
+            <a href="/#apply" className="btn btn-light">Apply for a Q1 2027 spot →</a>
+            <a href="/book-call" className="btn btn-ghost">Book a call →</a>
+          </div>
         </div>
         <div className="foot-cols">
           <div><div className="lbl">Studio</div><a href="/">Overview</a><a href="/work">Work</a><a href="/#operate">How We Operate</a><a href="/about">About</a><a href="/journal">Journal</a><a href="/events">Events</a></div>

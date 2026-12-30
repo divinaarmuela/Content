@@ -321,6 +321,9 @@ export default function CaseStudyArticle({ v, graph }: { v: CaseStudyView; graph
               <a href="/#apply" className={`inline-flex items-center gap-2 rounded-full border border-cream bg-cream px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-ink no-underline ${INVERT} visited:text-ink hover:bg-transparent hover:text-cream`}>
                 Apply for a Q1 2027 spot <span aria-hidden="true">→</span>
               </a>
+              <a href="/book-call" className={`inline-flex items-center gap-2 rounded-full border border-cream/20 bg-cream/[0.06] px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}>
+                Book a call <span aria-hidden="true">→</span>
+              </a>
               <a href={(v.crumb ?? CRUMB)[1]} className={`inline-flex items-center rounded-full border border-cream/20 bg-cream/[0.06] px-[26px] py-[14px] ${SANS} text-[15px] font-medium text-cream no-underline ${INVERT} visited:text-cream hover:border-cream hover:bg-cream hover:text-ink`}>
                 {(v.crumb ?? CRUMB)[1] === '/work' ? 'All work' : 'All case studies'}
               </a>
