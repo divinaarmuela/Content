@@ -26,7 +26,7 @@ export default function SupportPage() {
         <UL>
           <LI>Email: <A href={MAIL}>{LEGAL_EMAIL}</A></LI>
           <LI>Phone: 0447 764 477</LI>
-          <LI>Post: MD Media Marketing Pty Ltd, Unit 56/23 Chambers Rd, Altona North VIC 3025</LI>
+          <LI>Post: MD Media Marketing Pty Ltd, 27 Ascot Vale Rd, Flemington VIC 3031</LI>
           <LI>We reply within 2 business days, Monday to Friday, Melbourne time.</LI>
         </UL>
       </Section>

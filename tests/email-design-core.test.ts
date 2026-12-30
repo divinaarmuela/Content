@@ -64,7 +64,7 @@ describe('rendering', () => {
   })
   it('always adds the footer — even to an empty design', () => {
     const h = R({ theme: every.theme, blocks: [] })
-    expect(h).toContain('Unit 56/23 Chambers Rd')
+    expect(h).toContain('27 Ascot Vale Rd')
     expect(h).toContain('Unsubscribe')
   })
   it('escapes everything; only **bold** and https links become markup', () => {

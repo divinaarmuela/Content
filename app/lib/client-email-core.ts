@@ -14,7 +14,7 @@ export const LOGO_URL = `${SITE}/MDLogo-trim.png`
 export const SENDER = {
   company: 'MD Media Marketing Pty Ltd',
   abn: '75 681 730 512',
-  address: 'Unit 56/23 Chambers Rd, Altona North VIC 3025',
+  address: '27 Ascot Vale Rd, Flemington VIC 3031',
   email: 'hello@mdmmarketing.com.au',
   phone: '0447 764 477',
 }

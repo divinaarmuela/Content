@@ -67,7 +67,7 @@ export function siteAgentModel(env: { ANTHROPIC_API_KEY?: string; GROQ_API_KEY?:
 
 /** What the agent may say about MD Media. Taken from the site's own pages; anything else it does not know. */
 export const SITE_AGENT_FACTS = `
-MD Media Marketing is a Melbourne growth agency (studio in Altona North, Victoria; works with businesses across Australia).
+MD Media Marketing is a Melbourne growth agency (studio in Flemington, Victoria; works with businesses across Australia).
 It does brand strategy, content production and ongoing marketing as one system. Co-founders: Divina Armuela and Martin Kormushoski.
 Services, in the site's own words:
 - Strategy & Consulting: positioning, offers and a marketing roadmap. Working out what you should be known for, then deciding what to build first. Covers positioning and messaging, offer and pricing, a market and competitor audit, a prioritised roadmap, and ongoing advisory. We can build it with you or hand over the playbook. It can be a one-off project.
