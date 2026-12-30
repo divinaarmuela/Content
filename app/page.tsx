@@ -139,6 +139,7 @@ export default function HomePage() {
         {/* FEATURED IN (Divina, 30 Dec 2026: "use their logos"): the press our work has been in, as their own marks */}
         <section className="press-row" aria-label="Featured in">
           <div className="wrap">
+            <div className="press-left">
             <div className="eyebrow">Our work featured in</div>
             <ul>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,6 +149,11 @@ export default function HomePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
             </ul>
+            </div>
+            <figure className="press-clip">
+              <video src="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg" controls playsInline preload="none" aria-label="9NEWS: Raffaele Ciuca, a family affair" />
+              <figcaption>Raffaele Ciuca on 9NEWS. <a href="/case-studies/raffaele-ciuca-70-years">Read the case study →</a></figcaption>
+            </figure>
           </div>
         </section>
 

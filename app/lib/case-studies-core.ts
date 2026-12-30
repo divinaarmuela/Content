@@ -281,6 +281,13 @@ export const CASE_STUDIES: CaseStudy[] = [
     film: { src: '/2027/films/rc-film.mp4', poster: '/2027/films/rc-hero.jpg', title: 'Raffaele Ciuca, 70 Years: the premiere film' },
     sections: [
       {
+        heading: 'As seen on 9NEWS',
+        paragraphs: [
+          'The anniversary reached the evening news. 9NEWS told the Raffaele Ciuca story as a family affair, four generations of one Melbourne bridal house, with Jo Hall reporting from the boutique.',
+        ],
+        film: { src: '/case-studies/rc/9news.mp4', poster: '/case-studies/rc/9news.jpg', title: '9NEWS: Raffaele Ciuca, a family affair' },
+      },
+      {
         heading: 'The brief',
         paragraphs: [
           'The brief asked for documentary before advertisement: emotional rather than corporate, observed more than directed, premium and timeless, and grounded in real stories.',
@@ -319,13 +326,6 @@ export const CASE_STUDIES: CaseStudy[] = [
           { src: '/case-studies/rc/p8.jpg', alt: 'Family photographs from seventy years of Raffaele Ciuca' },
           { src: '/case-studies/rc/p6.jpg', alt: 'The Raffaele Ciuca team at the boutique’s red cart' },
         ],
-      },
-      {
-        heading: 'As seen on 9NEWS',
-        paragraphs: [
-          'The anniversary reached the evening news. 9NEWS told the Raffaele Ciuca story as a family affair, four generations of one Melbourne bridal house, with Jo Hall reporting from the boutique.',
-        ],
-        film: { src: '/case-studies/rc/9news.mp4', poster: '/case-studies/rc/9news.jpg', title: '9NEWS: Raffaele Ciuca, a family affair' },
       },
       {
         heading: 'What we delivered',
