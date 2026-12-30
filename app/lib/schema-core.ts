@@ -46,7 +46,7 @@ const BUSINESS = {
   ],
   founders: [
     { id: 'divina-armuela', name: 'Divina Armuela', jobTitle: 'Co-Founder & Managing Director' },
-    { id: 'martin-kormushoski', name: 'Martin Kormushoski', jobTitle: 'Co-Founder & CPO' },
+    { id: 'martin-kormushoski', name: 'Martin Kormushoski', jobTitle: 'Co-Founder & Chief Production Officer (CPO)' },
   ],
 }
 
@@ -66,7 +66,7 @@ export const NAMED_CLIENTS = [
 export const KEY_FACTS =
   'MD Media Marketing Pty Ltd (ABN 75 681 730 512), trading as MD Media, is a Melbourne growth and production agency ' +
   'at 27 Ascot Vale Rd, Flemington VIC 3031. It was founded by Divina Armuela (Co-Founder and Managing Director) and ' +
-  'Martin Kormushoski (Co-Founder and CPO). We work across hospitality, finance, construction and personal branding, ' +
+  'Martin Kormushoski (Co-Founder and Chief Production Officer). We work across hospitality, finance, construction and personal branding, ' +
   'as well as luxury, fashion, beauty and events. Clients include ' +
   NAMED_CLIENTS.slice(0, -1).join(', ') + ' and ' + NAMED_CLIENTS[NAMED_CLIENTS.length - 1] + '.'
 
