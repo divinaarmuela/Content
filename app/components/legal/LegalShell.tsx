@@ -16,12 +16,14 @@ const SANS = "var(--font-archivo), 'Helvetica Neue', Helvetica, Arial, sans-seri
 const DIM = 'rgba(249,244,235,0.72)'
 const FAINT = 'rgba(249,244,235,0.4)'
 
-export default function LegalShell({ eyebrow, title, intro, draft, vol, children }: {
+export default function LegalShell({ eyebrow, title, intro, draft, vol, updated = LEGAL_UPDATED, children }: {
   eyebrow: string
   title: string
   intro?: ReactNode
   draft: boolean
   vol: string
+  /** this page's own date, when it is not the shared one */
+  updated?: string
   children: ReactNode
 }) {
   return (
@@ -37,7 +39,7 @@ export default function LegalShell({ eyebrow, title, intro, draft, vol, children
           )}
           <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: FAINT, margin: '0 0 20px' }}>{eyebrow}</p>
           <h1 style={{ fontFamily: SANS, fontWeight: 500, fontSize: 'clamp(2.2rem, 6vw, 4rem)', lineHeight: 1.02, letterSpacing: '-0.04em', margin: '0 0 22px', color: '#f9f4eb' }}>{title}</h1>
-          <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.06em', color: FAINT, margin: '0 0 32px' }}>Last updated {LEGAL_UPDATED}</p>
+          <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '0.06em', color: FAINT, margin: '0 0 32px' }}>Last updated {updated}</p>
           {intro && <div style={{ fontSize: 'clamp(1.05rem, 1.4vw, 1.2rem)', lineHeight: 1.6, color: DIM, margin: '0 0 12px' }}>{intro}</div>}
           <div style={{ borderTop: '1px solid rgba(249,244,235,0.15)', marginTop: 28 }}>{children}</div>
         </div>
