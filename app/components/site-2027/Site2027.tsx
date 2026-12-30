@@ -27,7 +27,7 @@ export function Footer2027({ heading }: { heading: string }) {
         </div>
         <div className="foot-cols">
           <div><div className="lbl">Studio</div><a href="/">Overview</a><a href="/work">Work</a><a href="/#operate">How We Operate</a><a href="/about">About</a><a href="/journal">Journal</a><a href="/events">Events</a></div>
-          <div><div className="lbl">Services</div>{MD_NAV_SERVICES.map(([n, h]) => <a key={h} href={h}>{n}</a>)}<a href="/content">Content</a><a href="/marketing">Marketing</a><a href="/podcast-bookings">Podcast bookings</a></div>
+          <div><div className="lbl">Services</div>{MD_NAV_SERVICES.map(([n, h]) => <a key={h} href={h}>{n}</a>)}<a href="/content">Content</a><a href="/podcast-bookings">Podcast bookings</a></div>
           <div><div className="lbl">Contact</div><a href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a><a href="/#apply">Apply for Q1 2027</a><a href="/book-call">Book a call</a></div>
           <div><div className="lbl">Follow</div><a href="https://www.instagram.com/mdmedia._" target="_blank" rel="noreferrer noopener">Instagram</a><a href="https://www.linkedin.com/company/mdmedia-marketing/" target="_blank" rel="noreferrer noopener">LinkedIn</a><a href="https://www.tiktok.com/@mdmedia._" target="_blank" rel="noreferrer noopener">TikTok</a></div>
         </div>

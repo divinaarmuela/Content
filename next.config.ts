@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
         destination: 'https://www.mdmmarketing.com.au/:path*',
         permanent: true,
       },
+      // /marketing was taken down (the owner, 30 Dec 2026); its visitors land on the services page
+      { source: '/marketing', destination: '/services', permanent: true },
       // the old Wix blog (/post/<slug>) — recovered into the Journal (app/journal/recoveredPosts.ts, 21 Dec 2026);
       // permanent so the rankings those URLs earned carry over. Pattons already has its case study under /work.
       { source: '/post/pattons-award-winning-case-study', destination: '/work/pattons', permanent: true },

@@ -18,12 +18,6 @@ const services = [
     href: '/content',
   },
   {
-    name: 'Ongoing Marketing',
-    sub: 'Strategy · social · ads · email',
-    desc: 'Consistent marketing without the full-time hire. Content, campaigns, and reporting run by one pod.',
-    href: '/marketing',
-  },
-  {
     name: 'Brand & Strategy',
     sub: 'Identity · messaging · positioning',
     desc: 'Logo, identity, messaging, and the full visual system that makes you look like the business you’re becoming.',

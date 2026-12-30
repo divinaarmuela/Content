@@ -427,7 +427,6 @@ export default function BrandingPage() {
             <div className="footer-col">
               <h4>&raquo; Services</h4>
               <a href="/content">Content Production</a>
-              <a href="/marketing">Ongoing Marketing</a>
               <a href="/services/custom-websites">Custom Websites</a>
               <a href="/branding">Brand Strategy</a>
             </div>

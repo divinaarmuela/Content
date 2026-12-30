@@ -17,7 +17,7 @@ const lead: AgentLead = {
 
 describe('where the badge shows', () => {
   it('on the public marketing pages', () => {
-    for (const p of ['/', '/services', '/services/strategy', '/about', '/work', '/journal/some-post', '/marketing', '/content', '/branding', '/events', '/campaign-shoots']) expect(showsSiteAgent(p), p).toBe(true)
+    for (const p of ['/', '/services', '/services/strategy', '/about', '/work', '/journal/some-post', '/content', '/branding', '/events', '/campaign-shoots']) expect(showsSiteAgent(p), p).toBe(true)
   })
   it('never on the dashboard, a portal, a form, sign-in, or /book-call itself', () => {
     for (const p of ['/dashboard', '/dashboard/leads', '/portal/abc/home', '/client', '/book-call', '/book/x', '/intake/abc', '/connect/abc', '/sign-in', '/shoot-plan/abc', '/servicesx', null, undefined]) expect(showsSiteAgent(p as never), String(p)).toBe(false)

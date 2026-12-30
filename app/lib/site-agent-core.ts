@@ -18,7 +18,7 @@ import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES } from './site-nav-core'
  */
 
 /** Where the badge shows: the public marketing pages. Never the dashboard, a portal, a form, or /book-call itself. */
-const MARKETING = ['/about', '/branding', '/campaign-shoots', '/content', '/events', '/journal', '/marketing', '/services', '/work']
+const MARKETING = ['/about', '/branding', '/campaign-shoots', '/content', '/events', '/journal', '/services', '/work']
 export function showsSiteAgent(pathname: string | null | undefined): boolean {
   if (!pathname) return false // no address yet: show nothing rather than guess
   const p = String(pathname).split('?')[0].replace(/\/+$/, '') || '/'

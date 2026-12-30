@@ -26,7 +26,6 @@ export default function SiteHeader() {
           <div className="nav-links">
             <a href="/content">Content</a>
             <a href="/branding">Branding</a>
-            <a href="/marketing">Marketing</a>
             <a href="/work">Work</a>
           </div>
           <a

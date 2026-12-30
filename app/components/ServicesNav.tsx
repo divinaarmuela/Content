@@ -57,18 +57,6 @@ const services = [
     ),
   },
   {
-    text: 'I need consistent\nmarketing',
-    desc: 'Ongoing content, social media management, and marketing support that keeps your brand visible without you doing everything yourself.',
-    cta: 'Ongoing Marketing',
-    href: '/marketing',
-    icon: (
-      <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <path d="M4 20L10 13L15 17L22 8" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M22 8H16M22 8V14" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
     text: 'I need content\nthat converts',
     desc: 'Photography, video, copywriting, and creative assets built around your brand and designed to drive action across every platform.',
     cta: 'Content Subscription',
