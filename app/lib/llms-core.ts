@@ -3,7 +3,7 @@
  * Pure: app/llms.txt/route.ts hands it the same records the sitemap uses and each page's own title/description,
  * so nothing here is written twice or invented. Not listed in the sitemap.
  */
-import { SITE } from './schema-core'
+import { KEY_FACTS, SITE } from './schema-core'
 
 export type LlmsLink = { title: string; path: string; description: string }
 
@@ -20,7 +20,9 @@ export function buildLlmsTxt(input: { summary: string; services: LlmsLink[]; wor
     '',
     `> ${input.summary}`,
     '',
-    'Based in Melbourne, Australia. Contact: hello@mdmmarketing.com.au',
+    KEY_FACTS,
+    '',
+    'Contact: hello@mdmmarketing.com.au · +61 447 764 477',
     '',
     ...section('Services', input.services),
     ...section('Work', input.work),

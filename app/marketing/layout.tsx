@@ -8,10 +8,10 @@ export const metadata: Metadata = {
   keywords:
     'ongoing marketing Melbourne, content marketing agency, social media management Australia, marketing retainer, outsourced marketing, fractional marketing team, content system',
   robots: 'index, follow, max-image-preview:large',
-  alternates: { canonical: 'https://marketing.mdmmarketing.com.au/' },
+  alternates: { canonical: 'https://www.mdmmarketing.com.au/marketing' },
   openGraph: {
     type: 'website',
-    url: 'https://marketing.mdmmarketing.com.au/',
+    url: 'https://www.mdmmarketing.com.au/marketing',
     title: 'Consistent marketing, without the full-time hire. · MD Media',
     description: "Agencies deliver posts. We deliver a system. Ongoing marketing for businesses who can't afford to go quiet.",
     images: 'https://static.wixstatic.com/media/c5a69a_cbe685f642bb4d75b6f9b0759d5482e2~mv2.jpg',

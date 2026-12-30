@@ -703,3 +703,5 @@ body:has(.h27 .nav.open){overflow:hidden}
 .h27 .sel-card .press{margin-top:8px;font-size:13px;color:rgba(249,244,235,.85)}
 .h27 .v-pattons{background:var(--bg-2)}
 .h27 .v-pattons.has-photo{background-image:url("/case-studies/pattons/p1.jpg");background-position:center 45%}
+
+.h27 .brands .facts{max-width:760px;font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 36px}

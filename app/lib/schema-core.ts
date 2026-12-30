@@ -52,9 +52,23 @@ const BUSINESS = {
 
 /** The industries our work is in, taken from the published case studies (correct here, not in the graphs). */
 export const NICHES = [
-  'Luxury and fashion brands', 'Bridal', 'Beauty and aesthetic clinics', 'Hospitality and restaurants',
-  'Events and awards', 'Property', 'Food and grocery retail', 'Ecommerce',
+  'Hospitality', 'Finance', 'Construction', 'Personal branding',
+  'Luxury and fashion', 'Beauty and aesthetic clinics', 'Events and awards', 'Property', 'Food and grocery retail',
 ] as const
+
+/** Named clients, as text (the logo wall alone only names them in alt text). */
+export const NAMED_CLIENTS = [
+  'Longines (Swatch Group)', 'Raffaele Ciuca', 'PMI Australia', 'Pattons', 'Park Noire', 'Luxe Laser & Skin Solutions',
+  'BAS Foods', "Cecconi's", 'Waterside', 'Intersign', 'Real Deal', 'Alia Fragrance', 'Senorita Debutante', 'Stretchworks',
+] as const
+
+/** The key facts as one plain paragraph: shown on the homepage and About, and the head of /llms.txt. */
+export const KEY_FACTS =
+  'MD Media Marketing Pty Ltd (ABN 75 681 730 512), trading as MD Media, is a Melbourne growth and production agency ' +
+  'at 27 Ascot Vale Rd, Flemington VIC 3031. It was founded by Divina Armuela (Co-Founder and Managing Director) and ' +
+  'Martin Kormushoski (Co-Founder and CPO). We work across hospitality, finance, construction and personal branding, ' +
+  'as well as luxury, fashion, beauty and events. Clients include ' +
+  NAMED_CLIENTS.slice(0, -1).join(', ') + ' and ' + NAMED_CLIENTS[NAMED_CLIENTS.length - 1] + '.'
 
 const personId = (id: string) => `${SITE}/#${id}`
 

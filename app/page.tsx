@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { BRANDS as WALL_BRANDS, logoFile } from './components/logo-wall/LogoWall'
 import JsonLd from './components/json-ld/JsonLd'
-import { homeGraph } from './lib/schema-core'
+import { homeGraph, KEY_FACTS } from './lib/schema-core'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS } from './components/site-2027/media-2027'
@@ -272,6 +272,7 @@ export default function HomePage() {
               <div className="eyebrow">Brands We’ve Worked With</div>
               <div className="note">Luxury, events, hospitality, health and lifestyle</div>
             </div>
+            <p className="facts">{KEY_FACTS}</p>
             <ul className="logo-cloud">
               {ALL_LOGOS.map(([n, logo]) => (
                 // eslint-disable-next-line @next/next/no-img-element

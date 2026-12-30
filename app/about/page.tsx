@@ -1,3 +1,4 @@
+import { KEY_FACTS } from '../lib/schema-core'
 import { spaceMono } from '../components/space-mono'
 import MdNav from '../components/md-nav/MdNav'
 import MdFooter from '../components/md-footer/MdFooter'
@@ -71,6 +72,9 @@ export default function AboutPage() {
             </Reveal>
             <Reveal gate={false}>
               <p style={{ fontFamily: SANS, fontSize: 'clamp(1.25rem, 2vw, 1.7rem)', lineHeight: 1.35, letterSpacing: '-0.02em', color: '#ffffff', margin: 0 }}>When they came together in late 2024, MD Media was the only logical outcome. A studio that doesn{'’'}t just produce content, it understands the psychology behind why content works.</p>
+            </Reveal>
+            <Reveal gate={false}>
+              <p style={{ fontSize: 'clamp(0.95rem, 1.1vw, 1.05rem)', lineHeight: 1.6, color: 'rgba(255,255,255,0.55)', margin: 0 }}>{KEY_FACTS}</p>
             </Reveal>
             <Reveal gate={false}>
               <p style={{ fontSize: 'clamp(1.05rem, 1.3vw, 1.2rem)', lineHeight: 1.6, color: 'rgba(255,255,255,0.55)', margin: 0 }}>Today MD Media runs content ecosystems with a team of 13, for businesses across finance, hospitality, real estate, health, automotive, and personal brands. Alongside always-on content, the studio takes on campaign shoots for brands, owning the vision from ideation through to execution. From strategy to the final frame, everything stays in-house.</p>

@@ -235,7 +235,7 @@ export default function HospitalityPage() {
             <h2 className="hx-h2">What owners ask us first.</h2>
           </div>
           <div className="hx-faq">
-            {FAQS.map(([q, a]) => (
+            {publishableFaqs(FAQS).map(([q, a]) => (
               <details key={q}><summary>{q}</summary><p>{a}</p></details>
             ))}
           </div>
