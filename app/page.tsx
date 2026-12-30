@@ -246,7 +246,7 @@ export default function HomePage() {
                 <h3><span className="ic">[ + ]</span>Who we work best with</h3>
                 <ul>
                   <li>Established brands ready to scale</li>
-                  <li>Businesses investing $4,500 to $5,000+ ex GST per month</li>
+                  <li>Businesses investing $4,500 to $15,000 ex GST per month</li>
                   <li>Teams that want one senior partner across strategy, production and paid media</li>
                   <li>Brands that value clear deliverables, structured approvals and measurable outcomes</li>
                 </ul>
