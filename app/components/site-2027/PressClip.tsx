@@ -12,12 +12,12 @@ export default function PressClip(p: { loop: string; loopPoster: string; full: s
   return (
     <div className={`sel-card press-card${full ? ' is-full' : ''}`}>
       {full ? (
-        <video className="card-video" src={p.full} poster={p.poster} controls autoPlay playsInline aria-label={p.title} />
+        <video className="card-video" src={p.full} poster={p.poster} controls autoPlay playsInline aria-label="9NEWS segment: Raffaele Ciuca, a family affair, 70 years of a Melbourne bridal house" />
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.loopPoster} alt={p.title} loading="lazy" />
-          <video className="card-video" src={p.loop} poster={p.loopPoster} autoPlay muted loop playsInline preload="metadata" aria-label={`A moment from ${p.title}`} />
+          <img src={p.loopPoster} alt="Model in a Raffaele Ciuca bridal gown on the runway at the 70th anniversary show, from the 9NEWS segment" loading="lazy" />
+          <video className="card-video" src={p.loop} poster={p.loopPoster} autoPlay muted loop playsInline preload="metadata" aria-label="Silent loop from the 9NEWS segment: models in Raffaele Ciuca bridal gowns on the 70th anniversary runway" />
           <h3>{p.title}</h3>
           <p>{p.text}</p>
           <div className="press-card-btns">

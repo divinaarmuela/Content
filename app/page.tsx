@@ -154,7 +154,7 @@ export default function HomePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <li><img src="/2027/press/9news.svg" alt="9NEWS logo" loading="lazy" /></li>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
+                <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week logo" loading="lazy" /></li>
               </ul>
             </div>
           </div>
