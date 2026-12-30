@@ -136,6 +136,20 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* FEATURED IN (Divina, 30 Dec 2026: "use their logos"): the press our work has been in, as their own marks */}
+        <section className="press-row" aria-label="Featured in">
+          <div className="wrap">
+            <div className="eyebrow">Our work featured in</div>
+            <ul>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <li><img src="/2027/press/herald-sun.svg" alt="Herald Sun logo" loading="lazy" /></li>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <li><img src="/2027/press/7news.svg" alt="7NEWS logo" loading="lazy" /></li>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
+            </ul>
+          </div>
+        </section>
 
         <Reviews2027 />
 
