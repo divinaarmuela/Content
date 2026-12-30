@@ -142,7 +142,6 @@ export default function HomePage() {
           <div className="wrap">
             <PressClip
               loop="/case-studies/rc/9news-loop.mp4" loopPoster="/case-studies/rc/9news-runway.jpg" full="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg"
-              kicker="In the press · 9NEWS"
               title="Raffaele Ciuca, on the evening news"
               text="9NEWS told the story of 70 years of a Melbourne bridal house as a family affair, from the campaign we produced."
               caseStudy="/case-studies/raffaele-ciuca-70-years"
