@@ -17,3 +17,9 @@
   .mdfoot-grid { grid-template-columns: 1fr 1fr; }
   .mdfoot-bar { flex-direction: column; }
 }
+
+/* phones (30 Dec 2026): the logo and its line get the full width, and the email breaks only after the @ */
+@media (max-width: 860px) {
+  .mdfoot-grid > div:first-child { grid-column: 1 / -1; }
+  .mdfoot-grid a[href^="mailto:"] { overflow-wrap: normal; word-break: normal; }
+}

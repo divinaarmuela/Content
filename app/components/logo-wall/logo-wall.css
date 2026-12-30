@@ -27,3 +27,6 @@
   .logowall .logowall-title { margin-bottom: 36px; }
   .logowall .logowall-list { gap: 40px 28px; }
 }
+
+/* phones: a lone logo on the last row sits in the middle cell, not by itself on the left */
+@media (max-width: 760px) { .logowall-list > li:last-child:nth-child(3n+1) { grid-column: 2; } }

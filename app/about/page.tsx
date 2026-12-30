@@ -64,8 +64,7 @@ export default function AboutPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
             <h2 style={{ fontFamily: SANS, fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.4rem)', lineHeight: 1.2, letterSpacing: '-0.025em', margin: 0 }}>
               <Reveal gate={false} className="block"><span style={{ display: 'block', paddingBottom: '0.08em' }}>Most agencies are built by marketers.</span></Reveal>
-              <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.08em' }}>We{'’'}re built by people who{'’'}ve lived on</span></Reveal>
-              <Reveal gate={false} delay={240} className="block"><span style={{ display: 'block', paddingBottom: '0.08em' }}>both sides of the camera.</span></Reveal>
+              <Reveal gate={false} delay={120} className="block"><span style={{ display: 'block', paddingBottom: '0.08em' }}>We{'’'}re built by people who{'’'}ve lived on both sides of the camera.</span></Reveal>
             </h2>
             <Reveal gate={false}>
               <p style={{ fontSize: 'clamp(1.05rem, 1.3vw, 1.2rem)', lineHeight: 1.6, color: 'rgba(255,255,255,0.7)', margin: 0 }}>Divina spent years understanding what makes people follow, trust, and buy. Not from a textbook, but from living in the world of influence and watching human behaviour up close. Martin built his eye through media and production, learning what makes someone stop, stay, and feel something.</p>

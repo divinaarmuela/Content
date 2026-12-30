@@ -23,7 +23,7 @@ export default function MdFooter({ bar }: { bar?: React.ReactNode }) {
           </div>
           <div>
             <p className="mdfoot-mono mdfoot-label">Contact</p>
-            <a href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a>
+            <a href="mailto:hello@mdmmarketing.com.au">hello@<wbr />mdmmarketing.com.au</a>
             <span>Melbourne · remote &amp; on location</span>
           </div>
           <div>
