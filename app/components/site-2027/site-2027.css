@@ -734,19 +734,26 @@ body:has(.h27 .nav.open){overflow:hidden}
 @keyframes mnavIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ .h27 .mnav{animation:none} }
 
-.h27 .press-row{padding:44px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.h27 .press-row .wrap{display:flex;align-items:center;gap:56px;flex-wrap:wrap}
-.h27 .press-row ul{display:flex;align-items:center;gap:56px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.h27 .press-row img{display:block;height:30px;width:auto;filter:brightness(0) invert(1);opacity:.85}
-@media (max-width:700px){.h27 .press-row .wrap,.h27 .press-row ul{gap:28px}.h27 .press-row img{height:22px}}
-
-.h27 .press-row .press-clip{margin:0 0 0 auto;width:min(420px,100%)}
-.h27 .press-row .press-clip video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;object-fit:cover}
-.h27 .press-row .press-clip figcaption{margin-top:10px;font-size:13px;color:var(--muted)}
-.h27 .press-row .press-clip a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
-@media (max-width:900px){.h27 .press-row .press-clip{margin:8px 0 0;width:100%}}
-
-.h27 .press-row .wrap{display:grid;grid-template-columns:1fr minmax(320px,440px);align-items:center;gap:48px}
-.h27 .press-row .press-left{display:flex;flex-direction:column;gap:28px}
-.h27 .press-row .press-clip{margin:0;width:100%}
-@media (max-width:900px){.h27 .press-row .wrap{grid-template-columns:1fr;gap:28px}}
+/* IN THE PRESS (30 Dec 2026): the 9NEWS segment as a work card, the press marks under it */
+.h27 .press-row{padding:24px 0 88px}
+.h27 .press-row .wrap{display:block}
+.h27 .press-card{min-height:520px}
+.h27 .press-card.is-full{padding:0;min-height:0;aspect-ratio:16/9;background:#000}
+.h27 .press-card.is-full::after{display:none}
+.h27 .press-card.is-full .card-video{object-fit:contain}
+.h27 .press-card h3{font-size:48px;max-width:640px}
+.h27 .press-card-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.h27 .press-card-btns .btn{cursor:pointer;font:inherit}
+.h27 .press-also{display:flex;align-items:center;gap:40px;flex-wrap:wrap;margin-top:28px}
+.h27 .press-also span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.h27 .press-also ul{display:flex;align-items:center;gap:44px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.h27 .press-also img{display:block;height:24px;width:auto;filter:brightness(0) invert(1);opacity:.8}
+@media (max-width:900px){
+  .h27 .press-card{min-height:420px}.h27 .press-card h3{font-size:30px}
+  .h27 .press-also{gap:20px}.h27 .press-also ul{gap:26px}.h27 .press-also img{height:19px}
+}
+.h27 .press-card::after{background:linear-gradient(90deg,rgba(11,11,11,.82) 0%,rgba(11,11,11,.55) 45%,rgba(11,11,11,.08) 80%),linear-gradient(180deg,rgba(11,11,11,0) 50%,rgba(11,11,11,.6) 100%)}
+@media (max-width:900px){.h27 .press-card::after{background:linear-gradient(180deg,rgba(11,11,11,.35) 0%,rgba(11,11,11,.85) 70%)}}
+.h27 .press-card > img,.h27 .press-card .card-video{z-index:0}
+.h27 .press-card::after{z-index:0}
+.h27 .press-card.is-full .card-video{z-index:1}

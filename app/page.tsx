@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { BRANDS as WALL_BRANDS, logoFile } from './components/logo-wall/LogoWall'
 import JsonLd from './components/json-ld/JsonLd'
 import { homeGraph, KEY_FACTS } from './lib/schema-core'
+import PressClip from './components/site-2027/PressClip'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS } from './components/site-2027/media-2027'
@@ -137,23 +138,26 @@ export default function HomePage() {
         </section>
 
         {/* FEATURED IN (Divina, 30 Dec 2026: "use their logos"): the press our work has been in, as their own marks */}
-        <section className="press-row" aria-label="Featured in">
+        <section className="press-row" aria-label="In the press">
           <div className="wrap">
-            <div className="press-left">
-            <div className="eyebrow">Our work featured in</div>
-            <ul>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <li><img src="/2027/press/herald-sun.svg" alt="Herald Sun logo" loading="lazy" /></li>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <li><img src="/2027/press/9news.svg" alt="9NEWS logo" loading="lazy" /></li>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
-            </ul>
+            <PressClip
+              loop="/case-studies/rc/9news-loop.mp4" loopPoster="/case-studies/rc/9news-runway.jpg" full="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg"
+              kicker="In the press · 9NEWS"
+              title="Raffaele Ciuca, on the evening news"
+              text="9NEWS told the story of 70 years of a Melbourne bridal house as a family affair, from the campaign we produced."
+              caseStudy="/case-studies/raffaele-ciuca-70-years"
+            />
+            <div className="press-also">
+              <span>Our work featured in</span>
+              <ul>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <li><img src="/2027/press/herald-sun.svg" alt="Herald Sun logo" loading="lazy" /></li>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <li><img src="/2027/press/9news.svg" alt="9NEWS logo" loading="lazy" /></li>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <li><img src="/2027/press/melbourne-fashion-week.svg" alt="Melbourne Fashion Week" loading="lazy" /></li>
+              </ul>
             </div>
-            <figure className="press-clip">
-              <video src="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg" controls playsInline preload="none" aria-label="9NEWS: Raffaele Ciuca, a family affair" />
-              <figcaption>Raffaele Ciuca on 9NEWS. <a href="/case-studies/raffaele-ciuca-70-years">Read the case study →</a></figcaption>
-            </figure>
           </div>
         </section>
 

@@ -89,7 +89,7 @@ export default function ApplyForm() {
           </div>
         )}
         <button type="button" className="btn btn-light" onClick={submit} disabled={!ready || state === 'sending' || state === 'sent'}>
-          {state === 'sending' ? 'Sending…' : state === 'sent' ? 'Application sent' : 'Submit Application ↗'}
+          {state === 'sending' ? 'Sending…' : state === 'sent' ? 'Application sent' : 'Submit Application →'}
         </button>
         {msg && <p className={`form-msg${state === 'error' ? ' err' : ''}`}>{msg}</p>}
       </aside>

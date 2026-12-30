@@ -126,7 +126,7 @@ export default function LandingPage({ d }: { d: LandingData }) {
                   <h3 className="hx-story-venue">{w.name}</h3>
                   {w.kind && <p className="lp-kind">{w.kind}</p>}
                   {w.line && <p className="hx-story-line">{w.line}</p>}
-                  {w.href && <a className="lp-link" href={w.href} target={w.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer noopener">See it live ↗</a>}
+                  {w.href && <a className="lp-link" href={w.href} target={w.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer noopener">See it live →</a>}
                 </div>
               </article>
             ))}
