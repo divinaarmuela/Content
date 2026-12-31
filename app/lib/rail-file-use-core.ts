@@ -94,6 +94,46 @@ export function fileSummary(urls: readonly string[], uses: ReadonlyMap<string, F
   ].filter(Boolean).join(' · ')
 }
 
+/** the part of a media piece the New post window's tag and order read */
+export type PieceForTag = {
+  ok: boolean
+  needsClientApproval: boolean
+  allSlides: readonly { url: string }[]
+  slides: readonly { url: string }[]
+  fileUse?: Record<string, FileUse>
+  approvedAt?: string | null
+  updatedAt: string
+}
+
+/** signed off and usable: what "Approved" lists in New post */
+export const pieceApproved = (m: Pick<PieceForTag, 'ok' | 'needsClientApproval'>): boolean => m.ok && !m.needsClientApproval
+
+/**
+ * ONE TAG PER PIECE IN NEW POST (31 Dec 2026: "showcase tags … with approved ones, currently it's just showing
+ * all"). An approved piece says what is left to do with it; `order` puts the ones still to schedule first.
+ */
+export function pieceTag(m: PieceForTag, tz = 'Australia/Melbourne'): { words: string; tone: UseTone | 'waiting'; order: number } {
+  if (!pieceApproved(m)) return { words: 'Not approved yet', tone: 'waiting', order: 4 }
+  const files = m.allSlides.length ? m.allSlides : m.slides
+  const uses = files.map(f => m.fileUse?.[f.url])
+  const free = uses.filter(u => !u).length
+  if (free > 0) return { words: free === files.length ? 'Approved · not scheduled' : `Approved · ${free} not scheduled`, tone: 'free', order: 0 }
+  const of = (kind: FileUse['kind']) => uses.filter((u): u is FileUse => u?.kind === kind)
+  if (of('approving').length) return { ...fileTag(of('approving')[0], tz), order: 1 }
+  // several booked: the next one to go out; several posted: the latest
+  const booked = of('scheduled').sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))
+  if (booked.length) return { ...fileTag(booked[0], tz), order: 2 }
+  const posted = of('posted').sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
+  return posted.length ? { ...fileTag(posted[0], tz), order: 3 } : { words: 'Approved', tone: 'free', order: 0 }
+}
+
+/** still to schedule first, then the newest approval first */
+export function byPieceTag(a: PieceForTag, b: PieceForTag): number {
+  return pieceTag(a).order - pieceTag(b).order
+    || Number(b.ok) - Number(a.ok)
+    || (b.approvedAt ?? b.updatedAt).localeCompare(a.approvedAt ?? a.updatedAt)
+}
+
 /** RECENTLY APPROVED (the owner, 30 Oct 2026: "always have recently approved assets tab") — the last 30 days */
 export const RECENT_DAYS = 30
 

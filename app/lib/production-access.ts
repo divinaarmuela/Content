@@ -321,6 +321,9 @@ export async function loadItemForUser(user: TeamUser, itemId: string) {
     if (
       !SCHEDULER_STATUSES.includes(item.status as ItemStatus)
       && item.owner_id !== user.id  // a scheduler assigned the job sees the job
+      // …and so does one it was HANDED to: the hand-over puts the card back at Draft, and it was listed for them
+      // but answered "Item not found" when opened (31 Dec 2026) — the same rule as scope-client.visibleItems
+      && !schedulerIdsOf(item).includes(user.id)
     ) {
       throw new AuthzError('Item not found', 404) // invisible to schedulers pre-approval
     }

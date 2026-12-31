@@ -464,7 +464,8 @@ export function itemIsVisible(
   if (isQualityReviewer(viewer) && (item.status === 'quality_check' || new Set(ctx.reviewedItemIds ?? []).has(item.id))) return true
   if (viewer.role === 'scheduler') {
     if (!(SCHEDULER_STATUSES as readonly string[]).includes(item.status)
-      && item.owner_id !== viewer.id) return false
+      && item.owner_id !== viewer.id
+      && !schedulerIdsOf(item).includes(viewer.id)) return false
     const handed = schedulerIdsOf(item)
     if (handed.length > 0 && !handed.includes(viewer.id) && item.owner_id !== viewer.id) return false
   }

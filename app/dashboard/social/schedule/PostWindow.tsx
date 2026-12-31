@@ -615,16 +615,16 @@ export default function PostWindow({
     const others = clientStates
     // this post among the client's BOOKED Instagram posts, latest top left, above what is already live
     return instagramProfileGrid(
-      { id: id ?? '', channels: shown.channels, slides: shown.slides, per_channel: shown.perChannel, scheduled_for: shown.scheduledFor ?? null },
+      { id: id ?? '', channels: shown.channels, slides: shown.slides, per_channel: shown.perChannel, scheduled_for: shown.scheduledFor ?? null, caption: shown.caption, outcomes: saved?.outcomes ?? null },
       others, platformOf, liveFeed ?? [],
     )
-  }, [context.allAccounts, accounts, igAccountId, shown.channels, shown.slides, shown.perChannel, shown.scheduledFor, clientStates, id, liveFeed])
+  }, [context.allAccounts, accounts, igAccountId, shown.channels, shown.slides, shown.perChannel, shown.scheduledFor, shown.caption, saved?.outcomes, clientStates, id, liveFeed])
   // the Feed preview tab's post: what is on screen, as `networkFeedPreview` reads it
   const feedPost = useMemo(() => ({
     id: id ?? '', channels: shown.channels, slides: shown.slides, caption: shown.caption,
     per_channel: shown.perChannel as Parameters<typeof PostFeedPreview>[0]['post']['per_channel'], scheduled_for: shown.scheduledFor ?? null,
-    client_review: saved?.client_review ?? null, if_no_answer: saved?.if_no_answer ?? null, sent_version: saved?.sent_version ?? null,
-  }), [id, shown.channels, shown.slides, shown.caption, shown.perChannel, shown.scheduledFor, saved?.client_review, saved?.if_no_answer, saved?.sent_version])
+    client_review: saved?.client_review ?? null, if_no_answer: saved?.if_no_answer ?? null, sent_version: saved?.sent_version ?? null, outcomes: saved?.outcomes ?? null,
+  }), [id, shown.channels, shown.slides, shown.caption, shown.perChannel, shown.scheduledFor, saved?.client_review, saved?.if_no_answer, saved?.sent_version, saved?.outcomes])
   const feedAccounts = useMemo(() => (context.allAccounts ?? accounts).map(a => ({ id: a.id, platform: String(a.platform), username: a.username ?? null, name: a.name ?? null })),
     [context.allAccounts, accounts])
   const feedNetworks = useMemo(() => shown.channels.some(acc => ['instagram', 'facebook', 'tiktok', 'linkedin'].includes(String(feedAccounts.find(a => a.id === acc)?.platform ?? ''))),

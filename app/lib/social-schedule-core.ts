@@ -160,6 +160,17 @@ const ELIGIBLE_STATUSES: ItemStatus[] = ['approved_for_scheduling', 'scheduled']
  */
 export const WITH_THE_CLIENT_NOW = 'With the client now'
 
+/**
+ * APPROVED, THEN HANDED TO A SCHEDULER (31 Dec 2026). The hand-over puts the card back at Draft for the posting
+ * work, so by status alone its files read "Still being made" to the very person they were handed to. It is the
+ * approved version still when the approval was stamped on the round the card is at now; a newer round is not.
+ */
+export function handedAfterApproval(item: object | null | undefined): boolean {
+  const i = item as { status?: unknown; scheduler_ids?: unknown; accepted_at?: unknown; accepted_round?: unknown } | null | undefined
+  return i?.status === 'draft_uploaded' && Array.isArray(i.scheduler_ids) && i.scheduler_ids.length > 0
+    && typeof i.accepted_at === 'string' && i.accepted_at !== '' && Number(i.accepted_round) === roundOf(i as never)
+}
+
 /** Why an item cannot start a post — said the way a person would say it. */
 const NOT_ELIGIBLE: Partial<Record<ItemStatus, string>> = {
   draft_uploaded: 'Still being made',
@@ -433,7 +444,7 @@ export function postingEligibility(
   withoutApproval: boolean,
 ): Eligibility {
   const status = String(item?.status ?? '') as ItemStatus
-  const approved = ELIGIBLE_STATUSES.includes(status)
+  const approved = ELIGIBLE_STATUSES.includes(status) || handedAfterApproval(item)
   // USED AGAIN (the owner, 19 Oct 2026: files uploaded for a post "should be able to be resuable in the scedule
   // left side so we dont need to encode it anymore"). A file uploaded straight onto Schedule or Post approval
   // makes a piece that stays `draft_uploaded` for good — its POSTS are what get approved — and a piece that went

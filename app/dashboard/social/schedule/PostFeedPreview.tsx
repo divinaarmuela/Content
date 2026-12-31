@@ -113,7 +113,7 @@ export default function PostFeedPreview({
 
 const when = (t: FeedPreviewTile) => (t.at ? formatInZone(t.at, MELBOURNE, 'full') : null)
 const badge = (t: FeedPreviewTile) =>
-  t.kind === 'this' ? `This post${when(t) ? ` · ${when(t)}` : ' · no time yet'}`
+  t.kind === 'this' ? `This post${t.posted ? ' · Posted' : ''}${when(t) ? ` · ${when(t)}` : t.posted ? '' : ' · no time yet'}`
     : t.kind === 'booked' ? `Booked · ${when(t) ?? 'no time yet'}` : null
 
 /** the client's word on a tile, as their portal says it (12 Nov 2026) */

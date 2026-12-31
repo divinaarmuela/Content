@@ -19,7 +19,7 @@ import { clearGroup, dismissUpload, uploadFiles } from '../../uploadQueue'
 import { UploadRows, useUploadGroup } from '../../UploadRows'
 import { Thumb } from './tiles'
 import type { RailMedia } from './useSchedulePosts'
-import { fileSummary, fileTag, type FileUse } from '@/app/lib/rail-file-use-core'
+import { byPieceTag, fileSummary, fileTag, pieceApproved, pieceTag, type FileUse } from '@/app/lib/rail-file-use-core'
 import { USE_TONE } from './MediaRail'
 
 /**
@@ -287,16 +287,16 @@ export default function NewPostSources({
     }
   }
 
-  /* ── the approved grid, as it was ─────────────────────────────────────── */
+  /* ── the approved grid: approved only until "All media" is pressed ─────── */
+
+  const [approvedOnly, setApprovedOnly] = useState(true)
+  const approvedCount = useMemo(() => media.filter(pieceApproved).length, [media])
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
     const rows = needle ? media.filter(m => m.title.toLowerCase().includes(needle)) : media
-    return [...rows].sort((a, b) =>
-      Number(b.ok) - Number(a.ok)
-      || Number(a.used) - Number(b.used)
-      || b.updatedAt.localeCompare(a.updatedAt))
-  }, [media, q])
+    return (approvedOnly ? rows.filter(pieceApproved) : [...rows]).sort(byPieceTag)
+  }, [media, q, approvedOnly])
 
   const when = at ? formatInZone(at, tz, 'full') : null
   const uploading = uploads.some(u => u.status !== 'done' && u.status !== 'failed')
@@ -500,17 +500,31 @@ export default function NewPostSources({
                   className="min-h-11 w-full rounded-full border border-border bg-paper pl-10 pr-4 text-[14px] outline-none"
                 />
               </label>
+              {!openPiece && (
+                <div role="group" aria-label="Which media" className="mb-3 flex flex-wrap gap-2">
+                  {([[true, `Approved · ${approvedCount}`], [false, `All media · ${media.length}`]] as const).map(([only, label]) => (
+                    <button key={label} type="button" aria-pressed={approvedOnly === only} onClick={() => setApprovedOnly(only)}
+                      className={cn('min-h-11 rounded-full border px-4 text-[13px] font-semibold',
+                        approvedOnly === only ? 'border-foreground bg-foreground text-background' : 'border-border bg-paper hover:bg-muted')}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {openPiece ? (
                 <PieceFiles m={openPiece} ticks={pieceTicks} setTicks={setPieceTicks}
                   onBack={() => setOpenPiece(null)}
                   onPost={slides => { setOpenPiece(null); onPick(openPiece, slides) }} />
               ) : shown.length === 0 ? (
                 <p className="py-6 text-center text-[13px] text-muted-foreground">
-                  Nothing matches that.
+                  {q.trim() ? (approvedOnly ? 'Nothing approved matches that. Try All media.' : 'Nothing matches that.') : approvedOnly ? 'Nothing approved yet. See All media for what is still being made.' : 'No media yet.'}
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {shown.map(m => (
+                  {shown.map(m => {
+                    const tag = pieceTag(m, tz)
+                    const fileCount = (m.allSlides.length ? m.allSlides : m.slides).length
+                    return (
                     <div
                       key={m.itemId}
                       className={cn(
@@ -533,6 +547,11 @@ export default function NewPostSources({
                         label={m.title}
                         className={cn('pointer-events-none h-full w-full', !m.ok && 'opacity-45')}
                       />
+                      <span data-piece-tag={tag.tone} className={cn(
+                        'pointer-events-none absolute left-1.5 top-1.5 max-w-[calc(100%-12px)] rounded-[6px] px-1.5 py-0.5 text-[11px] font-bold leading-[1.3]',
+                        tag.tone === 'waiting' ? 'bg-cream text-ink' : USE_TONE[tag.tone])}>
+                        {tag.words}
+                      </span>
                       {/* waiting on somebody, and this person could be that
                           somebody: one press signs it off, after one question */}
                       {!m.ok && mayApproveWithoutClient(role, m.status, m.clientSignsOff) && (
@@ -555,14 +574,15 @@ export default function NewPostSources({
                           </span>
                         )}
                         {/* where its files stand, counted (30 Oct 2026): "2 not scheduled · 3 scheduled" */}
-                        {m.ok && (
+                        {m.ok && fileCount > 1 && (
                           <span data-piece-uses className="block truncate font-normal text-cream/80">
                             {fileSummary((m.allSlides.length ? m.allSlides : m.slides).map(sl => sl.url), new Map(Object.entries(m.fileUse ?? {})))}
                           </span>
                         )}
                       </span>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </>

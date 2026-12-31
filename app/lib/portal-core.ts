@@ -20,6 +20,7 @@ import {
   type NowLike, type PostState,
 } from './post-stage-core'
 import { networkName } from './publish-core'
+import { canonicalPostKey } from './external-post-match-core'
 import { earlierNo } from './one-portal-core'
 import { isTrialTarget } from './trial-reel-core'
 import { normaliseSlides, type Slide } from './version-files-core'
@@ -719,6 +720,33 @@ export function instagramGrid(
   return [tile(first), ...live]
 }
 
+/** where a post stands on each network, as far as the feed drawings need it */
+type FeedOutcomes = Record<string, { status?: string | null; url?: string | null; at?: string | null } | undefined> | null
+/** the post already went out on this network ('duplicate' = the provider says it is already live) */
+const wentOutOn = (outcomes: FeedOutcomes | undefined, platform: string | null | undefined) => {
+  const o = outcomes?.[String(platform ?? '').toLowerCase()]
+  return o && ['published', 'duplicate'].includes(String(o.status ?? '')) ? o : null
+}
+const FEED_MATCH_MS = 30 * 60_000
+const plainWords = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
+
+/**
+ * THE LIVE COPY OF ONE OF OUR OWN POSTS (31 Dec 2026, Alia's year-end reel: "it was posted but it's showing as
+ * twice"). A post that has gone out is in the account's live feed too, so drawing both shows one post as two.
+ * Matched by its link; Facebook often gives none, so there by the same words going up within half an hour.
+ */
+export function liveCopyOf<T extends { at: string | null; permalink: string | null; caption?: string | null }>(
+  outcomes: FeedOutcomes | undefined, platform: string | null | undefined, caption: string | null | undefined, live: readonly T[],
+): T | null {
+  const o = wentOutOn(outcomes, platform)
+  if (!o) return null
+  const key = canonicalPostKey(o.url)
+  if (key) return live.find(t => canonicalPostKey(t.permalink) === key) ?? null
+  const words = plainWords(caption), at = Date.parse(String(o.at ?? ''))
+  if (!words || !Number.isFinite(at)) return null
+  return live.find(t => plainWords(t.caption) === words && Math.abs(Date.parse(String(t.at ?? '')) - at) <= FEED_MATCH_MS) ?? null
+}
+
 /** One square of the post window's "How it sits" grid: this post, another booked post, or one already live. */
 export type ProfileGridTile = GridTile & {
   kind: 'this' | 'booked' | 'live'
@@ -729,7 +757,7 @@ export type ProfileGridTile = GridTile & {
 }
 
 /** a live post as the portal's feed holds it (`LiveTile`, portal_feeds) — only what the grid draws */
-type LiveSquare = { id: string; at: string | null; thumbnail: string | null; permalink: string | null }
+type LiveSquare = { id: string; at: string | null; thumbnail: string | null; permalink: string | null; caption?: string | null }
 
 /**
  * HOW IT SITS ON THE CLIENT'S INSTAGRAM, AS THE PORTAL'S "YOUR FEED" DRAWS IT (the owner, 2 Nov 2026: "it
@@ -742,7 +770,7 @@ type LiveSquare = { id: string; at: string | null; thumbnail: string | null; per
  * Null when Instagram is not one of the post's channels, or it has nothing to draw.
  */
 export function instagramProfileGrid(
-  post: GridPost & { scheduled_for?: string | null },
+  post: GridPost & { scheduled_for?: string | null; caption?: string | null; outcomes?: FeedOutcomes },
   others: readonly PostState[],
   platformOf: (accountId: string) => string | null | undefined,
   live: readonly LiveSquare[],
@@ -761,12 +789,21 @@ export function instagramProfileGrid(
     ({ url: s.url, type: s.type === 'video' ? 'video' : 'image', kind, id, at, permalink: null })
   const first = coverOf(post, ig)
   if (!first) return null
-  const planned: ProfileGridTile[] = [square(first, 'this', post.id, post.scheduled_for ?? null)]
+  const wordsOf = (p: { per_channel: unknown; caption?: string | null }, acc: string) =>
+    (p.per_channel as Record<string, { caption?: string | null } | undefined>)[acc]?.caption?.trim() || p.caption
+  // already on the account: drawn once, where it really sits, in place of its live copy (liveCopyOf)
+  const out = wentOutOn(post.outcomes, 'instagram')
+  const mine = liveCopyOf(post.outcomes, 'instagram', wordsOf(post, ig), live)
+  const drawn = new Set(mine ? [mine.id] : [])
+  const here = square(first, 'this', post.id, out ? mine?.at ?? out.at ?? post.scheduled_for ?? null : post.scheduled_for ?? null)
+  const planned: ProfileGridTile[] = out ? [] : [here]
   for (const p of others) {
     if (p.id === post.id || p.stage !== 'booked') continue
     const acc = igOf(p.channels)
     // a booked story takes no square in the grid (the owner, 4 Dec 2026)
     if (acc && (p.per_channel[acc] as { kind?: string } | undefined)?.kind === 'story') continue
+    // booked, still waiting on another network, but already up here: its live copy is the one to draw
+    if (acc && liveCopyOf(p.outcomes, 'instagram', wordsOf(p, acc), live)) continue
     const cover = acc ? coverOf(p as unknown as GridPost, acc) : null
     if (cover) planned.push(square(cover, 'booked', p.id, p.scheduled_for ?? null))
   }
@@ -774,8 +811,12 @@ export function instagramProfileGrid(
   const undated = planned.filter(t => !Number.isFinite(time(t)))
   const dated = planned.filter(t => Number.isFinite(time(t))).sort((a, b) => time(b) - time(a))
   const feed = live
-    .filter(t => t.id && t.thumbnail)
+    .filter(t => t.id && t.thumbnail && !drawn.has(t.id))
     .map((t): ProfileGridTile => ({ url: t.thumbnail!, type: 'image', kind: 'live', id: t.id, at: t.at, permalink: t.permalink }))
+  if (out) {
+    const older = feed.findIndex(t => (Date.parse(String(t.at ?? '')) || 0) < time(here))
+    feed.splice(older < 0 ? feed.length : older, 0, here)
+  }
   return [...undated, ...dated, ...feed]
 }
 
@@ -812,6 +853,8 @@ export type FeedPreviewTile = {
   /** a post not out yet that goes to this account as an Instagram Trial Reel (the owner, 10 Dec 2026: a tag on it,
    *  like "Waiting for client") */
   trial?: boolean
+  /** this post is already up on this network */
+  posted?: boolean
 }
 
 /** a live post as `feedFor` / portal_feeds hold it (`LiveTile`) — only what the Feed preview draws */
@@ -824,6 +867,8 @@ type FeedPost = GridPost & {
   client_review?: unknown
   if_no_answer?: unknown
   sent_version?: unknown
+  /** where it stands per network: one already up is drawn once, among the live posts */
+  outcomes?: FeedOutcomes
 }
 
 /**
@@ -831,8 +876,8 @@ type FeedPost = GridPost & {
  * linkedin feed preview tab … include scheduled ones too current updated"). For ONE account (a channel id), the
  * client's other BOOKED posts going to that same account, with this post in its place, latest time first — the
  * order every one of these feeds reads in — above what is already live there (`feedFor`, portal_feeds). A post
- * with no time yet leads, where the next post goes. Booked posts are not on the platform yet, so nothing is drawn
- * twice. `instagramProfileGrid` is the same order for the one Instagram grid; this one is any network.
+ * with no time yet leads, where the next post goes. A post already up is in the live feed as well: this one takes
+ * its live copy's place, any other leaves the live copy to stand for it, so nothing is drawn twice (31 Dec 2026). `instagramProfileGrid` is the same order for the one Instagram grid; this one is any network.
  */
 export function networkFeedPreview(
   post: FeedPost,
@@ -860,24 +905,30 @@ export function networkFeedPreview(
   const trialHere = (p: { per_channel: Record<string, unknown> }) =>
     isTrialTarget(platform, p.per_channel[accountId] as { kind?: string; trialGraduation?: unknown } | undefined)
   const planned: FeedPreviewTile[] = []
+  const up: FeedPreviewTile[] = []
+  let copyId: string | null = null
   if (post.channels.includes(accountId) && !storyHere(post)) {
-    planned.push({ kind: 'this', id: post.id, at: post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post), trial: trialHere(post) })
+    const out = wentOutOn(post.outcomes, platform)
+    const copy = liveCopyOf(post.outcomes, platform, captionOf(post), live)
+    copyId = copy?.id ?? null
+    ;(out ? up : planned).push({ kind: 'this', id: post.id, ...(out ? { posted: true } : {}), at: (out ? copy?.at ?? out.at : null) ?? post.scheduled_for ?? null, cover: coverOf(post), caption: captionOf(post), permalink: null, client: feedClientMark(post), earlier_no: earlierNo(post), trial: trialHere(post) })
   }
   for (const p of others) {
     if (p.id === post.id || p.stage !== 'booked' || !p.channels.includes(accountId) || storyHere(p)) continue
     const fp = p as unknown as FeedPost
+    if (liveCopyOf(p.outcomes, platform, captionOf(fp), live)) continue
     planned.push({ kind: 'booked', id: p.id, at: p.scheduled_for ?? null, cover: coverOf(fp), caption: captionOf(fp), permalink: null, client: feedClientMark(p), earlier_no: earlierNo(p), trial: trialHere(fp) })
   }
   const time = (t: FeedPreviewTile) => Date.parse(String(t.at ?? ''))
   const undated = planned.filter(t => !Number.isFinite(time(t)))
   const dated = planned.filter(t => Number.isFinite(time(t))).sort((a, b) => time(b) - time(a))
-  const feed = live
-    .filter(t => t.id)
+  const feed = [...up, ...live
+    .filter(t => t.id && t.id !== copyId)
     .map((t): FeedPreviewTile => ({
       kind: 'live', id: t.id, at: t.at, permalink: t.permalink, caption: String(t.caption ?? ''),
       by: (t as { by?: 'md' | 'other' | null }).by ?? null,
       cover: t.thumbnail ? { url: t.thumbnail, type: 'image' } : null,
-    }))
+    }))]
     .sort((a, b) => (Date.parse(String(b.at ?? '')) || 0) - (Date.parse(String(a.at ?? '')) || 0))
   return [...undated, ...dated, ...feed]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { feedPreviewNote, networkFeedPreview } from '../app/lib/portal-core'
+import { feedPreviewNote, instagramProfileGrid, networkFeedPreview } from '../app/lib/portal-core'
 import type { PostState } from '../app/lib/post-stage-core'
 
 /**
@@ -53,5 +53,39 @@ describe('the Feed preview is one account’s feed', () => {
     const route = readFileSync('app/api/social/schedule/feed/route.ts', 'utf8')
     expect(route).toContain("'instagram', 'facebook', 'tiktok', 'linkedin'")
     expect(route).not.toContain('not_instagram')
+  })
+})
+
+describe('a post already out is drawn once (31 Dec 2026, Alia: "it was posted but showing as twice")', () => {
+  const outAt = '2026-12-31T05:17:08.648Z'
+  const me = {
+    id: 'me', channels: ['ig', 'fb'], slides: [{ url: 'https://x/me.jpg' }], caption: 'a year of\nscents', per_channel: {}, scheduled_for: '2026-12-31T05:15:00.000Z',
+    outcomes: { instagram: { status: 'published', url: 'https://www.instagram.com/reel/DhmdGnwBcKQ/', at: outAt }, facebook: { status: 'published', at: outAt } },
+  }
+  const up = [
+    { id: 'after', at: '2026-12-31T08:00:00.000Z', thumbnail: 'https://cdn/z.jpg', permalink: 'https://www.instagram.com/p/AFTER/', caption: 'later one' },
+    { id: 'copy', at: '2026-12-31T05:16:54.000Z', thumbnail: 'https://cdn/c.jpg', permalink: 'https://www.instagram.com/p/DhmdGnwBcKQ/?utm=1', caption: 'a year of scents' },
+    { id: 'xmas', at: '2026-12-25T05:00:00.000Z', thumbnail: 'https://cdn/x.jpg', permalink: 'https://www.instagram.com/p/XMAS/', caption: 'merry christmas' },
+  ]
+  const order = (t: readonly { kind: string; id: string }[]) => t.map(x => `${x.kind}:${x.id}`)
+
+  it('takes its live copy’s place in the feed, by link, and by words and time where there is no link', () => {
+    const booked = [post('b1', 'booked', '2027-01-04T05:00:00.000Z', ['ig', 'fb'])]
+    for (const [acc, platform] of [['ig', 'instagram'], ['fb', 'facebook']] as const) {
+      const tiles = networkFeedPreview(me, booked, acc, up, platform)
+      expect(order(tiles)).toEqual(['booked:b1', 'live:after', 'this:me', 'live:xmas'])
+      expect(tiles[2].posted).toBe(true)
+    }
+    expect(order(instagramProfileGrid(me, booked, a => (a === 'ig' ? 'instagram' : 'facebook'), up)!)).toEqual(['booked:b1', 'live:after', 'this:me', 'live:xmas'])
+  })
+  it('another post up here but still booked elsewhere is not drawn twice either', () => {
+    const half = post('half', 'booked', me.scheduled_for, ['ig'], { caption: me.caption, outcomes: { instagram: me.outcomes.instagram } as never })
+    const other = { ...me, id: 'other', outcomes: null, scheduled_for: '2027-01-05T00:00:00.000Z' }
+    expect(order(networkFeedPreview(other, [half], 'ig', up, 'instagram'))).toEqual(['this:other', 'live:after', 'live:copy', 'live:xmas'])
+  })
+  it('a different post with the same words is kept, and one not out yet is still drawn as booked', () => {
+    const lastYear = [{ ...up[1], id: 'old', at: '2025-12-31T05:00:00.000Z', permalink: null }]
+    expect(order(networkFeedPreview(me, [], 'fb', lastYear, 'facebook'))).toEqual(['this:me', 'live:old'])
+    expect(order(networkFeedPreview({ ...me, outcomes: {} }, [], 'ig', up, 'instagram'))[0]).toBe('this:me')
   })
 })
