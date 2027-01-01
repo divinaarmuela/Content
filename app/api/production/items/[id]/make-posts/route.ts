@@ -9,7 +9,7 @@ import { claimDraftPost } from '../../../../../lib/post-stage'
 import { currentFiles } from '../../../../../lib/final-files-core'
 import { slideTypeFromUrl, type Slide } from '../../../../../lib/version-files-core'
 import { safeZone } from '../../../../../lib/timezone-core'
-import { batchApprovalSteps } from '../../../../../lib/post-batch-core'
+import { alreadyInPost, batchApprovalSteps } from '../../../../../lib/post-batch-core'
 import { SCHEDULING_HAND_TO_ORDER } from '../../../../../lib/hand-over-core'
 import { notify, renderEmail, escapeHtml } from '../../../../../lib/mailer'
 import { DASHBOARD_URL } from '../../../../../lib/app-url'
@@ -52,11 +52,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         url: f.url, name: f.name, type: String(f.mime).startsWith('video/') ? 'video' : slideTypeFromUrl(f.url), ...(f.size ? { bytes: f.size } : {}),
       })
       const groups = body.together === true ? [picked] : picked.map(f => [f])
+      // a video sent on its own that is already on one of this card's posts is not made again (31 Dec 2026)
+      const cardPosts = await table<{ id: string; client_id: string; item_id?: string | null; source_item_id?: string | null; stage?: string | null; slides?: unknown }>('social_posts')
+        .list({ by: { client_id: item.client_id }, where: p => (p.source_item_id ?? p.item_id) === item.id, fresh: true })
       const ids: string[] = []
       let made = 0
       for (const g of groups) {
         const key = createHash('sha256').update(`${item.id}|${g.map(f => f.id).join(',')}`).digest('hex').slice(0, 24)
         const postId = `pick_${key}`
+        if (g.length === 1 && alreadyInPost(g.map(slideOf), cardPosts, new Set([postId]))) continue
         const res = await claimDraftPost({
           id: postId, client_id: item.client_id, item_id: item.id,
           created_by: toId, assigned_to: toId, version_id: null, version_number: null,
@@ -68,7 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // a repeat press that made nothing new is not history
       if (made > 0) await logActivity({
         actor: user, clientId: item.client_id, entityType: 'content_item', entityId: item.id, action: 'posts_made',
-        detail: `${picked.length} ${picked.length === 1 ? 'file' : 'files'} sent to Post approval as ${groups.length} ${groups.length === 1 ? 'post' : 'posts'}${to ? ` for ${to.name || to.email}` : ''}`,
+        detail: `${body.together === true ? picked.length : made} ${(body.together === true ? picked.length : made) === 1 ? 'file' : 'files'} sent to Post approval as ${made} ${made === 1 ? 'post' : 'posts'}${to ? ` for ${to.name || to.email}` : ''}`,
       }).catch(() => undefined)
       // handed to someone else: their one notice
       if (to && made > 0 && to.email) {

@@ -16,6 +16,8 @@ describe('every button on the job page says what it does (the owner, 24 Dec 2026
     expect(actionHelp({ kind: 'transition', to: 'approved_for_scheduling' }, 'quality_check')).toBe(JOB_HELP.approve_no_client)
     expect(actionHelp({ kind: 'send_back', to: 'revision_required' }, 'client_review')).toBe(JOB_HELP.send_back)
     expect(actionHelp({ kind: 'transition', to: 'published' }, 'scheduled')).toBeNull()
+    // the part hand-over marks nothing approved: its line says what it does (31 Dec 2026)
+    expect(JOB_HELP.hand_part).not.toMatch(/marks it approved/)
   })
   it('"No email is sent" stays true: moving a job to the client never emails them', () => {
     expect(JOB_HELP.send_to_client).toContain('No email is sent')

@@ -26,7 +26,7 @@ import {
 } from '../../lib/hand-over-core'
 import { roleLabel } from '../../lib/identity-core'
 import { linkKindOf } from '../../lib/card-link-core'
-import { handoverNotice } from '../../lib/post-batch-core'
+import { handoverNotice, partApproved, partHandedWords } from '../../lib/post-batch-core'
 import { contactIdOf, ownerChoices } from '../../lib/account-owner-core'
 import { findKindByName, kindIdForContentType, normaliseKindName } from '../../lib/work-kinds-core'
 import { canReadClientComments } from '../../lib/comment-access-core'
@@ -370,6 +370,10 @@ export function HandToDialog({ card, viewer, viewerName, onClose, onHanded, appr
   const [to, setTo] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  // SOME APPROVED, NOT ALL (31 Dec 2026): only the approved ones go, unless the person says the client approved the lot
+  const part = useMemo(() => partApproved(card as never), [card])
+  const [all, setAll] = useState(false)
+  const some = part !== null && !all
   // the people who can carry a card, live off the same table the pages read.
   // Only while the dialog is open: a listener nobody is looking at is cost
   // without a reader.
@@ -377,7 +381,9 @@ export function HandToDialog({ card, viewer, viewerName, onClose, onHanded, appr
 
   // NO "DRIVE FOLDER THEY POST FROM" any more (the owner, 1 Oct 2026): the approved files are on the
   // card, and the hand-over makes the scheduler's draft posts out of them — one per file
-  useEffect(() => { setTo(''); setNote('') }, [card])
+  // a live update of the same card (one more video approved) never clears what was picked
+  const cardId = card?.id ?? null
+  useEffect(() => { setTo(''); setNote(''); setAll(false) }, [cardId])
 
   // A CARD IS HANDED TO A SCHEDULER (the owner, 14 Sep 2026: "the AM or
   // super admin hands over to a scheduler, who picks the files from the link
@@ -393,6 +399,20 @@ export function HandToDialog({ card, viewer, viewerName, onClose, onHanded, appr
     if (!card || !chosen) return
     setBusy(true)
     try {
+      // only the approved videos: the card, its editor and its place with the client stay as they are
+      if (some) {
+        const res = await fetch(`/api/production/items/${card.id}/handoff`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scheduler_ids: [chosen.id], only_approved: true, note: note.trim() }),
+        })
+        if (!res.ok) throw new Error(await readError(res, 'Could not hand them over'))
+        const j = await res.json() as { posts?: number; post_problem?: string }
+        if (j.post_problem) toast.error(`The posts could not be made: ${j.post_problem}`)
+        else toast.success(partHandedWords(personLabel(chosen), j.posts ?? 0))
+        onHanded?.()
+        onClose()
+        return
+      }
       // APPROVE AND HAND, ONE ROUTE: the hand-over route performs the
       // approval (its history, the client's decision recorded) and lands the
       // card in this scheduler's Draft — it is never in Ready to post
@@ -459,14 +479,34 @@ export function HandToDialog({ card, viewer, viewerName, onClose, onHanded, appr
     <Dialog open={open} onOpenChange={o => { if (!o && !busy) onClose() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{approve ? 'Approve and hand it over for posting' : 'Hand this to someone'}</DialogTitle>
+          <DialogTitle>{some ? 'Hand over the approved videos' : approve ? 'Approve and hand it over for posting' : 'Hand this to someone'}</DialogTitle>
           <DialogDescription>
-            {approve
+            {some
+              ? 'They get a draft post for each approved video on Post approval. The job stays with the client.'
+              : approve
               ? 'The approval is logged and a draft post is made for each approved file, waiting for them on Post approval. Close this without picking anyone and nothing changes.'
               : 'They become the person on it, and they are told — with whatever you write here.'}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
+          {part && (
+            <fieldset className="flex flex-col gap-2" data-hand-part>
+              <legend className="mb-2 text-[14px] font-medium">{part.approved.length} of {part.approved.length + part.waiting.length} videos are approved</legend>
+              {[
+                { on: false, title: `Only the ${part.approved.length} approved`, line: 'The rest go to the same person as the client approves them.' },
+                { on: true, title: `All ${part.approved.length + part.waiting.length}`, line: `Only if the client also said yes to the other ${part.waiting.length}.` },
+              ].map(o => (
+                <label key={String(o.on)} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[20px] border px-4 py-3 ${all === o.on ? 'border-foreground' : 'border-border'}`}>
+                  <input type="radio" name="hand-part" className="mt-0.5 h-4 w-4 accent-foreground" checked={all === o.on} disabled={busy} onChange={() => setAll(o.on)} />
+                  <span className="text-[14px]"><span className="block font-semibold">{o.title}</span><span className="block text-[13px] text-muted-foreground">{o.line}</span></span>
+                </label>
+              ))}
+              <details className="text-[13px] text-muted-foreground">
+                <summary className="min-h-8 cursor-pointer">Not approved yet ({part.waiting.length})</summary>
+                <ul className="max-h-32 overflow-y-auto">{part.waiting.map(f => <li key={f.id} className="break-words">{f.name}</li>)}</ul>
+              </details>
+            </fieldset>
+          )}
           <div className="flex flex-col gap-2">
             <Label htmlFor="hand-to-who">Who</Label>
             <Select value={to} onValueChange={v => v && setTo(v)}>
@@ -496,13 +536,13 @@ export function HandToDialog({ card, viewer, viewerName, onClose, onHanded, appr
               placeholder="What you want them to do — post one a day from Monday…"
               className="rounded-[20px] border-border bg-surface px-4 py-3" />
             <p className="text-[13px] text-muted-foreground">
-              This is added to “what needs doing” on the card. Nothing already there is replaced.
+              {some ? 'They read this in the email that tells them.' : 'This is added to “what needs doing” on the card. Nothing already there is replaced.'}
             </p>
           </div>
         </div>
         <DialogFooter>
           <Button disabled={busy || !chosen} onClick={hand} className={primary}>
-            {busy ? (approve ? 'Approving…' : 'Handing over…') : (approve ? 'Approve and hand it over' : 'Hand it over')}
+            {busy ? (approve && !some ? 'Approving…' : 'Handing over…') : some ? `Hand over ${part.approved.length} approved` : (approve ? 'Approve and hand it over' : 'Hand it over')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -250,19 +250,21 @@ async function autoHandOver(actor: TeamUser, item: ContentItemRow, targets: stri
     }
     const moved = await table<ContentItemRow>('content_items').claim(item.id, cur =>
       (cur && cur.status === 'approved_for_scheduling'
-        ? { ...cur, status: 'draft_uploaded', scheduler_ids: targets } as ContentItemRow
+        ? { ...cur, status: 'draft_uploaded', scheduler_ids: targets, posting_to: null } as ContentItemRow
         : null))
     if (!moved.claimed) return null
     await logActivity({
       actor, clientId: item.client_id,
       entityType: 'content_item', entityId: item.id,
       action: 'schedule_handoff',
-      detail: `handed automatically to the client's scheduler — ${batch.total} draft post${batch.total === 1 ? '' : 's'}`,
+      detail: `handed automatically to ${item.posting_to ? 'the person posting the approved videos' : "the client's scheduler"} — ${batch.total} draft post${batch.total === 1 ? '' : 's'}`,
     })
     announceItemChange({ item_id: item.id, client_id: item.client_id, status: 'draft_uploaded', kind: 'updated' })
     const handedItem = { ...(item as unknown as ContentItem), status: 'draft_uploaded' as ItemStatus, scheduler_ids: targets }
-    afterResponse('auto hand-over notification', () =>
-      notifyScheduleHandoff(actor, handedItem, targets, 'work', { posts: batch.total, auto: true }))
+    // every video had already gone to them one by one: nothing new to say
+    const nothingNew = !!item.posting_to && batch.made === 0 && !batch.inFolders
+    if (!nothingNew) afterResponse('auto hand-over notification', () =>
+      notifyScheduleHandoff(actor, handedItem, targets, 'work', { posts: item.posting_to ? batch.made : batch.total, auto: true }))
     return { posts: batch.total }
   } catch (e) {
     console.error('auto hand-over failed — the card stays approved for Hand to…', item.id, e instanceof Error ? e.message : e)
@@ -729,6 +731,7 @@ async function autoWrapBatch(batchId: string, byWord: string): Promise<void> {
  *  client approves in their portal — the card is still the editing side's
  *  until a manager hands it to a scheduler */
 export const CLIENT_APPROVED_LINE = 'Client approved — to be handed to a scheduler'
+export const CLIENT_APPROVED_HANDED = 'The client approved it and the scheduler has the draft posts on Post approval. Nothing for you to do.'
 export const CLIENT_APPROVED_NEXT = 'The client approved it. It stays on the editing side until the account manager or a super admin presses Hand to… on the card — it then lands in that scheduler’s Draft. No scheduler has been told.'
 
 export async function performTransition(
@@ -1036,6 +1039,10 @@ export async function performTransition(
   // somebody under "Who schedules for this client" — the card's posts are made and handed to them
   // straight after this move (autoHandOver below), so nobody has to press Hand to…. Worked out before
   // the claim; done only by the request whose claim lands, and claimed again on its own, so it cannot fire twice.
+  // …OR HANDED OVER IN PART (31 Dec 2026): Hand to… named who posts it while some videos were waiting, so the rest
+  // of the card goes to that same person when it is approved
+  const postingTo = (before as { posting_to?: string | null }).posting_to
+  const partTargets = to === 'approved_for_scheduling' && postingTo ? await activeTeamIds([postingTo]) : []
   const autoTargets = (to === 'approved_for_scheduling' && !system && !isBriefTask && !isInternal && !selfPosts && !opts?.callerHandsOver)
     ? autoHandoverTargets({
       to,
@@ -1043,8 +1050,8 @@ export async function performTransition(
       selfPosts,
       adhoc: (before as { adhoc_post?: unknown }).adhoc_post === true,
       callerHandsOver: opts?.callerHandsOver === true,
-      clientSchedulers: defaults.length > 0 ? defaults : await defaultSchedulersOf(item.client_id),
-      picked: opts?.schedulerIds?.length ? await activeTeamIds(opts.schedulerIds) : [],
+      clientSchedulers: partTargets.length > 0 ? partTargets : defaults.length > 0 ? defaults : await defaultSchedulersOf(item.client_id),
+      picked: opts?.schedulerIds?.length ? await activeTeamIds(opts.schedulerIds) : partTargets,
       onCard: schedulerIdsOf(item),
     })
     : []
@@ -1277,6 +1284,8 @@ export async function performTransition(
         // move is not theirs.
         const subject = audience === 'client_users'
           ? `${item.title} — ${label}`
+          // already with the person who posts it (handed just above): the managers are told so, not asked to do it
+          : clientApproved && handed ? `Client approved: ${item.title} — it is with the scheduler`
           : clientApproved ? `Client approved: ${item.title} — hand it to a scheduler`
           : transitionSubject({
               title: item.title,
@@ -1321,7 +1330,7 @@ export async function performTransition(
               : `<p><strong>${escapeHtml(item.title)}</strong> moved from “${escapeHtml(stageLabel(from))}” to “${escapeHtml(stageLabel(to))}” by ${escapeHtml(actorWord)}.</p>` +
                 // it never said what the reader had to do, or by when,
                 // with the due date sitting right there in scope
-                `<p><strong>What happens next:</strong> ${escapeHtml(clientApproved ? CLIENT_APPROVED_NEXT : whatHappensNext(to))}</p>` +
+                `<p><strong>What happens next:</strong> ${escapeHtml(clientApproved && handed ? CLIENT_APPROVED_HANDED : clientApproved ? CLIENT_APPROVED_NEXT : whatHappensNext(to))}</p>` +
                 (dueWords ? `<p><strong>Due:</strong> ${escapeHtml(dueWords)}</p>` : '') +
                 (opts?.note?.trim() && audience !== 'client_users'
                   ? `<p><strong>Note:</strong><br>${escapeHtml(opts.note.trim()).replace(/\n/g, '<br>')}</p>`

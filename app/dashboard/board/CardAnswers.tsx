@@ -10,6 +10,7 @@ import type { Client, ContentItem } from '@/lib/db-types'
 import { useCardActs } from './useCardActs'
 import { cardActions, type BoardViewCard, type BoardViewer, type CardAction } from '../../lib/board-view-core'
 import { splitPlan } from '../../lib/split-core'
+import { partApproved } from '../../lib/post-batch-core'
 import { canTransferEditing } from '../../lib/editor-transfer-core'
 import TransferEditingDialog from './TransferEditingDialog'
 import { HandToDialog } from './BoardDialogs'
@@ -55,9 +56,13 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
   // back for changes" read as acting on the unapproved ones; they act on the whole card): they say "all N"
   const part = splitPlan(item as never)
   const whole = part.kind === 'split' ? part.approved.length + part.open.length : null
+  // …unless the press opens Hand to…, which asks whether the approved ones go or all of them (31 Dec 2026)
+  const choosesInWindow = partApproved(item as never) !== null && ['account_manager', 'super_admin', 'general'].includes(viewer.role)
+    && item.deliver_only !== true && item.adhoc_post !== true
+  const helpOf = (a: CardAction) => choosesInWindow && a.kind === 'transition' && a.to === 'approved_for_scheduling' ? JOB_HELP.hand_part : actionHelp(a, String(item.status))
   const sayAll = (a: CardAction): CardAction => whole === null ? a
     : a.kind === 'send_back' ? { ...a, label: `Send all ${whole} back for changes` }
-    : a.kind === 'transition' && a.to === 'approved_for_scheduling' ? { ...a, label: `${a.label} — all ${whole}` }
+    : a.kind === 'transition' && a.to === 'approved_for_scheduling' ? choosesInWindow ? { ...a, label: 'Hand over for posting…' } : { ...a, label: `${a.label} — all ${whole}` }
     : a
   // the job's own page says the review in its two plain answers (the owner, 24 Dec 2026: "reviewed from team internal and
   // move to client, that's it")
@@ -151,7 +156,7 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
   return (
     <div className={only === 'buttons' ? 'contents' : 'flex flex-wrap items-center gap-2 border-b border-border px-5 py-3'} aria-label="Your answers on this card">
       {primary && (
-        say(actionHelp(primary, String(item.status)), <Button disabled={busy} onClick={() => act(card, primary)}
+        say(helpOf(primary), <Button disabled={busy} onClick={() => act(card, primary)}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full bg-foreground px-4 py-2 text-left text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-60">
           {busy ? 'Saving…' : primary.label}
         </Button>)
@@ -163,7 +168,7 @@ export function ManagerActions({ item, viewer, portalLink, client, design = fals
         </Button>)
       )}
       {more.map(a => (
-        say(actionHelp(a, String(item.status)), <Button key={`${a.kind}-${a.to}`} variant="outline" disabled={busy} onClick={() => act(card, a)}
+        say(helpOf(a), <Button key={`${a.kind}-${a.to}`} variant="outline" disabled={busy} onClick={() => act(card, a)}
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-full border-border px-4 py-2 text-left text-[13px] font-semibold">
           {a.label}
         </Button>, `${a.kind}-${a.to}`)

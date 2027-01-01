@@ -169,6 +169,7 @@ export default function EditorCard() {
       )}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
         <Workspace item={item} rows={allRows} needsGrade={needsColourGrade(kindSlug)} framesOf={framesOf} holder={holder ? (holder.name || holder.email) : null}
+            postsTo={item.posting_to ? (team.rows.find(t => t.id === item.posting_to)?.name ?? null) : null}
             posts={posts.rows}
             gradeSince={extra?.gradeSince ?? null}
             sourceCreated={new Map(sources.rows.map(s => [s.id, s.created_at]))} />
@@ -273,7 +274,7 @@ const TONES: Record<NextTone, string> = {
  * make sure its at the top"). One row per video: its picture, its name, V1 · V2 · V3 (the current one dark), Graded,
  * and its next step. A new cut in Drive is one line on the row: Confirm or Not this.
  */
-function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf, holder = null, posts = [] }: { item: ContentItem; rows: DriveSeen[]; needsGrade: boolean; gradeSince: string | null; sourceCreated: Map<string, string>; framesOf: FramesMap; holder?: string | null; posts?: PostLike[] }) {
+function Workspace({ postsTo = null, item, rows, needsGrade, gradeSince, sourceCreated, framesOf, holder = null, posts = [] }: { /** handed over in part: who gets each video as it is approved */ postsTo?: string | null; item: ContentItem; rows: DriveSeen[]; needsGrade: boolean; gradeSince: string | null; sourceCreated: Map<string, string>; framesOf: FramesMap; holder?: string | null; posts?: PostLike[] }) {
   // our encoder's copies of this card's videos, and whether each has its poster and scrub copy (22 Nov 2026)
   const encodes = useTable<EncodeJob>('encode_jobs')
   const all = useMemo(() => stackVersions(stackFilesOf(item, rows, framesOf)), [item, rows, framesOf])
@@ -449,7 +450,7 @@ function Workspace({ item, rows, needsGrade, gradeSince, sourceCreated, framesOf
           <Check className="h-4 w-4 shrink-0" aria-hidden />
           <span className="mr-auto text-[14px]">
             <span className="font-semibold">{approvedN === approvable.length ? 'Every video is approved' : `${approvedN} of ${approvable.length} approved`}</span>
-            {approvedN < approvable.length && <span className="text-muted-foreground"> — the rest have not been approved yet</span>}
+            {approvedN < approvable.length && <span className="text-muted-foreground"> — the rest {postsTo ? `go to ${postsTo} as they are approved` : 'have not been approved yet'}</span>}
           </span>
           {/* SOME APPROVED: tick them and post them — the card is not moved "anyway" (the owner, 26 Oct 2026: "the feature to
               post should be ticking the files there not schedule anyway") */}

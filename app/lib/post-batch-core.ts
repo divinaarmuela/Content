@@ -26,6 +26,9 @@ import { postSlides, type Slide } from './version-files-core'
 import { clientSignsOffEveryPost } from './social-schedule-core'
 import { formatInZone, fromZonedInput, safeZone } from './timezone-core'
 import type { ApprovalSteps } from './post-stage-core'
+import { clipApprovalsOf } from './clip-approvals-core'
+import { versionSnapshot, type FinalFile } from './final-files-core'
+import { roundOf } from './edit-round-core'
 
 /* ── the batch a post belongs to ────────────────────────────────────────── */
 
@@ -154,6 +157,53 @@ export function planBatch(input: {
   }))
 }
 
+/* ── some approved, the rest later (31 Dec 2026) ────────────────────────── */
+
+/** where a card may be handed over in part: with the client, or logged approved while some videos have no tick */
+export const PART_HAND_STATUSES: readonly string[] = ['client_review', 'approved_for_scheduling']
+
+type TickedItem = { status?: unknown; content_type?: string | null; final_files?: unknown; clip_approvals?: unknown; edit_round?: unknown }
+
+/** the card's files at its version, split by the client's ticks */
+export function tickedFiles(item: TickedItem): { approved: FinalFile[]; waiting: FinalFile[] } {
+  const ticked = new Set(clipApprovalsOf(item).map(a => a.file_id))
+  const shown = versionSnapshot(item, roundOf(item as never))
+  return { approved: shown.filter(f => ticked.has(f.id)), waiting: shown.filter(f => !ticked.has(f.id)) }
+}
+
+/**
+ * SOME APPROVED, NOT ALL: what Hand to… can send now and what stays with the client. Null when there is nothing to
+ * choose — none ticked, all ticked, or a card whose files are one post (a carousel goes out whole or not at all).
+ */
+export function partApproved(item: TickedItem | null | undefined): { approved: FinalFile[]; waiting: FinalFile[] } | null {
+  if (!item || !PART_HAND_STATUSES.includes(String(item.status ?? ''))) return null
+  const t = tickedFiles(item)
+  if (t.approved.length === 0 || t.waiting.length === 0) return null
+  const kinds = [...t.approved, ...t.waiting].map(f => ({ type: String(f.mime ?? '').startsWith('image/') ? 'image' as const : 'video' as const }))
+  return batchMode(item.content_type, kinds) === 'one' ? null : t
+}
+
+type HeldSlide = { url?: string | null; name?: string | null; bytes?: number | null }
+const bare = (n: string | null | undefined) => String(n ?? '').split('/').pop()!.replace(/\s*\(\d+\)(?=\.[^.]+$)/, '').trim().toLowerCase()
+
+/** the same bytes: its address, or its name and exact size (a file uploaded again has a new address). A new cut of a
+ *  video under the same name has another size, so it is never taken for the old one. */
+const sameFile = (a: HeldSlide, b: HeldSlide) => (!!a.url && a.url === b.url)
+  || (typeof a.bytes === 'number' && a.bytes > 0 && a.bytes === b.bytes && !!bare(a.name) && bare(a.name) === bare(b.name))
+
+/** ALREADY IN A POST: every one of these files is on one post that was not cancelled — never drafted a second time */
+export function alreadyInPost(
+  slides: readonly HeldSlide[],
+  posts: readonly { id: string; stage?: string | null; slides?: unknown }[],
+  notCounting: ReadonlySet<string> = new Set(),
+): boolean {
+  return slides.length > 0 && posts.some(p => {
+    if (notCounting.has(p.id) || p.stage === 'cancelled') return false
+    const on = Array.isArray(p.slides) ? p.slides.filter(Boolean) as HeldSlide[] : []
+    return slides.every(s => on.some(o => sameFile(s, o)))
+  })
+}
+
 /**
  * APPROVE ONCE (the owner, 1 Oct 2026). The client approved these files on the editing portal, so a
  * post made from them is checked by the team (caption, channels, time) and goes to Ready to post —
@@ -217,6 +267,12 @@ export function handoverNotice(name: string | null | undefined, posts: number, i
   if (inFolders) return `Handed to ${who} — the files wait on the Schedule page, folder by folder, to post any time.`
   if (posts <= 0) return `Handed to ${who}.`
   return `Handed to ${who} — ${posts} draft post${posts === 1 ? '' : 's'} on Post approval`
+}
+
+/** after Hand to… on a part-approved card */
+export function partHandedWords(name: string, made: number): string {
+  const later = `The rest go to ${name} as they are approved.`
+  return made > 0 ? `${made} draft post${made === 1 ? '' : 's'} on Post approval for ${name}. ${later}` : `The approved videos already have posts. ${later}`
 }
 
 /* ── Post approval: drawing a batch together ────────────────────────────── */

@@ -1878,6 +1878,9 @@ const GHOST_COLUMNS = {
     //   content_items.split_for_round — the client round that split was for (29 Oct 2026): a card sent back to the client
     //     in a later round may split again; the same round never splits twice.
     ['split_for_round', col('number', true)],
+    //   content_items.posting_to — who posts this card's videos as the client approves them (31 Dec 2026):
+    //   set by Hand to… with only some approved; a video approved later is drafted for the same person
+    ['posting_to', col('string', true)],
     //   content_items.adhoc_post — media uploaded straight onto the Schedule
     //     page to be posted. It still needs a card to hold the file, the
     //     versions and the numbers afterwards, but it is NOT production work,

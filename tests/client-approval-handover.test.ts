@@ -59,6 +59,8 @@ describe('nobody with the scheduler hat hears until handed (source pins)', () =>
     expect(w).toContain("const clientApproved = !system && actor.role === 'client' && from === 'client_review' && to === 'approved_for_scheduling'")
     expect(w).toContain('clientApproved ? CLIENT_APPROVED_LINE : check.rule.label')
     expect(w).toContain('clientApproved ? `Client approved: ${item.title} — hand it to a scheduler`')
+    // already handed over by the app: nobody is asked to do it again (31 Dec 2026)
+    expect(w).toContain('clientApproved && handed ? `Client approved: ${item.title} — it is with the scheduler`')
     expect(w).toContain('clientApproved ? CLIENT_APPROVED_NEXT : whatHappensNext(to)')
   })
   it('the portal no longer relays an approval note to every scheduler', () => {

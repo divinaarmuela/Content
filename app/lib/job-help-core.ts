@@ -10,6 +10,7 @@ export const JOB_HELP = {
   send_for_review: 'Finished editing? This asks the team to check it first.',
   send_back: 'Something needs fixing. Say what, and the editor is told.',
   log_approval: 'The client said yes by message or phone. This marks it approved.',
+  hand_part: 'Send the approved videos to the person who posts them.',
   resend: 'Nothing to change. It goes back on the client’s portal.',
   copy_portal: 'Copies the link so you can send it to the client yourself.',
   notify_client: 'Pick who gets an email with the link to this job.',

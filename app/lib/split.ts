@@ -101,6 +101,8 @@ export async function splitCard(actor: TeamUser, itemId: string, opts: { by: 'cl
       change_note_by: actor.id,
       change_note_at: now,
       split_from_id: item.id,
+      // handed over in part before the split: this round's videos go to the same person once approved
+      posting_to: item.posting_to ?? null,
       split_round: n,
     } as never)
   } catch (e) {

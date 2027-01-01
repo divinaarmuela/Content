@@ -6,6 +6,10 @@ import { loadItemForUser } from '../../../../../lib/production-access'
 import { logActivity, notifyScheduleHandoff, performTransition } from '../../../../../lib/workflow'
 import { announceItemChange } from '../../../../../lib/production-live'
 import { createBatchForCard } from '../../../../../lib/post-batch'
+import { PART_HAND_STATUSES, partApproved } from '../../../../../lib/post-batch-core'
+import { draftApprovedSoFar } from '../../../../../lib/post-late'
+import { deliverOnlyFor } from '../../../../../lib/deliver-only'
+import { DELIVER_ONLY_REASON } from '../../../../../lib/deliver-only-core'
 
 /** Hand an approved item to specific schedulers — the follow-up to a client
  *  approval, where the fan-out went to everyone and the manager narrows it. */
@@ -30,10 +34,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // The schedulers are NOT told "it needs a posting date": the one it is
     // handed to is told, once, that it is theirs to work on. The pick is
     // checked first, so an empty pick approves nothing.
-    const approve = body.approve === true && !['approved_for_scheduling', 'scheduled'].includes(item.status)
+    // ONLY THE APPROVED ONES (31 Dec 2026): the card stays where it is; the person gets a draft per ticked video
+    // now, and the rest as the client approves them (post-late.ts)
+    const onlyApproved = body.only_approved === true
+    if (onlyApproved && !partApproved(item as never)) {
+      return NextResponse.json({ error: 'The approvals on this job just changed — close this and press Hand to… again' }, { status: 409 })
+    }
+    const approve = !onlyApproved && body.approve === true && !['approved_for_scheduling', 'scheduled'].includes(item.status)
     // approved OR already scheduled: re-handing a scheduled item to someone
     // else to publish is a real need, not an edge case. A published one is done.
-    if (!approve && !['approved_for_scheduling', 'scheduled'].includes(item.status)) {
+    if (!onlyApproved && !approve && !['approved_for_scheduling', 'scheduled'].includes(item.status)) {
       return NextResponse.json(
         { error: 'Only an approved or scheduled item can be handed to someone' },
         { status: 400 },
@@ -58,6 +68,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Pick at least one active team member' }, { status: 400 })
     }
 
+    if (onlyApproved) {
+      if (await deliverOnlyFor(item as never)) return NextResponse.json({ error: DELIVER_ONLY_REASON }, { status: 400 })
+      // the name goes on first, so a video ticked at this very moment is picked up by one of the two
+      const named = await table('content_items').claim(id, cur =>
+        (cur && PART_HAND_STATUSES.includes(String(cur.status)) ? { ...cur, posting_to: valid[0] } : null))
+      if (!named.claimed) return NextResponse.json({ error: 'This card just moved — refresh and try again' }, { status: 409 })
+      const sent = await draftApprovedSoFar(user, id, { note: String(body.note ?? '').slice(0, 2000) })
+      announceItemChange({ item_id: id, client_id: item.client_id, status: item.status, kind: 'updated' })
+      const who = people.find(u => u.id === valid[0])
+      return NextResponse.json({
+        posts: sent.made, handed_to: who ? (who.name || who.email) : null, only_approved: true,
+        ...(sent.problem ? { post_problem: sent.problem } : {}),
+      })
+    }
+
     if (approve) {
       item = await performTransition(user, item as never, 'approved_for_scheduling', {
         skipAudiences: ['assigned_schedulers', 'schedulers'],
@@ -71,7 +96,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // the card as the source; the scheduler produces the post and sends it
     // for the quality check. A card the scheduler only has to book (already
     // scheduled) is left where it is.
-    const patch: Record<string, unknown> = { scheduler_ids: valid }
+    const patch: Record<string, unknown> = { scheduler_ids: valid, posting_to: null }
     const toDraft = item.status === 'approved_for_scheduling'
 
     // THE CARD ITSELF, AS A BATCH (the owner, 1 Oct 2026; was one post with the first file, 30 Sep 2026):

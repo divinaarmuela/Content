@@ -3,6 +3,7 @@ import { table, withRequestCache } from '@/lib/db'
 import type { ContentItem } from '@/lib/db-types'
 import { logActivity } from '../../../lib/workflow'
 import { finalFilesOf } from '../../../lib/final-files-core'
+import { draftApprovedSoFar } from '../../../lib/post-late'
 import { announceItemChange } from '../../../lib/production-live'
 import { portalActor, notifyManagersOfComment } from '../../../lib/portal-actor'
 import { editingPortalItem } from '../../../lib/editing-portal'
@@ -81,6 +82,11 @@ export async function POST(req: Request) {
         // shouldn't she be notified as well?"): the account managers alone missed the person who made the card
         alsoUserIds: [(item as { owner_id?: string | null }).owner_id, (item as { assigned_by?: string | null }).assigned_by],
       }).catch(e => console.error('clip approval notify error:', e))
+    }
+    // handed over in part: this video goes to the same person (a quiet tick waits for the last one, or for the
+    // piece's own approval, so they hear once)
+    if (decision === 'approve' && !quiet) {
+      await draftApprovedSoFar(actor as never, item.id).catch(e => console.error('late approval drafts failed:', e))
     }
     return NextResponse.json({ ok: true, approvals: next })
   } catch (e) {

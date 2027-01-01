@@ -4,6 +4,7 @@ import type { ContentItem } from '@/lib/db-types'
 import { requireRole, authzErrorResponse } from '../../../../../lib/authz'
 import { loadItemForUser } from '../../../../../lib/production-access'
 import { logActivity } from '../../../../../lib/workflow'
+import { draftApprovedSoFar } from '../../../../../lib/post-late'
 import { announceItemChange } from '../../../../../lib/production-live'
 import { clipApprovalsOf, requestOrigin, withClipApproved, withClipUnapproved } from '../../../../../lib/clip-approvals-core'
 import { currentFiles, finalFilesOf } from '../../../../../lib/final-files-core'
@@ -44,6 +45,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         newValue: fileId,
         detail: decision === 'approve' ? `${file.name} marked approved on the client's behalf${file.version ? ` · Version ${file.version}` : ''}` : `${file.name} — approval taken back by ${by}`,
       })
+        // handed over in part: this video goes to the same person
+      if (decision === 'approve') await draftApprovedSoFar(user, id).catch(e => console.error('late approval drafts failed:', e))
       return NextResponse.json({ ok: true, approvals: next })
     } catch (e) {
       const { error, status } = authzErrorResponse(e)
