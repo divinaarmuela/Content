@@ -15,6 +15,7 @@ import { isRecent, RECENT_DAYS, fileSummary, fileTag, type FileUse, type UseTone
 /** the tag on a file, the same colours as the editor's badges: free green, booked amber, gone out blue */
 export const USE_TONE: Record<UseTone, string> = {
   free: 'bg-accent-green text-ink',
+  draft: 'bg-ink/80 text-cream',
   approving: 'bg-ink/80 text-cream',
   scheduled: 'bg-accent-amber text-ink',
   posted: 'bg-accent-blue text-white',

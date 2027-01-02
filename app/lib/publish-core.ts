@@ -1492,7 +1492,10 @@ export function tiktokSettingsFor(
   if (opts.commercialContentType) settings.commercial_content_type = opts.commercialContentType
   if (opts.videoMadeWithAi) settings.video_made_with_ai = true
   if (opts.tiktokDraft) settings.draft = true
+  // TikTok and Zernio both ADD a song of their own to a photo post when this is left out, while our switch
+  // reads off (a client's post went out with a strange song, 29 Dec 2026): untouched is sent as off
   if (opts.autoAddMusic !== undefined) settings.auto_add_music = opts.autoAddMusic
+  else if (post?.photo) settings.auto_add_music = false
   if (opts.videoCoverImageUrl?.trim()) {
     settings.video_cover_image_url = opts.videoCoverImageUrl.trim()
   } else if (typeof opts.videoCoverTimestampMs === 'number'

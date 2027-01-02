@@ -12,22 +12,24 @@ describe('where each approved file stands', () => {
     { stage: 'posted', live: false, at: '2026-10-20T03:30:00Z', urls: ['v2'] },
     { stage: 'booked', live: true, at: '2026-10-21T03:30:00Z', urls: ['v5'] },
     { stage: 'quality_check', live: false, at: null, urls: ['v4', 'v2'] },
-    { stage: 'draft', live: false, at: null, urls: ['v6'] },
+    { stage: 'draft', live: false, at: null, urls: ['v6', 'v4'], who: 'Raven' },
     { stage: 'cancelled', live: false, at: null, urls: ['v7'] },
   ])
-  it('posted beats booked beats in approval; the sooner booking wins; a draft or a cancelled post holds nothing', () => {
+  it('posted beats booked beats in approval; the sooner booking wins; a draft says whose it is; a cancelled post holds nothing', () => {
     expect(uses.get('v1')).toEqual({ kind: 'scheduled', at: '2026-11-01T03:30:00Z' })
     expect(uses.get('v2')?.kind).toBe('posted')
     expect(uses.get('v5')?.kind).toBe('posted')
     expect(uses.get('v4')?.kind).toBe('approving')
-    expect(uses.has('v6')).toBe(false)
+    expect(uses.get('v6')).toEqual({ kind: 'draft', at: null, who: 'Raven' })
+    expect(fileTag(uses.get('v6'))).toEqual({ words: 'Draft · with Raven', tone: 'draft' })
+    expect(fileTag({ kind: 'draft', at: null }).words).toBe('Draft')
     expect(uses.has('v7')).toBe(false)
   })
   it('the tag on a file, and the count on a folder', () => {
     expect(fileTag(undefined).words).toBe('Not scheduled')
     expect(fileTag(uses.get('v3'))).toEqual({ words: 'Scheduled · Sat, 7 Nov', tone: 'scheduled' })
     expect(fileTag(uses.get('v4')).words).toBe('In post approval')
-    expect(fileSummary(['v1', 'v2', 'v4', 'v6', 'v7'], uses)).toBe('2 not scheduled · 1 in post approval · 1 scheduled · 1 posted')
+    expect(fileSummary(['v1', 'v2', 'v4', 'v6', 'v7'], uses)).toBe('1 not scheduled · 1 in draft · 1 in post approval · 1 scheduled · 1 posted')
   })
   it('recently approved: the client’s latest clip approval, within 30 days', () => {
     expect(approvedAtOf({ clip_approvals: [{ at: '2026-10-20T00:00:00Z' }, { at: '2026-10-29T05:29:00Z' }] })).toBe('2026-10-29T05:29:00Z')
@@ -65,6 +67,7 @@ describe('New post, Approved media: one tag per piece, approved ones first (31 D
   it('says what is left to do with an approved piece', () => {
     expect(pieceTag(piece()).words).toBe('Approved · not scheduled')
     expect(pieceTag(piece({ allSlides: [{ url: 'a' }, { url: 'b' }], fileUse: { a: { kind: 'posted', at: null } } })).words).toBe('Approved · 1 not scheduled')
+    expect(pieceTag(piece({ fileUse: { a: { kind: 'draft', at: null, who: 'Raven' } } })).words).toBe('Draft · with Raven')
     expect(pieceTag(piece({ fileUse: { a: { kind: 'scheduled', at: '2027-01-02T03:00:00Z' } } }))).toMatchObject({ words: expect.stringMatching(/^Scheduled · Sat,? 2 Jan$/), tone: 'scheduled' })
     expect(pieceTag(piece({ fileUse: { a: { kind: 'posted', at: null } } }))).toMatchObject({ words: 'Posted', tone: 'posted' })
   })

@@ -41,6 +41,7 @@ const route = {
   clip: (await import('../app/api/production/items/[id]/clip-approval/route')).POST,
   posts: (await import('../app/api/production/items/[id]/make-posts/route')).POST,
   split: (await import('../app/api/production/items/[id]/split/route')).POST,
+  back: (await import('../app/api/production/items/[id]/send-back/route')).POST,
   move: (await import('../app/api/production/items/[id]/transition/route')).POST,
 }
 const { POST: PORTAL_CLIP } = await import('../app/api/portal/clip/route')
@@ -165,6 +166,32 @@ describe('no second draft', () => {
     expect(alreadyInPost([slide], post({ url: 'b', name: 'Clip 1 (2).mp4', bytes: 9 }))).toBe(true)
     expect(alreadyInPost([slide], post({ url: 'b', name: 'Clip 1.mp4', bytes: 10 }))).toBe(false)
     expect(alreadyInPost([slide], post(slide, 'cancelled'))).toBe(false)
+  })
+  // REPLACED AFTER THE HAND-OVER (1 Jan 2027: "what if the other 2 that weren't approved yet, you replace the versions")
+  const newCut = (n: number, version: number) => ({ ...FILES[n - 1], id: `new-cut-${n}`, asset_id: fid(n), replaces: fid(n), url: `https://r2.test/clip-${n}-new.mp4`, size: 9000 + n, version })
+  const ticksNew = (n: number) => clientTicks(n, { file_id: `new-cut-${n}` })
+  const urls = () => drafts().map(p => p.slides[0].url).sort()
+  it('a waiting video replaced while the client has the job: approving the new cut sends the new cut, never the old', async () => {
+    seed(); await part()
+    await (await import('@/lib/db')).table('content_items').update(ITEM, { final_files: [...FILES, newCut(3, 1), newCut(4, 1)] } as never)
+    expect(files()).toEqual(['Clip 1.mp4', 'Clip 2.mp4'])
+    await ticksNew(3)
+    expect(urls()).toEqual(['https://r2.test/clip-1.mp4', 'https://r2.test/clip-2.mp4', 'https://r2.test/clip-3-new.mp4'])
+    await ticksNew(4)
+    expect(urls()).toHaveLength(4)
+    expect(drafts().every(p => p.assigned_to === CATH.id)).toBe(true)
+  })
+  it('the job sent back and the waiting ones come back as Version 2: same person, new cuts only, nothing doubled', async () => {
+    seed(); await part()
+    const r = await call('back', { comment: 'Fix 3, 4 and 5', note: 'Fix 3, 4 and 5', assets: [fid(3), fid(4), fid(5)] })
+    expect(r.status).toBe(200)
+    expect(card().posting_to).toBe(CATH.id)
+    await (await import('@/lib/db')).table('content_items').update(ITEM, { status: 'client_review', edit_round: 2, final_files: [...FILES, newCut(3, 2), newCut(4, 2), newCut(5, 2)] } as never)
+    await ticksNew(3)
+    expect(urls()).toEqual(['https://r2.test/clip-1.mp4', 'https://r2.test/clip-2.mp4', 'https://r2.test/clip-3-new.mp4'])
+    await ticksNew(4)
+    await call('move', { to: 'approved_for_scheduling' })
+    expect(urls()).toEqual(['https://r2.test/clip-1.mp4', 'https://r2.test/clip-2.mp4', 'https://r2.test/clip-3-new.mp4', 'https://r2.test/clip-4-new.mp4', 'https://r2.test/clip-5-new.mp4'])
   })
   it('a carousel is one post, so it is never handed over in part', () => {
     expect(partApproved({ status: 'client_review', content_type: 'carousel', edit_round: 1, final_files: FILES, clip_approvals: [tick(1)] })).toBeNull()

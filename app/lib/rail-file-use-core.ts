@@ -7,12 +7,14 @@
  *   Posted          — a post holding it went out (stage Posted, or any network live)
  *   Scheduled · day — a post holding it is booked
  *   In post approval — a post holding it is in the quality check, with the client, or ready to book
- *   Not scheduled   — no post holds it (a draft or a cancelled one does not count)
+ *   Draft · with Raven — a draft holds it: somebody is making that post (1 Jan 2027: a video just handed over read
+ *                     "Not scheduled", so a second person could pick it and post it twice)
+ *   Not scheduled   — no post holds it (a cancelled one does not count)
  */
 
-export type FileUse = { kind: 'posted' | 'scheduled' | 'approving'; at: string | null }
+export type FileUse = { kind: 'posted' | 'scheduled' | 'approving' | 'draft'; at: string | null; who?: string | null }
 /** `urls` are the post's files by any key fileKeys gives — its address, and its name with its size */
-export type UsePost = { stage: string | null; live: boolean; at: string | null; urls: readonly string[] }
+export type UsePost = { stage: string | null; live: boolean; at: string | null; urls: readonly string[]; who?: string | null }
 
 /** a file's name without the " (3)" a browser adds to a second download of it (as file-tags-core.plainName) */
 const plainName = (name: string) => name.replace(/\s*\(\d+\)(?=\.[^.]+$)/, '').trim().toLowerCase()
@@ -36,7 +38,7 @@ export function useOfFile(f: Parameters<typeof fileKeys>[0], uses: ReadonlyMap<s
 }
 
 
-const RANK: Record<FileUse['kind'], number> = { posted: 3, scheduled: 2, approving: 1 }
+const RANK: Record<FileUse['kind'], number> = { posted: 3, scheduled: 2, approving: 1, draft: 0 }
 
 export function fileUses(posts: readonly UsePost[]): Map<string, FileUse> {
   const out = new Map<string, FileUse>()
@@ -44,6 +46,7 @@ export function fileUses(posts: readonly UsePost[]): Map<string, FileUse> {
     const kind: FileUse['kind'] | null = p.stage === 'posted' || p.live ? 'posted'
       : p.stage === 'booked' ? 'scheduled'
       : p.stage === 'quality_check' || p.stage === 'with_client' || p.stage === 'ready' ? 'approving'
+      : p.stage === 'draft' ? 'draft'
       : null
     if (!kind) continue
     for (const u of p.urls) {
@@ -52,13 +55,13 @@ export function fileUses(posts: readonly UsePost[]): Map<string, FileUse> {
       const better = !had || RANK[kind] > RANK[had.kind]
         || (kind === had.kind && kind === 'scheduled' && String(p.at ?? '') < String(had.at ?? ''))
         || (kind === had.kind && kind === 'posted' && String(p.at ?? '') > String(had.at ?? ''))
-      if (better) out.set(u, { kind, at: p.at })
+      if (better) out.set(u, kind === 'draft' ? { kind, at: null, who: p.who ?? null } : { kind, at: p.at })
     }
   }
   return out
 }
 
-export type UseTone = 'free' | 'scheduled' | 'posted' | 'approving'
+export type UseTone = 'free' | 'draft' | 'scheduled' | 'posted' | 'approving'
 
 const day = (iso: string, tz: string) =>
   new Date(iso).toLocaleDateString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' })
@@ -68,17 +71,19 @@ export function fileTag(use: FileUse | undefined, tz = 'Australia/Melbourne'): {
   if (!use) return { words: 'Not scheduled', tone: 'free' }
   if (use.kind === 'posted') return { words: use.at ? `Posted · ${day(use.at, tz)}` : 'Posted', tone: 'posted' }
   if (use.kind === 'scheduled') return { words: use.at ? `Scheduled · ${day(use.at, tz)}` : 'Scheduled', tone: 'scheduled' }
+  if (use.kind === 'draft') return { words: use.who ? `Draft · with ${use.who}` : 'Draft', tone: 'draft' }
   return { words: 'In post approval', tone: 'approving' }
 }
 
 /** how a piece's files stand, counted: "2 not scheduled · 3 scheduled · 1 posted" — zeros left out */
-export function fileCounts(urls: readonly string[], uses: ReadonlyMap<string, FileUse>): { free: number; approving: number; scheduled: number; posted: number } {
-  const n = { free: 0, approving: 0, scheduled: 0, posted: 0 }
+export function fileCounts(urls: readonly string[], uses: ReadonlyMap<string, FileUse>): { free: number; draft: number; approving: number; scheduled: number; posted: number } {
+  const n = { free: 0, draft: 0, approving: 0, scheduled: 0, posted: 0 }
   for (const u of urls) {
     const k = uses.get(u)?.kind
     if (k === 'posted') n.posted++
     else if (k === 'scheduled') n.scheduled++
     else if (k === 'approving') n.approving++
+    else if (k === 'draft') n.draft++
     else n.free++
   }
   return n
@@ -88,6 +93,7 @@ export function fileSummary(urls: readonly string[], uses: ReadonlyMap<string, F
   const n = fileCounts(urls, uses)
   return [
     n.free ? `${n.free} not scheduled` : null,
+    n.draft ? `${n.draft} in draft` : null,
     n.approving ? `${n.approving} in post approval` : null,
     n.scheduled ? `${n.scheduled} scheduled` : null,
     n.posted ? `${n.posted} posted` : null,
@@ -119,6 +125,7 @@ export function pieceTag(m: PieceForTag, tz = 'Australia/Melbourne'): { words: s
   const free = uses.filter(u => !u).length
   if (free > 0) return { words: free === files.length ? 'Approved · not scheduled' : `Approved · ${free} not scheduled`, tone: 'free', order: 0 }
   const of = (kind: FileUse['kind']) => uses.filter((u): u is FileUse => u?.kind === kind)
+  if (of('draft').length) return { ...fileTag(of('draft')[0], tz), order: 0.5 }
   if (of('approving').length) return { ...fileTag(of('approving')[0], tz), order: 1 }
   // several booked: the next one to go out; several posted: the latest
   const booked = of('scheduled').sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))

@@ -1104,6 +1104,14 @@ describe('what the docs audit of 10 Sep 2026 found', () => {
     expect(tiktokSettingsFor({}, { caption: 'Video caption', photo: false }).description).toBeUndefined()
     expect(tiktokPhotoTitle('Weekend across the coast #travel #roadtrip https://x.y/z')).toBe('Weekend across the coast')
   })
+  it('a photo post gets no song from TikTok unless somebody switched it on', () => {
+    expect(tiktokSettingsFor({}, { photo: true }).auto_add_music).toBe(false)
+    expect(tiktokSettingsFor(undefined, { photo: true }).auto_add_music).toBe(false)
+    expect(tiktokSettingsFor({ autoAddMusic: true }, { photo: true }).auto_add_music).toBe(true)
+    // videos keep their own sound: the field is for pictures only
+    expect(tiktokSettingsFor({}, { photo: false }).auto_add_music).toBeUndefined()
+  })
+
   it('says what the network will show as a photo post title', () => {
     const w = postWarnings({ caption: 'Weekend across the coast #travel', media: [{ url: 'https://x/a.jpg', type: 'image' }, { url: 'https://x/b.jpg', type: 'image' }], kinds: { tiktok: 'carousel' } })
     expect(w.join(' ')).toMatch(/first 90 characters .* "Weekend across the coast"/)

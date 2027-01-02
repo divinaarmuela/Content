@@ -33,7 +33,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useTable } from '@/lib/db-client'
 import type {
   AssetVersion, Batch, BatchComment, Client, ClientContact, ContentItem, ItemComment, ScheduleNote,
-  SocialAccount, SocialPost, TeamUserClient, WorkflowActivity, WorkKind,
+  SocialAccount, SocialPost, TeamUser, TeamUserClient, WorkflowActivity, WorkKind,
 } from '@/lib/db-types'
 import {
   assetsApprovedOnBoard, clientSignsOffEveryPost, coverForSlide, mayPostWithoutApproval, postingEligibility, type Eligibility,
@@ -236,6 +236,8 @@ export function useSchedulePosts(
   const assignments = useTable<TeamUserClient>('team_user_clients')
   // the two the scope context needs: a shoot opens the items under it, and a
   // work kind is how a shoot plan is told apart from a piece of content
+  // whose draft a file is in, by first name (rail-file-use-core)
+  const team = useTable<TeamUser>('team_users', { enabled: on })
   const batches = useTable<Batch>('batches', { enabled: on })
   const workKinds = useTable<WorkKind>('work_kinds', { enabled: on })
   // and the grants — tags and creation — read off the same tables the
@@ -413,13 +415,15 @@ export function useSchedulePosts(
   const postWithoutApproval = mayPostWithoutApproval(viewer?.role ?? null, clientSignsOff)
 
   // every file of the client's posts, where it stands — by address, whichever piece the post was made from
+  const firstName = useMemo(() => new Map(team.rows.map(u => [u.id, (u.name || u.email || '').trim().split(/[\s@]/)[0]])), [team.rows])
   const uses = useMemo(() => fileUses(posts.rows.map(row => {
     const st = readPostState(row as unknown as Record<string, unknown>)
     // every file the post holds, by its address and by its name with its size (a fresh upload of the same video)
     const slides = [row.slides, ...Object.values((row as { per_channel?: Record<string, { slides?: unknown }> | null }).per_channel ?? {}).map(c => c?.slides)]
       .flatMap(v => (Array.isArray(v) ? v : [])) as { url?: string; name?: string; bytes?: number }[]
-    return { stage: st?.stage ?? null, live: st ? anyNetworkLive(st) : false, at: (row as { scheduled_for?: string | null }).scheduled_for ?? null, urls: [...new Set([...urlsOf(row as never), ...slides.flatMap(fileKeys)])] }
-  })), [posts.rows])
+    const owner = (row as { assigned_to?: string | null }).assigned_to ?? row.created_by
+    return { stage: st?.stage ?? null, who: owner ? firstName.get(owner) ?? null : null, live: st ? anyNetworkLive(st) : false, at: (row as { scheduled_for?: string | null }).scheduled_for ?? null, urls: [...new Set([...urlsOf(row as never), ...slides.flatMap(fileKeys)])] }
+  })), [posts.rows, firstName])
 
   /** the media rail: one card per item, ready-to-use first */
   const media: RailMedia[] = useMemo(() => {
