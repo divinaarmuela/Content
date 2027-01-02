@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import LazyLoop from '../lazy-loop/LazyLoop'
 
 /**
  * The 9NEWS segment as one of the homepage's work cards (the owner, 30 Dec 2026: no bare player, no big play
@@ -7,7 +8,7 @@ import { useState } from 'react'
  * like the Raffaele Ciuca and Longines cards, and the site's own buttons. Watch plays the full segment, with sound,
  * in the same card.
  */
-export default function PressClip(p: { loop: string; loopPoster: string; full: string; poster: string; title: string; text: string; caseStudy: string }) {
+export default function PressClip(p: { loop: string; loopPhone: string; loopPoster: string; full: string; poster: string; title: string; text: string; caseStudy: string }) {
   const [full, setFull] = useState(false)
   return (
     <div className={`sel-card press-card${full ? ' is-full' : ''}`}>
@@ -17,7 +18,7 @@ export default function PressClip(p: { loop: string; loopPoster: string; full: s
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.loopPoster} alt="Model in a Raffaele Ciuca bridal gown on the runway at the 70th anniversary show, from the 9NEWS segment" loading="lazy" />
-          <video className="card-video" src={p.loop} poster={p.loopPoster} autoPlay muted loop playsInline preload="metadata" aria-label="Silent loop from the 9NEWS segment: models in Raffaele Ciuca bridal gowns on the 70th anniversary runway" />
+          <LazyLoop className="card-video" video={p.loop} phoneVideo={p.loopPhone} label="Silent loop from the 9NEWS segment: models in Raffaele Ciuca bridal gowns on the 70th anniversary runway" />
           <h3>{p.title}</h3>
           <p>{p.text}</p>
           <div className="press-card-btns">

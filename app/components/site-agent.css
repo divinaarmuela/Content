@@ -155,6 +155,16 @@
 .sa.sa-raised { bottom: 96px; }
 .sa.sa-raised .sa-panel, .sa.sa-raised.sa-wide .sa-panel { height: min(660px, calc(100vh - 192px)); }
 
+/* A PHONE: THE LAUNCHER IS ONE ROUND ICON (mobile audit, 2 Jan 2027: the pair and the pill covered Apply, the form and
+   the footer's links). The pair stay on bigger screens. */
+.sa .sa-badge-icon { display: none; }
+@media (max-width: 760px) {
+  .sa .sa-launch { padding-top: 0; }
+  .sa .sa-duo, .sa .sa-badge-label { display: none; }
+  .sa .sa-badge-icon { display: flex; }
+  .sa .sa-badge { width: 52px; height: 52px; min-width: 0; padding: 0; }
+}
+
 /* A PHONE: THE OPEN CHAT IS THE WHOLE SCREEN (the owner, 3 Dec 2026: "on mobile the UI should take you full page").
    No launcher under it — the cross in the top bar closes it. */
 @media (max-width: 520px) {
@@ -164,12 +174,6 @@
   .sa.sa-open, .sa.sa-open.sa-raised { inset: 0; right: 0; bottom: auto; top: var(--sa-top, 0px); height: var(--sa-vh, 100dvh); gap: 0; }
   .sa.sa-open .sa-panel, .sa.sa-open.sa-wide .sa-panel, .sa.sa-open.sa-raised .sa-panel { width: 100vw; max-width: none; height: var(--sa-vh, 100dvh); border-radius: 0; box-shadow: none; }
   .sa.sa-open .sa-badge { display: none; }
-  /* a phone: the same launcher, a size down */
-  .sa .sa-launch { padding-top: 62px; }
-  .sa .sa-duo, .sa .sa-duo img { width: 132px; }
-  .sa .sa-duo { bottom: 34px; }
-  .sa .sa-badge { height: 46px; min-width: 138px; padding: 0 16px; font-size: 14px; }
-  .sa .sa-nudge { max-width: 240px; }
   .sa.sa-open .sa-hero { padding-top: max(22px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-head { padding-top: max(12px, env(safe-area-inset-top)); }
   .sa.sa-open .sa-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }

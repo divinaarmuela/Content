@@ -1445,7 +1445,7 @@ nav {
 .form-label {
   display: block;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--blue);
@@ -3133,7 +3133,7 @@ body.video-active .video-vol-ctrl {
         #1659e0 78%,
         #2f86ff 100%);
   }
-  .hero-glow-tag { font-size: 11px; letter-spacing: 0.2em; margin-bottom: 18px; }
+  .hero-glow-tag { font-size: 12px; letter-spacing: 0.2em; margin-bottom: 18px; }
 
   /* headline wraps and stays centred; on touch there's no hover blob, so show
      the phrase crisply (drop the edge blur + the cursor-blob layer) instead of

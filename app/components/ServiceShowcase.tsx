@@ -17,7 +17,7 @@ export default function ServiceShowcase({
   return (
     <section className="border-0 bg-[#F4F0E6] py-[clamp(72px,12vh,160px)] text-[#0c0c0c]">
       <div className="px-[clamp(20px,6vw,80px)]">
-        <p className="mb-[clamp(28px,5vh,56px)] font-mono text-[11px] uppercase tracking-[0.22em] text-black/45">
+        <p className="mb-[clamp(28px,5vh,56px)] font-mono text-[12px] uppercase tracking-[0.22em] text-black/45">
           {eyebrow}
         </p>
         <h2 className="mb-[clamp(40px,7vh,80px)] max-w-[18ch] font-sans font-medium leading-[1.05] tracking-[-0.03em] text-[clamp(34px,5.5vw,76px)]">

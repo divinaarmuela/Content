@@ -23,10 +23,12 @@ import { useEffect, useRef } from 'react'
  * - the source is attached 400px before the clip is in sight, so it has loaded by then;
  * - it rewinds while off screen, never in sight.
  */
-export default function LazyLoop({ src, className, label, video, poster }: {
+export default function LazyLoop({ src, className, label, video, phoneVideo, poster }: {
   src?: string; className?: string; label: string
   /** a full video URL, when it is not `${src}.mp4` (a CMS film, a case study clip); `poster` goes with it */
   video?: string; poster?: string
+  /** a smaller copy for phones */
+  phoneVideo?: string
 }) {
   const ref = useRef<HTMLVideoElement>(null)
   const mp4 = video ?? `${src}.mp4`
@@ -40,17 +42,18 @@ export default function LazyLoop({ src, className, label, video, poster }: {
     v.style.backgroundSize = 'cover'
     v.style.backgroundPosition = getComputedStyle(v).objectPosition
     v.style.backgroundRepeat = 'no-repeat'
+    const file = phoneVideo && window.matchMedia('(max-width: 720px)').matches ? phoneVideo : mp4
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const near = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting && !v.src) { v.preload = 'auto'; v.src = mp4 }
+        if (e.isIntersecting && !v.src) { v.preload = 'auto'; v.src = file }
       },
       { rootMargin: '400px 0px' },
     )
     const seen = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          if (!v.src) v.src = mp4
+          if (!v.src) v.src = file
           v.play().catch(() => {})
         } else if (v.src) {
           // rewound out of sight, so it comes back on its first frame and plays from there
@@ -63,7 +66,7 @@ export default function LazyLoop({ src, className, label, video, poster }: {
     near.observe(v)
     seen.observe(v)
     return () => { near.disconnect(); seen.disconnect() }
-  }, [mp4, jpg])
+  }, [mp4, jpg, phoneVideo])
 
   return <video ref={ref} className={className} muted loop playsInline preload="none" poster={jpg} aria-label={label} />
 }

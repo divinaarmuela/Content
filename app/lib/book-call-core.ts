@@ -48,6 +48,24 @@ const clip = (v: string) => v.slice(0, 255) // Calendly: "UTM values must be 255
 // 17 Dec 2026, after the owner added the website's current services)
 export const CALENDLY_SERVICES = ['Ongoing Marketing Services', 'Podcast Studio', 'Studio Hire', 'Content Creation Packages', 'Content Subscriptions', 'Strategy & Consulting', 'Branding Suite', 'Custom Websites', 'Content & Visibility', 'Campaign Shoots', 'Hospitality Marketing', 'Attribution Tracking', 'AI Agents', 'Not Sure'] as const
 export const CALENDLY_BUDGETS = ['$2,000 – $3,500/month', '$4,000 – $7,500/month', '$8,000+/month', 'Not sure yet / Still figuring it out'] as const
+/**
+ * WHAT WE ASK ON OUR OWN SITE (mobile audit, 2 Jan 2027): today's services and the budget bands of the Q1 application.
+ * Calendly's own form still holds the lists above, so the retainer goes across as its "Ongoing Marketing Services",
+ * and a band Calendly does not have travels in the "anything that will help" answer instead.
+ */
+export const BOOK_CALL_SERVICES = ['Growth Partner Retainer', 'Strategy & Consulting', 'Branding Suite', 'Custom Websites', 'Content & Visibility', 'Campaign Shoots', 'Hospitality Marketing', 'Attribution Tracking', 'AI Agents', 'Not Sure'] as const
+export const BOOK_CALL_BUDGETS = ['Under $4,500/month', '$4,500 to $6,000/month', '$6,000 to $10,000/month', '$10,000+/month', 'Not sure yet / Still figuring it out'] as const
+export function calendlyService(s?: string | null): string {
+  const t = String(s ?? '').trim()
+  return t === 'Growth Partner Retainer' ? 'Ongoing Marketing Services' : t
+}
+/** Calendly's required "tell me about your business" answer: their words, plus a budget band Calendly cannot hold */
+export function calendlyShare(share?: string | null, budget?: string | null): string {
+  const words = String(share ?? '').trim(), b = String(budget ?? '').trim()
+  const band = b && !(CALENDLY_BUDGETS as readonly string[]).includes(b) ? `Monthly budget: ${b}` : ''
+  return [words, band].filter(Boolean).join('\n') || 'Not provided'
+}
+
 export type CallAnswers = { phone?: string; service?: string; share?: string; goal?: string; struggles?: string; budget?: string; found?: string }
 
 export function calendlyEmbedUrl(opts: { utm: Utm; from?: string | null; cta?: string | null; prefill?: { name?: string; email?: string }; answers?: CallAnswers }): string {
@@ -70,10 +88,13 @@ export function calendlyEmbedUrl(opts: { utm: Utm; from?: string | null; cta?: s
   const a = opts.answers ?? {}
   const put = (k: string, v?: string) => { const t = v?.trim(); if (t) pairs.push([k, t.slice(0, 1000)]) }
   put('location', a.phone)
-  if (a.service && (CALENDLY_SERVICES as readonly string[]).includes(a.service)) put('a1', a.service)
-  put('a2', a.share); put('a3', a.goal); put('a4', a.struggles)
+  const service = calendlyService(a.service)
+  if ((CALENDLY_SERVICES as readonly string[]).includes(service)) put('a1', service)
+  // a2 and a6 are required in Calendly and optional with us: answered here, so the calendar does not ask again
+  if (opts.answers) put('a2', calendlyShare(a.share, a.budget))
+  put('a3', a.goal); put('a4', a.struggles)
   if (a.budget && (CALENDLY_BUDGETS as readonly string[]).includes(a.budget)) put('a5', a.budget)
-  put('a6', a.found)
+  if (opts.answers) put('a6', a.found?.trim() || 'Not provided')
   // the event's own "Phone number" question, the 7th (9 Dec 2026: the call became a Google Meet, so there is no
   // phone location to carry the number). Ignored by Calendly while the event has no 7th question.
   put('a7', a.phone)

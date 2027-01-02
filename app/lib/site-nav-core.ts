@@ -25,5 +25,9 @@ export const MD_NAV_LINKS = [
   ['Contact', '/#contact'],
 ] as const
 
+/** the studio's contact details, as the menu, every footer and /book-call show them (mobile audit, 2 Jan 2027) */
+export const SITE_PHONE = { label: '0447 764 477', href: 'tel:+61447764477' } as const
+export const SITE_ADDRESS = ['27 Ascot Vale Rd', 'Flemington VIC 3031'] as const
+
 /** the navbar's last button, in its words */
 export const MD_NAV_CTA = 'Book a call'

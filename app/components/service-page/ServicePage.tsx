@@ -92,7 +92,7 @@ export default function ServicePage(p: ServicePageProps) {
           <section className="cv-wrap cv-sec">
             <div className="cv-split">
               <h2 className="cv-eyebrow">Selected work</h2>
-              <a className="cv-view" href="/work">All work <span aria-hidden="true">→</span></a>
+              <a className="cv-view" href="/work" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>All work <span aria-hidden="true">→</span></a>
             </div>
             <div className={`cv-work${p.work.some(w => w.media.laptop || w.media.laptopImage) ? ' cv-work-pairs' : ''}`}>
               {p.work.map((w, i) => (
@@ -252,14 +252,7 @@ export default function ServicePage(p: ServicePageProps) {
         </section>
       </main>
 
-      <MdFooter
-        bar={
-          <>
-            <span><a href="https://www.instagram.com/mdmedia._" target="_blank" rel="noreferrer noopener">@mdmedia._</a> | <a href="/">mdmmarketing.com.au</a></span>
-            <span>© MD Media</span>
-          </>
-        }
-      />
+      <MdFooter />
     </div>
   )
 }

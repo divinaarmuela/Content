@@ -6,6 +6,7 @@ import PressClip from './components/site-2027/PressClip'
 import Site2027, { Footer2027 } from './components/site-2027/Site2027'
 import ApplyForm from './components/site-2027/ApplyForm'
 import { FILMS } from './components/site-2027/media-2027'
+import LazyLoop from './components/lazy-loop/LazyLoop'
 import HeroVideo from './components/site-2027/HeroVideo'
 import PortalShowcase from './components/site-2027/PortalShowcase'
 import ClinicResults from './components/site-2027/ClinicResults'
@@ -48,6 +49,16 @@ const ALL_LOGOS: [string, string][] = [
   ...WALL_BRANDS.filter(b => !FLAGSHIP_NAMES.has(b)).map(b => [b, `/logos/content-visibility/${logoFile(b)}.png`] as [string, string]),
 ]
 
+/** the enquiry buttons again, down the page: phones only, where the top bar has just the Menu button */
+function EnquireStrip() {
+  return (
+    <div className="cta-strip">
+      <a href="#apply" className="btn btn-light">Apply for Q1 2027 <span>→</span></a>
+      <a href="/book-call" className="btn btn-ghost">Book a call</a>
+    </div>
+  )
+}
+
 export default function HomePage() {
   return (
     <Site2027 active="home">
@@ -73,7 +84,7 @@ export default function HomePage() {
               <a href="#reviews" className="hero-reviews">Read our clients’ Google reviews <span>↓</span></a>
             </div>
             <div className="hero-meta">
-              <div><b>13-person Melbourne studio</b><span>Strategy, production, paid media, operations</span></div>
+              <div><b>14-person Melbourne studio</b><span>Strategy, production, paid media, operations</span></div>
               <div><b>Live client portal</b><span>app.mdmmarketing.com.au</span></div>
               <div><b>From $4,500+ ex GST / month</b><span>Monthly partnerships</span></div>
               <div><b>Limited Q1 2027 intake</b><span>By application</span></div>
@@ -105,6 +116,8 @@ export default function HomePage() {
           </div>
         </section>
 
+        <EnquireStrip />
+
         <section className="selected" id="selected-work">
           <div className="wrap">
             <div className="top">
@@ -118,7 +131,7 @@ export default function HomePage() {
               <a className="sel-card" href="/case-studies/raffaele-ciuca-70-years">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/raffaele-ciuca-atelier.jpg" alt="Raffaele Ciuca atelier still from the 70th Anniversary shoot" loading="lazy" />
-                <video className="card-video" src={FILMS.rc.preview} poster={FILMS.rc.poster} autoPlay muted loop playsInline preload="metadata" aria-label="Preview of the Raffaele Ciuca 70th Anniversary film" />
+                <LazyLoop className="card-video" video={FILMS.rc.preview} phoneVideo={FILMS.rc.phone} label="Preview of the Raffaele Ciuca 70th Anniversary film" />
                 <div className="kicker">Raffaele Ciuca · 70th Anniversary</div>
                 <h3>Raffaele Ciuca</h3>
                 <p>50-minute 70th Anniversary documentary and 1,583 stills.</p>
@@ -128,7 +141,7 @@ export default function HomePage() {
               <a className="sel-card longines" href="/work#longines">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/2027/longines-wrist.jpg" alt="Longines watch still from the Swatch Group Longines film" loading="lazy" />
-                <video className="card-video" src={FILMS.longines.preview} poster={FILMS.longines.poster} autoPlay muted loop playsInline preload="metadata" aria-label="Preview of the Longines campaign film" />
+                <LazyLoop className="card-video" video={FILMS.longines.preview} phoneVideo={FILMS.longines.phone} label="Preview of the Longines campaign film" />
                 <div className="kicker">Longines · Swatch Group</div>
                 <h3>Longines</h3>
                 <p>Hero video approved by Switzerland HQ.</p>
@@ -141,7 +154,7 @@ export default function HomePage() {
         <section className="press-row" aria-label="In the press">
           <div className="wrap">
             <PressClip
-              loop="/case-studies/rc/9news-loop.mp4" loopPoster="/case-studies/rc/9news-runway.jpg" full="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg"
+              loop="/case-studies/rc/9news-loop.mp4" loopPhone="/case-studies/rc/9news-loop-m.mp4" loopPoster="/case-studies/rc/9news-runway.jpg" full="/case-studies/rc/9news.mp4" poster="/case-studies/rc/9news.jpg"
               title="Raffaele Ciuca, on the evening news"
               text="9NEWS told the story of 70 years of a Melbourne bridal house as a family affair, from the campaign we produced."
               caseStudy="/case-studies/raffaele-ciuca-70-years"
@@ -161,6 +174,8 @@ export default function HomePage() {
         </section>
 
         <Reviews2027 />
+
+        <EnquireStrip />
 
         <section className="tiers" id="tiers">
           {/* the old site's links still land here: /#services (the nav's Services), /#contact (other pages' Contact) */}
@@ -227,7 +242,7 @@ export default function HomePage() {
             </div>
             <div className="mach-grid">
               <div className="mach">
-                <div className="k">13<small>people</small></div>
+                <div className="k">14<small>people</small></div>
                 <h3>A dedicated Melbourne studio</h3>
                 <p>Strategy, production, paid media and creative under one roof, so you never manage five freelancers.</p>
                 <div className="roles">{['Strategy', 'Photo & Video', 'Editing', 'Design', 'Paid Media', 'Client Partner', 'Operations', 'Tech & Systems'].map(r => <span key={r}>{r}</span>)}</div>
@@ -254,7 +269,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="qual" id="apply">
+        {/* #apply itself is the form (ApplyForm), so an Apply button lands on step one (mobile audit, 2 Jan 2027) */}
+        <section className="qual" id="intake">
           <span id="contact" className="anchor" />
           <div className="wrap">
             <div className="sec-head">
@@ -305,7 +321,7 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-      <Footer2027 heading="Ready to scale with a partner who owns the outcome?" />
+      <div className="home-foot"><Footer2027 heading="Ready to scale with a partner who owns the outcome?" /></div>
     </Site2027>
   )
 }

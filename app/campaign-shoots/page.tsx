@@ -135,7 +135,7 @@ export default function CampaignShootsPage() {
             <h1 className="cs-h1">One shoot.<br />The whole drop covered.</h1>
             <p className="cs-sub">Campaign shoots for ecommerce brands. We cast the models, run the full production and deliver evergreen content that lasts until your next drop. You don’t need to be there.</p>
             <BookButton dark />
-            <p className="cs-under">15 minutes. Tell me what’s dropping next.</p>
+            <p className="cs-under">10 minutes. Tell me what’s dropping next.</p>
           </div>
           <div className="cs-hero-media">
             <LazyLoop src="/videos/campaign-shoots/hero-portrait" label="Releeph Slow Mornings campaign, shot by MD Media" />
@@ -270,7 +270,7 @@ export default function CampaignShootsPage() {
               <Label>The call</Label>
               <h2 className="cs-h3 cs-h3-big">What happens on the call</h2>
               <ol className="cs-list">
-                <li><span>1</span>You book a 15-minute intro call.</li>
+                <li><span>1</span>You book a 10-minute intro call.</li>
                 <li><span>2</span>Tell me what’s dropping next, when, and where you sell.</li>
                 <li><span>3</span>If we’re a fit, we book a proper call and I show you shoots like yours. If we’re not, I’ll tell you.</li>
               </ol>
@@ -300,14 +300,7 @@ export default function CampaignShootsPage() {
         </section>
       </main>
 
-      <MdFooter
-        bar={
-          <>
-            <span>mdmmarketing.com.au · Melbourne, Australia</span>
-            <span><a href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a></span>
-          </>
-        }
-      />
+      <MdFooter />
     </div>
   )
 }

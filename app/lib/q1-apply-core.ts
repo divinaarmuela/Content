@@ -11,6 +11,13 @@ export const Q1_STEPS = [
 export type Q1Key = (typeof Q1_STEPS)[number]['key']
 export const Q1_OPTIONS = Object.fromEntries(Q1_STEPS.map(s => [s.key, s.opts as readonly string[]])) as unknown as Record<Q1Key, readonly string[]>
 
+/** The start months still ahead: the month we are in, and any before it, is no longer offered. Old leads keep theirs. */
+const MONTH_STARTS: Record<string, string> = { 'January 2027': '2027-01', 'February 2027': '2027-02', 'March 2027': '2027-03' }
+export function openStartMonths(now: Date): readonly string[] {
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit' }).format(now).slice(0, 7)
+  return Q1_OPTIONS.start.filter(o => !MONTH_STARTS[o] || MONTH_STARTS[o] > month)
+}
+
 /** How Leads shows an application: `model` reads as Service there, so the category rides with the goal in Needs. */
 export function q1LeadFields(p: Record<Q1Key, string>) {
   return {

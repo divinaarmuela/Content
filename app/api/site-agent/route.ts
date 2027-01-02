@@ -10,6 +10,7 @@ import {
   siteAgentInstructions, siteAgentModel, submitBodyFor, type AgentLead,
   applicationProblem, applicationBodyFor, type AgentApplication,
 } from '../../lib/site-agent-core'
+import { openStartMonths } from '../../lib/q1-apply-core'
 import { slotLabel, slotsFor, windowStart, type Want } from '../../lib/calendly-booking-core'
 import { chatLogId, chatLogRow } from '../../lib/site-chat-log-core'
 import { bookCall, bookingIsOn, openTimes } from '../../lib/calendly-booking'
@@ -126,7 +127,7 @@ export async function POST(req: Request) {
       show_options: tool({
         description: 'Show the visitor tappable options for the service question or the budget question. Call it in the same turn as you ask. NEVER call it for something the visitor has already told you earlier in the chat (for example they opened by saying they need a website), and never twice for the same kind.',
         inputSchema: z.object({ kind: z.enum(['service', 'budget', 'category', 'investment', 'outcome', 'start']) }),
-        execute: async ({ kind }) => ({ kind, options: [...SITE_AGENT_CHOICES[kind]] }),
+        execute: async ({ kind }) => ({ kind, options: [...(kind === 'start' ? openStartMonths(new Date()) : SITE_AGENT_CHOICES[kind])] }),
       }),
       book_call: tool({
         description: 'Save the visitor\'s details as a new lead. Call ONCE, THE MOMENT the required details are collected, BEFORE asking when they are free: a visitor who leaves at the time question must still be a lead. Pass date and part only if they have already said when suits.',

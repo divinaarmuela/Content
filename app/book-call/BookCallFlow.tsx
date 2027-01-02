@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import CallEmbed from './CallEmbed'
 import { readFirstVisit, visitUtm } from '../lib/utm-core'
-import { CALENDLY_BUDGETS, CALENDLY_SERVICES, cleanFrom, type CallAnswers } from '../lib/book-call-core'
+import { BOOK_CALL_BUDGETS, BOOK_CALL_SERVICES, cleanFrom, type CallAnswers } from '../lib/book-call-core'
 
 /**
  * /book-call IN TWO STEPS (11 Nov 2026, the owner: "they will go to the booking page and answer the first step
@@ -40,7 +40,7 @@ export default function BookCallFlow() {
   const answers = useMemo<CallAnswers>(() => ({
     phone: fullPhone(dial, f.phone), service: f.service, share: f.share, goal: f.goal, struggles: f.struggles, budget: f.budget, found: f.found,
   }), [dial, f.phone, f.service, f.share, f.goal, f.struggles, f.budget, f.found])
-  const ready = !!(f.fname && f.lname && f.email && f.phone && f.biz && f.service && f.share.trim() && f.found.trim())
+  const ready = !!(f.fname && f.lname && f.email && f.phone && f.biz && f.service)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -85,7 +85,7 @@ export default function BookCallFlow() {
 
   return (
     <form className="bf-form" onSubmit={submit} noValidate>
-      <p className="bf-step">Step 1 of 2 · A few quick questions</p>
+      <p className="bf-step">Step 1 of 2 · Your details</p>
       <div className="bf-row">
         <label>First name *<input required value={f.fname} onChange={set('fname')} autoComplete="given-name" /></label>
         <label>Last name *<input required value={f.lname} onChange={set('lname')} autoComplete="family-name" /></label>
@@ -106,11 +106,15 @@ export default function BookCallFlow() {
         <span className="bf-select">
           <select required value={f.service} onChange={set('service')}>
             <option value="" disabled>Select…</option>
-            {CALENDLY_SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
+            {BOOK_CALL_SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </span>
       </label>
-      <label>Tell us about your business and what you need help with *
+      {/* ONLY WHAT WE NEED TO CALL BACK (mobile audit, 2 Jan 2027): the rest helps us prepare, and is folded and optional */}
+      <details className="bf-more">
+        <summary>Add more detail <span>(optional)</span></summary>
+        <div className="bf-more-in">
+      <label>Tell us about your business and what you need help with
         <textarea rows={3} value={f.share} onChange={set('share')} placeholder="Anything that will help us prepare for the call" />
       </label>
       <label>What’s your #1 goal in the next 90 days?
@@ -121,16 +125,18 @@ export default function BookCallFlow() {
       </label>
       <fieldset className="bf-radios">
         <legend>What is your current monthly marketing budget?</legend>
-        {CALENDLY_BUDGETS.map(b => (
+        {BOOK_CALL_BUDGETS.map(b => (
           <label key={b} className={`bf-radio${f.budget === b ? ' bf-radio-on' : ''}`}>
             <input type="radio" name="budget" value={b} checked={f.budget === b} onChange={set('budget')} />
             <span>{b}</span>
           </label>
         ))}
       </fieldset>
-      <label>How did you find MD Marketing? *
+      <label>How did you find MD Media?
         <input value={f.found} onChange={set('found')} placeholder="e.g. Instagram, a friend, Google" />
       </label>
+        </div>
+      </details>
       {err && <p className="bf-err" role="alert">{err}</p>}
       <button type="submit" className="bf-btn" disabled={busy || !ready}>
         {busy ? 'One moment…' : 'Next: pick a time →'}

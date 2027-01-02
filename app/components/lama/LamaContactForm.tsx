@@ -94,7 +94,7 @@ function LamaSelect({
         </span>
         <span
           aria-hidden="true"
-          className={`font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[10px] text-cream-dim transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[12px] text-cream-dim transition-transform ${open ? 'rotate-180' : ''}`}
         >
           ▼
         </span>
@@ -119,7 +119,7 @@ function LamaSelect({
               }`}
             >
               {multi && (
-                <span className="font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[10px] w-3 shrink-0">{isSelected(opt) ? '✓' : ''}</span>
+                <span className="font-[family-name:var(--font-inter-tight),Inter_Tight,Arial,sans-serif] text-[12px] w-3 shrink-0">{isSelected(opt) ? '✓' : ''}</span>
               )}
               {opt}
             </div>

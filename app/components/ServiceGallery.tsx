@@ -12,7 +12,7 @@ export default function ServiceGallery({
 }) {
   return (
     <section className="border-0 bg-[#F4F0E6] pb-[clamp(40px,8vh,96px)] pt-[clamp(8px,2vh,24px)]">
-      <div className="mb-5 flex items-center justify-between px-[clamp(20px,6vw,80px)] font-mono text-[11px] uppercase tracking-[0.18em] text-black/45">
+      <div className="mb-5 flex items-center justify-between px-[clamp(20px,6vw,80px)] font-mono text-[12px] uppercase tracking-[0.18em] text-black/45">
         <span>{eyebrow}</span>
         <span>{right}</span>
       </div>
@@ -25,7 +25,7 @@ export default function ServiceGallery({
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
             />
-            <span className="absolute bottom-3 left-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/80">
+            <span className="absolute bottom-3 left-3 font-mono text-[12px] uppercase tracking-[0.16em] text-white/80">
               FRM_0{i + 1}
             </span>
           </div>

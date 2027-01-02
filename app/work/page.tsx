@@ -21,12 +21,12 @@ export const revalidate = 300
 /** what each card's photo shows (the photo is a background, so it is named here for screen readers) */
 const WORK_PHOTO_ALT: Record<string, string> = {"pmi": "Finalists at the PMI Australia Project Management Achievement Awards", "longines": "Longines watch campaign film still", "park-noire": "Park Noire menswear campaign", "pattons": "Pattons fabric structures at the Australian Open at dusk"}
 
-type Proj = { id: string; n: string; kind: string; v: string; big: string; bigStyle?: string; bigSize?: number; cap: string; cat: string; title: string; what: string; slug?: string }
+type Proj = { id: string; n: string; kind: string; v: string; big: string; bigStyle?: string; bigSize?: number; cap: string; cat: string; title: string; what: string; result: string; slug?: string }
 const MAIN: Proj[] = [
-  { id: 'pmi', n: '01', kind: 'Event Production', v: 'v-pmi', big: 'PMI', cap: 'Flagship Event Production', cat: 'PMI', title: 'Flagship Event Production', what: 'Hero event highlights film capturing Melbourne’s premier project management awards and leadership summit.', slug: 'pmi' },
-  { id: 'longines', n: '02', kind: 'Luxury · Hero Film', v: 'v-longines', big: 'Longines', bigStyle: 'wide', cap: 'Swatch Group · Approved by Switzerland HQ', cat: 'Longines (Swatch Group)', title: 'Flagship Campaign Film', what: 'Luxury timepiece campaign filmed in Melbourne and approved directly by Switzerland HQ.', slug: 'longines' },
-  { id: 'park-noire', n: '03', kind: 'Campaign & Positioning', v: 'v-park', big: 'Park Noire', bigStyle: 'light', cap: 'Menswear Campaigns & Content', cat: 'Park Noire', title: 'Menswear Campaigns & Content', what: 'Monthly campaign shoots building a Melbourne menswear label’s visual world, from the November campaign film to the e-commerce photography.', slug: 'park-noire' },
-  { id: 'pattons', n: '04', kind: 'Major Events', v: 'v-pattons', big: 'Pattons', bigStyle: 'light', cap: 'Australian Open · F1 Grand Prix', cat: 'Pattons', title: 'Australian Open & F1 Grand Prix', what: 'Films of the fabric structures Pattons builds at the Australian Open and the Formula 1 Australian Grand Prix. Our content helped Pattons win awards and secure both tenders for 5 to 10 years.', slug: 'pattons' },
+  { id: 'pmi', n: '01', kind: 'Event Production', v: 'v-pmi', big: 'PMI', cap: 'Flagship Event Production', cat: 'PMI', title: 'Flagship Event Production', what: 'Hero event highlights film capturing Melbourne’s premier project management awards and leadership summit.', result: 'One night at W Melbourne became a hero highlights film, vertical social edits, winner interviews, photography and a B-roll library.', slug: 'pmi' },
+  { id: 'longines', n: '02', kind: 'Luxury · Hero Film', v: 'v-longines', big: 'Longines', bigStyle: 'wide', cap: 'Swatch Group · Approved by Switzerland HQ', cat: 'Longines (Swatch Group)', title: 'Flagship Campaign Film', what: 'Luxury timepiece campaign filmed in Melbourne for the Swatch Group.', result: 'The hero film was approved directly by Longines’ headquarters in Switzerland.', slug: 'longines' },
+  { id: 'park-noire', n: '03', kind: 'Campaign & Positioning', v: 'v-park', big: 'Park Noire', bigStyle: 'light', cap: 'Menswear Campaigns & Content', cat: 'Park Noire', title: 'Menswear Campaigns & Content', what: 'Monthly campaign shoots for a Melbourne menswear label.', result: 'One visual world for the brand, from the November campaign film to the e-commerce photography.', slug: 'park-noire' },
+  { id: 'pattons', n: '04', kind: 'Major Events', v: 'v-pattons', big: 'Pattons', bigStyle: 'light', cap: 'Australian Open · F1 Grand Prix', cat: 'Pattons', title: 'Australian Open & F1 Grand Prix', what: 'Films of the fabric structures Pattons builds at the Australian Open and the Formula 1 Australian Grand Prix.', result: 'Our content helped Pattons win awards and secure both tenders for 5 to 10 years.', slug: 'pattons' },
 ]
 
 export default async function WorkPage() {
@@ -44,10 +44,9 @@ export default async function WorkPage() {
             <div className="eyebrow">Portfolio · 2027</div>
             <h1>Selected Work</h1>
             <p>Campaigns, flagship films, and growth engines built for established brands.</p>
-            <div className="principles">
+            <div className="principles two">
               <div><b>What we worked on</b><span>The film, campaign and production behind each brand.</span></div>
-              <div><b>The result</b><span>What the campaign delivered for the brand.</span></div>
-              <div><b>How it helped the client</b><span>How the work helped the brand be seen, known and booked.</span></div>
+              <div><b>The result</b><span>What it delivered for the client.</span></div>
             </div>
           </div>
         </header>
@@ -69,6 +68,7 @@ export default async function WorkPage() {
                     <div className="cat">{p.cat}</div>
                     <h2>{p.title}</h2>
                     <div className="block"><div className="lbl">What we worked on</div><p>{p.what}</p></div>
+                    <div className="block"><div className="lbl">The result</div><p>{p.result}</p></div>
                     {href && <a href={href} className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>}
                   </div>
                 </article>
@@ -87,7 +87,7 @@ export default async function WorkPage() {
                   <h2>70th Anniversary Heritage Documentary &amp; Campaign</h2>
                   <div className="block"><div className="lbl">What we worked on</div><p>50-minute anniversary film and 1,583 campaign stills celebrating 70 years of an iconic Melbourne bridal house.</p></div>
                   <div className="block"><div className="lbl">The production</div><p className="factline">Produced in-house, from concept to delivery.</p></div>
-                  <div className="block"><div className="lbl">In the press</div><p className="factline">Featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS.</p></div>
+                  <div className="block"><div className="lbl">The result</div><p className="factline">Featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS.</p></div>
                   <a href="/case-studies/raffaele-ciuca-70-years" className="btn btn-light" style={{ marginTop: 28 }}>Read the full case study <span>→</span></a>
                 </div>
               </article>

@@ -119,7 +119,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
             </h1>
           </div>
           <p className={`max-w-[38ch] ${SANS} text-cream/60 text-[clamp(1rem,1.3vw,1.15rem)] leading-[1.55]`}>
-            Writing on content, brand, and visibility for founders and local businesses.
+            Writing on content, brand, and visibility for established brands ready to scale.
             <br />
             <span className="text-[13px] font-medium text-cream/40">
               {posts.length} {posts.length === 1 ? 'entry' : 'entries'}
@@ -179,7 +179,7 @@ export default function JournalIndex({ posts }: { posts: JournalPost[] }) {
                 key={key}
                 type="button"
                 onClick={() => setTopic(key)}
-                className={`cursor-pointer appearance-none rounded-full border px-4 py-2 ${SANS} text-sm font-medium ${INVERT} ${
+                className={`cursor-pointer appearance-none rounded-full border min-h-[44px] px-4 py-2 ${SANS} text-sm font-medium ${INVERT} ${
                   active === key
                     ? 'border-cream bg-cream text-ink'
                     : 'border-cream/15 bg-cream/[0.06] text-cream/80 hover:border-cream hover:bg-cream hover:text-ink'

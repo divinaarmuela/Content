@@ -19,7 +19,7 @@
 /* /book-call step 1 form (11 Nov 2026) — sits in the cream card where the calendar used to be */
 .cv .bf-card { padding: 0; }
 .cv .bf-form { display: flex; flex-direction: column; gap: 14px; padding: clamp(22px, 3vw, 36px); color: #0b0b0b; }
-.cv .bf-step { margin: 0 0 6px; font-family: var(--cv-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(11,11,11,.55); }
+.cv .bf-step { margin: 0 0 6px; font-family: var(--cv-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(11,11,11,.55); }
 .cv .bf-step2 .bf-step { padding: 18px 20px 0; }
 .cv .bf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cv .bf-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: rgba(11,11,11,.75); }
@@ -30,7 +30,7 @@
 .cv .bf-btn:hover:not(:disabled) { background: #1838e0; }
 .cv .bf-btn:disabled { opacity: .45; cursor: not-allowed; }
 .cv .bf-err { margin: 0; color: #b42318; font-size: 14px; }
-.cv .bf-note { margin: 0; text-align: center; font-family: var(--cv-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(11,11,11,.5); }
+.cv .bf-note { margin: 0; text-align: center; font-family: var(--cv-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: rgba(11,11,11,.5); }
 @media (max-width: 860px) { .cv .bf-row { grid-template-columns: 1fr; } }
 
 /* DARK FORM (11 Nov 2026, owner: "what's this design … make a nice dark theme"): the step-1 card matches the page */
@@ -70,3 +70,15 @@
 .cv .bf-radio-on { border-color: #4d6bff; box-shadow: 0 0 0 3px rgba(77,107,255,.2); }
 .cv .bf-radio-on::before { border-color: #4d6bff; background: radial-gradient(circle, #4d6bff 45%, transparent 50%); }
 @media (max-width: 860px) { .cv .bf-radios { grid-template-columns: 1fr; } }
+
+/* the optional questions, folded (2 Jan 2027) */
+.cv .bf-more { border-top: 1px solid rgba(249,244,235,.14); border-bottom: 1px solid rgba(249,244,235,.14); }
+.cv .bf-more summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: #f9f4eb; list-style: none; }
+.cv .bf-more summary::-webkit-details-marker { display: none; }
+.cv .bf-more summary::after { content: '+'; margin-left: auto; font-size: 22px; line-height: 1; }
+.cv .bf-more[open] summary::after { content: '\2212'; }
+.cv .bf-more summary span { color: rgba(249,244,235,.62); }
+.cv .bf-more-in { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 18px; }
+.cv .bf-step, .cv .bf-note { font-size: 12px; color: rgba(249,244,235,.66); }
+.cv .bc-phone { margin: 24px 0 0; font-size: 15px; color: var(--cv-dim); }
+.cv .bc-phone a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cv-ink); text-decoration: underline; text-underline-offset: 4px; }

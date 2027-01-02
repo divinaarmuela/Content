@@ -54,8 +54,9 @@ export default function SiteAgent() {
     let seen = false
     try { seen = sessionStorage.getItem('sa-nudged') === '1' } catch { /* no storage: show it once per page */ }
     if (seen) return
-    // a phone has no empty corner for it, so it waits longer there (Abby, 17 Dec 2026: "delay the pop up … it overlays on text")
-    const t = setTimeout(() => setNudge(true), window.matchMedia('(max-width: 760px)').matches ? 20000 : 7000)
+    // never on a phone: there is no empty corner for it, and it covered the hero buttons (mobile audit, 2 Jan 2027)
+    if (window.matchMedia('(max-width: 760px)').matches) return
+    const t = setTimeout(() => setNudge(true), 7000)
     return () => clearTimeout(t)
   }, [])
   const dismissNudge = () => { setNudge(false); try { sessionStorage.setItem('sa-nudged', '1') } catch { /* nothing to remember it in */ } }
@@ -74,6 +75,27 @@ export default function SiteAgent() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  // OUT OF THE WAY OF WHAT MATTERS (mobile audit, 2 Jan 2027): gone while the application form is on screen; on a
+  // phone also while the hero, an enquiry row, a full-width button or the footer's links would be under it
+  const [covering, setCovering] = useState(false)
+  useEffect(() => {
+    let frame = 0
+    const look = () => {
+      frame = 0
+      const h = window.innerHeight
+      const inBand = (sel: string, from: number) => [...document.querySelectorAll(sel)].some(el => {
+        const r = el.getBoundingClientRect()
+        return r.height > 0 && r.bottom > from && r.top < h
+      })
+      const phone = window.matchMedia('(max-width: 760px)').matches
+      setCovering(inBand('.h27 .wizard', h * 0.25) || (phone && inBand('.h27 .hero, .h27 .cta-strip, .h27 .selected .top .btn, .h27 footer, main form', h - 96)))
+    }
+    const ask = () => { if (!frame) frame = requestAnimationFrame(look) }
+    look()
+    window.addEventListener('scroll', ask, { passive: true }); window.addEventListener('resize', ask)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask) }
+  }, [pathname])
 
   const transport = useMemo(() => new DefaultChatTransport({
     api: '/api/site-agent',
@@ -165,7 +187,7 @@ export default function SiteAgent() {
   const lastBotId = [...messages].reverse().find(m => m.role === 'assistant')?.id
 
   return (
-    <div ref={rootRef} className={`sa${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}${away && !open ? ' sa-away' : ''}`}>
+    <div ref={rootRef} className={`sa${open ? ' sa-open' : ''}${raisesSiteAgent(pathname) ? ' sa-raised' : ''}${(away || covering) && !open ? ' sa-away' : ''}`}>
       {open && (
         // divs, not <section>/<header>: globals.css pads every bare <section> on the marketing site by 100px
         <div className="sa-panel" role="dialog" aria-label="Chat with MD Media" data-lenis-prevent>
@@ -329,7 +351,7 @@ export default function SiteAgent() {
           </span>
         )}
         <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); if (!open && hasChat) setView('chat'); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
-          {open ? Icon.down : <span className="sa-badge-label">Ask MD Media</span>}
+          {open ? Icon.down : <><span className="sa-badge-icon">{Icon.chat}</span><span className="sa-badge-label">Ask MD Media</span></>}
         </button>
       </div>
     </div>

@@ -49,7 +49,7 @@ export default function AboutPage() {
             <Reveal gate={false} delay={240} className="block"><span style={{ display: 'block', paddingBottom: '0.1em' }}>impossible to ignore.</span></Reveal>
           </h1>
           <Reveal gate={false} delay={360}>
-            <p style={{ maxWidth: 620, fontSize: 'clamp(1.05rem, 1.5vw, 1.25rem)', lineHeight: 1.55, color: 'rgba(255,255,255,0.7)', margin: 0 }}>MD Media is an Australian content-led marketing studio for founders and local businesses who are great at what they do, and ready for the world to know it.</p>
+            <p style={{ maxWidth: 620, fontSize: 'clamp(1.05rem, 1.5vw, 1.25rem)', lineHeight: 1.55, color: 'rgba(255,255,255,0.7)', margin: 0 }}>MD Media is a Melbourne growth and production partner. We build content-led growth for established brands ready to scale.</p>
           </Reveal>
         </div>
       </header>

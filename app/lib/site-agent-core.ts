@@ -1,4 +1,4 @@
-import { CALENDLY_BUDGETS, CALENDLY_SERVICES, type CallAnswers } from './book-call-core'
+import { BOOK_CALL_BUDGETS, BOOK_CALL_SERVICES, type CallAnswers } from './book-call-core'
 import { Q1_OPTIONS, q1LeadFields, type Q1Key } from './q1-apply-core'
 import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES } from './site-nav-core'
 
@@ -80,14 +80,14 @@ Services, in the site's own words:
 - Campaign Shoots: for ecommerce brands that release drops or collections. We agree the creative direction, cast the models, run the full production (styling, location, crew) and deliver campaign images, video for ads and Reels, cut-downs and product shots, enough to last until the next drop. The client does not need to be on set. Priced by project.
 - Hospitality marketing: content, social and ads that fill Melbourne restaurants, bars and venues. One team does all three: a half-day shoot at the venue around normal service, a month of posts and Reels edited, captioned and scheduled for Instagram and Facebook (the venue approves before anything goes out), and the best of it run as Meta ads to locals, with bookings tracked back to the ad. Venues we have shot for include Cecconi's and The Glass Den.
 - Attribution tracking: we design and set up tracking that shows which channels, ads and campaigns actually bring in enquiries, purchases and revenue. A review of the existing setup, installation (Google Search Console, GA4, Google Tag Manager, Microsoft Clarity, Meta Pixel, Meta Conversions API, a custom reporting dashboard), testing and a walkthrough, and custom requirements.
-- Who we work with: founders and local businesses across finance, hospitality, real estate, health, automotive and personal brands. The team covers account leads, social media managers, creatives, ads, tech and operations under one roof.
+- Who we work with: established brands ready to scale, across finance, hospitality, real estate, health, automotive and personal brands. The team covers account leads, social media managers, creatives, ads, tech and operations under one roof.
 - Events: small, capped gatherings for founders, marketers, creators and builders who would rather ask a good question than deliver a pitch. Seats are limited and are booked on /events.
 - Ownership: the client owns their website, domain, content and brand files, whether they stay with us or not.
 THE Q1 2027 INTAKE (homepage, 28 Dec 2026): a limited number of new partners, by application; the visitor can apply in this chat or at /#apply.
 - Growth Partner Retainer from $4,500+ ex GST a month: monthly content and campaign production, paid media, a senior account lead, reporting on bookings and revenue, a live client portal. Flagship Campaign & Documentary and Brand & Conversion Web are project-based.
 - Best fit: established brands investing $4,500+ ex GST a month who want one senior partner across strategy, production and paid media. Not a fit: one-off content, or under $4,500 a month (they can still enquire).
 - Recent work: Longines, Raffaele Ciuca, PMI, Park Noire (/work).
-What a call can be about (the options on the booking form): ${CALENDLY_SERVICES.join(', ')}.
+What a call can be about (the options on the booking form): ${BOOK_CALL_SERVICES.join(', ')}.
 The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au.
 Pages on this site you may point a visitor to, written exactly like this so they can press them:
 /services/strategy, /services/branding-suite, /services/custom-websites, /services/content-visibility, /campaign-shoots, /services/hospitality, /services/attribution-tracking,
@@ -134,7 +134,7 @@ export function linkParts(raw: string): { text: string; href?: string }[] {
 }
 
 export type ChoiceKind = 'service' | 'budget' | Q1Key
-export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: CALENDLY_SERVICES, budget: CALENDLY_BUDGETS, ...Q1_OPTIONS }
+export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: BOOK_CALL_SERVICES, budget: BOOK_CALL_BUDGETS, ...Q1_OPTIONS }
 
 export function siteAgentInstructions(now: string): string {
   return `You are the assistant on MD Media Marketing's website. You are an AI assistant, and you say so if asked.
@@ -279,10 +279,10 @@ export function leadProblem(l: Partial<AgentLead>): string | null {
   if (!EMAIL.test(t(l.email))) return 'That email address does not look right. Ask for it again.'
   const d = digits(t(l.phone))
   if (d.length < 8 || d.length > 15) return 'That phone number does not look right. Ask for it again.'
-  if (!(CALENDLY_SERVICES as readonly string[]).includes(t(l.service))) return `The service must be one of: ${CALENDLY_SERVICES.join(', ')}. Ask which one.`
+  if (!(BOOK_CALL_SERVICES as readonly string[]).includes(t(l.service))) return `The service must be one of: ${BOOK_CALL_SERVICES.join(', ')}. Ask which one.`
   if (!t(l.need)) return 'Ask what they want help with.'
   if (!t(l.found)) return 'Ask how they found MD Media.'
-  if (t(l.budget) && !(CALENDLY_BUDGETS as readonly string[]).includes(t(l.budget))) return `The budget must be one of: ${CALENDLY_BUDGETS.join('; ')}, or left out.`
+  if (t(l.budget) && !(BOOK_CALL_BUDGETS as readonly string[]).includes(t(l.budget))) return `The budget must be one of: ${BOOK_CALL_BUDGETS.join('; ')}, or left out.`
   return null
 }
 

@@ -84,7 +84,7 @@ export default function ContentPage() {
           imageAlt="Divina Armuela and Martin Kormushoski, co-founders of MD Media"
           paragraphs={[
             <>Most content agencies are run by account managers. We are run by people who have been in the room, on the shoot, behind the monitor. Every decision is made by someone who has actually made content before.</>,
-            <>Our team of 15 runs on a pod model. Same strategist, same producer, same editor, every shoot. No rotating freelancers, no quality drift between months, no &ldquo;who worked on this one?&rdquo;</>,
+            <>Our team of 14 runs on a pod model. Same strategist, same producer, same editor, every shoot. No rotating freelancers, no quality drift between months, no &ldquo;who worked on this one?&rdquo;</>,
             <>Today we produce for 17 active retainers and run project shoots across finance, hospitality, real estate, health, automotive, and personal brands. The best content comes from understanding the business, not just the brief.</>,
           ]}
         />

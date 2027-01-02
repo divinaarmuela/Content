@@ -4,6 +4,7 @@ import MdFooter from '../components/md-footer/MdFooter'
 import { archivo, sometype } from '../components/lama/fonts'
 import '../components/service-page/service-page.css'
 import './book-call.css'
+import { SITE_PHONE } from '../lib/site-nav-core'
 import BookCallFlow from './BookCallFlow'
 
 /**
@@ -42,18 +43,12 @@ export default function BookCallPage() {
               <li>Pick any time that suits you; you&rsquo;ll get a calendar invite straight away.</li>
               <li>Can&rsquo;t make it? Reschedule or cancel from the email.</li>
             </ul>
+            <p className="bc-phone">Rather talk now? Call <a href={SITE_PHONE.href}>{SITE_PHONE.label}</a></p>
           </div>
           <div className="bc-cal bf-card"><BookCallFlow /></div>
         </div>
       </main>
-      <MdFooter
-        bar={
-          <>
-            <span><a href="https://www.instagram.com/mdmedia._" target="_blank" rel="noreferrer noopener">@mdmedia._</a> | <a href="/">mdmmarketing.com.au</a></span>
-            <span>© MD Media</span>
-          </>
-        }
-      />
+      <MdFooter cta={false} />
     </div>
   )
 }

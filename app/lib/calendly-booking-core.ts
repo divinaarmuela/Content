@@ -1,4 +1,5 @@
 import type { AgentLead } from './site-agent-core'
+import { calendlyService, calendlyShare } from './book-call-core'
 
 /**
  * BOOKING THE CALL FROM THE CHAT — the pure half (the owner, 3 Dec 2026: "can't it be filling up in the backend and
@@ -109,7 +110,7 @@ export function windowStart(want: Want | null | undefined, nowMs: number): numbe
 /** Our answers, in the order the booking form asks them (book-call-core: a1 … a6). */
 function answersInOrder(l: AgentLead): string[] {
   const t = (v: unknown) => String(v ?? '').trim()
-  return [t(l.service), t(l.need), t(l.goal), t(l.struggles), t(l.budget), t(l.found)]
+  return [calendlyService(l.service), calendlyShare(l.need, l.budget), t(l.goal), t(l.struggles), t(l.budget), t(l.found)]
 }
 
 /**

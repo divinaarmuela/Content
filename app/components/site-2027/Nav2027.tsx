@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { MD_NAV_SERVICES } from '../../lib/site-nav-core'
+import { MD_NAV_SERVICES, SITE_PHONE } from '../../lib/site-nav-core'
 
 /**
  * The 2027 nav (the owner's handoff, 28 Dec 2026) with every link the old bar had — Services and its pages, Work,
@@ -70,7 +70,10 @@ export default function Nav2027({ active = null }: { active?: 'home' | 'work' | 
               <a href="/book-call" className="mnav-btn ghost">Book a call</a>
               <a href="/#apply" className="mnav-btn solid">Apply for Q1 2027 →</a>
             </div>
-            <a href="mailto:hello@mdmmarketing.com.au" className="mnav-mail">hello@mdmmarketing.com.au</a>
+            <div className="mnav-contact">
+              <a href={SITE_PHONE.href}>{SITE_PHONE.label}</a>
+              <a href="mailto:hello@mdmmarketing.com.au">hello@mdmmarketing.com.au</a>
+            </div>
           </div>
         </div>
       )}

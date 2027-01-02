@@ -4,7 +4,7 @@ import {
   SITE_AGENT_CHOICES, SITE_AGENT_FACTS, applicationProblem, applicationBodyFor, SITE_AGENT_LIMITS, SITE_AGENT_LINKS, SITE_AGENT_SERVICES, linkParts, noLongDashes, raisesSiteAgent, newChatId, readSavedChat, savedChatText, SAVED_CHAT_DAYS, workingWords, calendarFor, countVisit, fullAgentPhone, leadProblem, overLimit, showsSiteAgent,
   siteAgentInstructions, submitBodyFor, type AgentLead,
 } from '../app/lib/site-agent-core'
-import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
+import { BOOK_CALL_BUDGETS, BOOK_CALL_SERVICES, calendlyEmbedUrl } from '../app/lib/book-call-core'
 
 /**
  * THE WEBSITE'S AGENT (the owner, 3 Dec 2026: "an agent badge sitting bottom right … keep asking questions, new lead
@@ -12,7 +12,7 @@ import { CALENDLY_BUDGETS, CALENDLY_SERVICES, calendlyEmbedUrl } from '../app/li
  */
 const lead: AgentLead = {
   first_name: 'Sam', last_name: 'Carter', email: 'sam@example.com', phone: '0400 000 000', business: 'Carter Cafe',
-  service: 'Content Creation Packages', need: 'Reels for Instagram', found: 'Instagram', budget: '$2,000 – $3,500/month', goal: 'More weekday bookings',
+  service: 'Growth Partner Retainer', need: 'Reels for Instagram', found: 'Instagram', budget: '$6,000 to $10,000/month', goal: 'More weekday bookings',
 }
 
 describe('where the badge shows', () => {
@@ -192,9 +192,9 @@ describe('what it may save', () => {
     expect(leadProblem({ ...lead, found: '' })).toMatch(/found MD Media/)
     expect(leadProblem({ ...lead, budget: 'about 3k' })).toMatch(/budget must be one of/)
   })
-  it('the tappable options are Calendly’s own, word for word', () => {
-    expect(SITE_AGENT_CHOICES.service).toBe(CALENDLY_SERVICES)
-    expect(SITE_AGENT_CHOICES.budget).toBe(CALENDLY_BUDGETS)
+  it('the tappable options are the site’s own, as /book-call asks them', () => {
+    expect(SITE_AGENT_CHOICES.service).toBe(BOOK_CALL_SERVICES)
+    expect(SITE_AGENT_CHOICES.budget).toBe(BOOK_CALL_BUDGETS)
   })
   it('an Australian number typed the local way gets its country code; one with a code is left alone', () => {
     expect(fullAgentPhone('0400 000 000')).toBe('+61 400 000 000')
@@ -206,7 +206,7 @@ describe('what it may save', () => {
 describe('the lead it sends is the lead /book-call sends', () => {
   const body = submitBodyFor(lead, { utm: { utm_source: 'ig' }, first_visit: { at: 'x' }, page: '/services' })
   it('the fields /api/submit requires, the ad, the page, and "via book-call" so the reply does not ask them to book again', () => {
-    expect(body).toMatchObject({ fname: 'Sam', lname: 'Carter', email: 'sam@example.com', phone: '+61 400 000 000', biz: 'Carter Cafe', model: 'Content Creation Packages', budget: '$2,000 – $3,500/month', via: 'book-call', page: '/services', utm: { utm_source: 'ig' } })
+    expect(body).toMatchObject({ fname: 'Sam', lname: 'Carter', email: 'sam@example.com', phone: '+61 400 000 000', biz: 'Carter Cafe', model: 'Growth Partner Retainer', budget: '$6,000 to $10,000/month', via: 'book-call', page: '/services', utm: { utm_source: 'ig' } })
     expect(body.need).toContain('Reels for Instagram')
     expect(body.need).toContain('#1 goal in 90 days: More weekday bookings')
     expect(body.need).toContain('Found us: Instagram')
@@ -232,9 +232,9 @@ describe('the calendar opens with every answer in', () => {
     expect(url.searchParams.get('name')).toBe('Sam Carter')
     expect(url.searchParams.get('email')).toBe('sam@example.com')
     expect(url.searchParams.get('location')).toBe('+61 400 000 000')
-    expect(url.searchParams.get('a1')).toBe('Content Creation Packages')
-    expect(url.searchParams.get('a2')).toBe('Reels for Instagram')
-    expect(url.searchParams.get('a5')).toBe('$2,000 – $3,500/month')
+    expect(url.searchParams.get('a1')).toBe('Ongoing Marketing Services')
+    expect(url.searchParams.get('a2')).toBe('Reels for Instagram\nMonthly budget: $6,000 to $10,000/month')
+    expect(url.searchParams.get('a5')).toBeNull() // Calendly has no such band: it rides in a2
     expect(url.searchParams.get('a6')).toBe('Instagram')
   })
 })

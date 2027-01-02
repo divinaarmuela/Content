@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
         destination: 'https://www.mdmmarketing.com.au/:path*',
         permanent: true,
       },
+      // people and old links try /contact, which was a bare 404 (mobile audit, 2 Jan 2027)
+      { source: '/contact', destination: '/book-call', permanent: true },
       // /marketing was taken down (the owner, 30 Dec 2026); its visitors land on the services page
       { source: '/marketing', destination: '/services', permanent: true },
       // the old Wix blog (/post/<slug>) — recovered into the Journal (app/journal/recoveredPosts.ts, 21 Dec 2026);

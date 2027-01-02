@@ -82,7 +82,7 @@ function founderNodes(): Node[] {
 
 /** The business in one sentence — the homepage entity and /llms.txt both use it. */
 export const ORG_DESCRIPTION =
-  'Melbourne-based content-led marketing and creative agency helping founders and local businesses with brand strategy, content production, website development and paid marketing.'
+  'Melbourne growth and production partner: content-led growth for established brands ready to scale, with brand strategy, content production, website development and paid marketing.'
 
 const AREA_SERVED = [
   { '@type': 'City', name: 'Melbourne', containedInPlace: { '@type': 'State', name: 'Victoria' } },
