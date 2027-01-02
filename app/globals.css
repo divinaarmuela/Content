@@ -1467,6 +1467,7 @@ nav {
   border-radius: 0;
 }
 .form-select {
+  min-height: 44px;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23A8A39A' d='M5 7L1 3h8z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -3673,7 +3674,7 @@ body.video-active .video-vol-ctrl {
 /* ── Custom select dropdown ─────────────────────────────────── */
 .cselect { position: relative; width: 100%; }
 
-.cselect-trigger {
+.cselect-trigger { min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;

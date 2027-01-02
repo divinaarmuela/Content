@@ -304,6 +304,15 @@ describe('the Q1 2027 intake (the owner, 28 Dec 2026)', () => {
 describe('a Q1 2027 application taken in the chat (the owner, 28 Dec 2026)', () => {
   const app = { first_name: 'Test', last_name: 'Person', email: 'test@example.com', phone: '0412 345 678', business: 'Test Co',
     category: 'Health & Clinics', investment: '$6k to $10k', outcome: 'More bookings & enquiries', start: 'February 2027' }
+  const jan = new Date('2027-01-02T00:00:00Z')
+  it('only takes a start month still ahead, and is told which those are (2 Jan 2027)', () => {
+    expect(applicationProblem({ ...app, start: 'January 2027' }, jan)).toMatch(/start must be one of: February 2027/)
+    expect(siteAgentInstructions('x', jan)).toContain('Start months still open: February 2027, March 2027, Q2 2027 or later.')
+  })
+  it('knows what the homepage says about Q1: the three ways, the fit, the team, how to reach us', () => {
+    for (const t of ['Growth Partner Retainer', 'Flagship Campaign & Documentary', 'Brand & Conversion Web', '$4,500 to $15,000', 'senior team of 14', '0447 764 477', '27 Ascot Vale Rd', '736 purchases']) expect(SITE_AGENT_FACTS).toContain(t)
+    expect(linkParts('See /case-studies.')[1]).toEqual({ text: '/case-studies', href: '/case-studies' })
+  })
   it('the agent is told to take it and make the tool call', () => {
     const s = siteAgentInstructions('2026-12-28')
     expect(s).toContain('APPLYING FOR Q1 2027')
@@ -314,10 +323,10 @@ describe('a Q1 2027 application taken in the chat (the owner, 28 Dec 2026)', () 
     expect(SITE_AGENT_CHOICES.start).toContain('Q2 2027 or later')
   })
   it('refuses an answer that is not one of the options, or missing contact details', () => {
-    expect(applicationProblem(app)).toBeNull()
-    expect(applicationProblem({ ...app, investment: 'lots' })).toMatch(/investment must be one of/)
-    expect(applicationProblem({ ...app, email: 'nope' })).toMatch(/email/)
-    expect(applicationProblem({ ...app, phone: '12' })).toMatch(/phone/)
+    expect(applicationProblem(app, jan)).toBeNull()
+    expect(applicationProblem({ ...app, investment: 'lots' }, jan)).toMatch(/investment must be one of/)
+    expect(applicationProblem({ ...app, email: 'nope' }, jan)).toMatch(/email/)
+    expect(applicationProblem({ ...app, phone: '12' }, jan)).toMatch(/phone/)
   })
   it('sends what the homepage form sends, so Leads reads the same', () => {
     const b = applicationBodyFor(app, { page: '/work' })

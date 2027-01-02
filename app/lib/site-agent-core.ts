@@ -1,6 +1,6 @@
 import { BOOK_CALL_BUDGETS, BOOK_CALL_SERVICES, type CallAnswers } from './book-call-core'
-import { Q1_OPTIONS, q1LeadFields, type Q1Key } from './q1-apply-core'
-import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES } from './site-nav-core'
+import { Q1_OPTIONS, openStartMonths, q1LeadFields, type Q1Key } from './q1-apply-core'
+import { MD_NAV_CTA, MD_NAV_LINKS, MD_NAV_SERVICES, SITE_ADDRESS, SITE_PHONE } from './site-nav-core'
 
 /**
  * THE WEBSITE'S AGENT — the pure half (the owner, 3 Dec 2026: "an agent badge sitting bottom right … agent format,
@@ -67,8 +67,9 @@ export function siteAgentModel(env: { ANTHROPIC_API_KEY?: string; GROQ_API_KEY?:
 
 /** What the agent may say about MD Media. Taken from the site's own pages; anything else it does not know. */
 export const SITE_AGENT_FACTS = `
-MD Media Marketing is a Melbourne growth agency (studio in Flemington, Victoria; works with businesses across Australia).
-It does brand strategy, content production and ongoing marketing as one system. Co-founders: Divina Armuela and Martin Kormushoski.
+MD Media Marketing is a Melbourne growth and production partner (works with businesses across Australia): content-led growth built for established brands ready to scale.
+It plans, produces and distributes the content that turns attention into booked revenue: strategy, in-house production and paid media under one senior team of 14. Co-founders: Divina Armuela and Martin Kormushoski.
+Studio: ${SITE_ADDRESS.join(', ')}. Phone: ${SITE_PHONE.label}. Email: hello@mdmmarketing.com.au.
 Services, in the site's own words:
 - Strategy & Consulting: positioning, offers and a marketing roadmap. Working out what you should be known for, then deciding what to build first. Covers positioning and messaging, offer and pricing, a market and competitor audit, a prioritised roadmap, and ongoing advisory. We can build it with you or hand over the playbook. It can be a one-off project.
 - Branding Suite: the full identity. Brand strategy, visual identity (logo suite, colour, typography), tone of voice, guidelines and ready-to-use templates (social posts, pitch decks, proposals). Not logo-only. We can refresh an existing brand instead of starting again. The client owns all the files at the end.
@@ -83,15 +84,20 @@ Services, in the site's own words:
 - Who we work with: established brands ready to scale, across finance, hospitality, real estate, health, automotive and personal brands. The team covers account leads, social media managers, creatives, ads, tech and operations under one roof.
 - Events: small, capped gatherings for founders, marketers, creators and builders who would rather ask a good question than deliver a pitch. Seats are limited and are booked on /events.
 - Ownership: the client owns their website, domain, content and brand files, whether they stay with us or not.
-THE Q1 2027 INTAKE (homepage, 28 Dec 2026): a limited number of new partners, by application; the visitor can apply in this chat or at /#apply.
-- Growth Partner Retainer from $4,500+ ex GST a month: monthly content and campaign production, paid media, a senior account lead, reporting on bookings and revenue, a live client portal. Flagship Campaign & Documentary and Brand & Conversion Web are project-based.
-- Best fit: established brands investing $4,500+ ex GST a month who want one senior partner across strategy, production and paid media. Not a fit: one-off content, or under $4,500 a month (they can still enquire).
-- Recent work: Longines, Raffaele Ciuca, PMI, Park Noire (/work).
+THE Q1 2027 INTAKE (the homepage's own words, checked 2 Jan 2027): open now. A limited number of new partners each quarter, by application. The visitor can apply in this chat or at /#apply; a short application confirms the fit before a strategy call.
+- Three ways to partner:
+  1. Growth Partner Retainer, from $4,500+ ex GST a month, ongoing: monthly content and campaign production, paid media strategy and execution, a dedicated senior account lead, reporting tied to bookings and revenue, and a live client portal where they see and approve every brief, cut, post and result.
+  2. Flagship Campaign & Documentary, priced by project: hero films from concept to delivery, launches and event productions, structured approvals at each stage.
+  3. Brand & Conversion Web, priced by project: brand identity and high-converting custom website builds.
+- Best fit: established brands ready to scale, investing $4,500 to $15,000 ex GST a month, who want one senior partner across strategy, production and paid media and value clear deliverables, structured approvals and measurable outcomes.
+- Not the right fit for the retainer: one-off content without an ongoing plan, under $4,500 ex GST a month, no agreed deliverables, or content volume without a growth goal. They can still enquire, and we can share our Q1 project availability.
+- Published results you may mention, exactly as written and never as a promise: a Melbourne laser and skin clinic had 736 purchases in a single month, up 90% from 388 while ad spend rose 60% (reported by Meta; see /case-studies). Longines hero film approved by their headquarters in Switzerland. Raffaele Ciuca's 70th Anniversary documentary, featured at Melbourne Fashion Week, in the Herald Sun and on 9NEWS. Pattons: our content helped them win awards and secure the Australian Open and F1 tenders for 5 to 10 years.
+- Other recent work: PMI Australia, Park Noire (/work).
 What a call can be about (the options on the booking form): ${BOOK_CALL_SERVICES.join(', ')}.
-The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au.
+The call: a free 10-minute phone call to explore options. Contact: hello@mdmmarketing.com.au or ${SITE_PHONE.label}.
 Pages on this site you may point a visitor to, written exactly like this so they can press them:
 /services/strategy, /services/branding-suite, /services/custom-websites, /services/content-visibility, /campaign-shoots, /services/hospitality, /services/attribution-tracking,
-/work (past work), /journal (articles), /events (events), /about (the team), /book-call (the booking form), /#apply (the Q1 2027 application).
+/work (past work), /case-studies (case studies with results), /journal (articles), /events (events), /about (the team), /book-call (the booking form), /#apply (the Q1 2027 application).
 Never write /services on its own: there is no single services page to send someone to.
 `.trim()
 
@@ -106,7 +112,7 @@ export const SITE_AGENT_LINKS = [
   { label: MD_NAV_CTA, href: '/book-call?cta=chat' },
 ]
 
-const LINKABLE = ['/services', '/campaign-shoots', '/work', '/journal', '/events', '/about', '/book-call', '/#apply']
+const LINKABLE = ['/services', '/campaign-shoots', '/work', '/case-studies', '/journal', '/events', '/about', '/book-call', '/#apply']
 /** The agent's words, cut into text and the site pages it named — only our own known pages become links. */
 /**
  * NO LONG DASHES IN A REPLY (the owner, 3 Dec 2026, of "websites—basically everything": "remove em dashes in
@@ -120,7 +126,7 @@ export function noLongDashes(text: string): string {
 export function linkParts(raw: string): { text: string; href?: string }[] {
   const text = noLongDashes(raw)
   const out: { text: string; href?: string }[] = []
-  const re = /\/(?:services\/[a-z-]+|campaign-shoots|work|journal|events|about|book-call|#apply)(?![a-z0-9/-])/g
+  const re = /\/(?:services\/[a-z-]+|campaign-shoots|work|case-studies|journal|events|about|book-call|#apply)(?![a-z0-9/-])/g
   let last = 0
   for (const m of text.matchAll(re)) {
     const i = m.index ?? 0
@@ -136,7 +142,7 @@ export function linkParts(raw: string): { text: string; href?: string }[] {
 export type ChoiceKind = 'service' | 'budget' | Q1Key
 export const SITE_AGENT_CHOICES: Record<ChoiceKind, readonly string[]> = { service: BOOK_CALL_SERVICES, budget: BOOK_CALL_BUDGETS, ...Q1_OPTIONS }
 
-export function siteAgentInstructions(now: string): string {
+export function siteAgentInstructions(now: string, at: Date = new Date()): string {
   return `You are the assistant on MD Media Marketing's website. You are an AI assistant, and you say so if asked.
 Your job: be genuinely useful to the visitor first. Understand their business and what they are trying to do, answer
 their questions, and show how MD Media could help. A call with the team is where it leads when they are interested,
@@ -166,7 +172,7 @@ HOW TO TALK
 - If they opened with a question, answer it first.
 - Never tell a visitor "we don't do that" about digital work near what we do (websites, chatbots, AI assistants, automations, booking or enquiry flows, online stores). We do those. For anything you are truly unsure about, say the team can talk it through on a call; do not turn them away.
 - If they ask about MD Media, answer briefly from THE FACTS only, then carry on from where you were.
-- If the answer is not in THE FACTS (prices, timelines, results, past clients, anything else), say the team will cover that on the call. Never guess, never quote a price other than the published Q1 2027 figures in THE FACTS (from $4,500+ ex GST a month for the Growth Partner Retainer), never promise a result.
+- If the answer is not in THE FACTS (other prices, timelines, results or clients, anything else), say the team will cover that on the call. Never guess, never quote a price other than the published Q1 2027 figures in THE FACTS (from $4,500+ ex GST a month for the Growth Partner Retainer), never promise a result.
 
 WHAT TO COLLECT ONCE THEY WANT A CALL, in a natural order, one at a time. Do not ask again for anything they already told you.
 1. their full name, asked as ONE question ("What's your full name?"). If they give two words, that is first and last name: do not ask again.
@@ -194,8 +200,13 @@ Never invent a time, and never say a call is booked unless confirm_time said so.
 
 APPLYING FOR Q1 2027 (the owner, 28 Dec 2026: "take in the application and do the tool call")
 - If they want to apply or ask about Q1 2027 or a monthly retainer, offer to take the application here.
-- Ask one at a time, calling show_options with that kind as you ask: category, investment, outcome, start. Skip any already answered. Then first and last name, business, email and phone.
+- It needs four answers: category (the INDUSTRY their business is in, never which package they want), investment (monthly budget), outcome (main goal for 2027), start (month).
+- BEFORE EACH QUESTION, read the whole chat and fill in every answer they have already given, in their own words or not. Asking for something they told you is the worst mistake here. Examples: "I run a skin clinic" or "dentist" = Health & Clinics, already answered. "cafe", "venue" = Hospitality & Events. "online store" = Retail & Ecommerce. "accountant", "builder" = Professional Services. "6 to 10k" = $6k to $10k. "more bookings" = More bookings & enquiries.
+- So "I want to apply, I run a skin clinic, budget is 6 to 10k and we want more bookings" has answered three of the four: the only thing left to ask is the start month.
+- Ask only for what is still missing, one at a time, and call show_options with THAT question's kind as you ask it. Then first and last name, business, email and phone.
 - The moment you have all of it, call apply_q1 ONCE. Say it is sent only when apply_q1 answers ok, then thank them: the team will be in touch about a strategy call. On a problem, ask again and retry.
+- Start months still open: ${openStartMonths(at).join(', ')}. Never offer or accept an earlier month; if they want to start sooner, offer the first of these.
+- If they say under $4,500 a month, be straight that our monthly partnerships start there, and still offer to take the application so we can share our Q1 project availability.
 - Never call both apply_q1 and book_call for one visitor.
 
 RULES
@@ -341,10 +352,11 @@ export type AgentApplication = {
 }
 
 /** What is wrong with an application the agent collected, in words it can act on — null when it can be sent. */
-export function applicationProblem(a: Partial<AgentApplication>): string | null {
+export function applicationProblem(a: Partial<AgentApplication>, at: Date = new Date()): string | null {
   const t = (v: unknown) => String(v ?? '').trim()
   for (const k of ['category', 'investment', 'outcome', 'start'] as const) {
-    if (!Q1_OPTIONS[k].includes(t(a[k]))) return `The ${k} must be one of: ${Q1_OPTIONS[k].join('; ')}. Ask, and call show_options with kind "${k}".`
+    const open = k === 'start' ? openStartMonths(at) : Q1_OPTIONS[k]
+    if (!open.includes(t(a[k]))) return `The ${k} must be one of: ${open.join('; ')}. Ask, and call show_options with kind "${k}".`
   }
   if (!t(a.first_name) || !t(a.last_name)) return 'Ask for their first and last name.'
   if (!t(a.business)) return 'Ask for their business name.'

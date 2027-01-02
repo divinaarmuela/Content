@@ -155,13 +155,15 @@
 .sa.sa-raised { bottom: 96px; }
 .sa.sa-raised .sa-panel, .sa.sa-raised.sa-wide .sa-panel { height: min(660px, calc(100vh - 192px)); }
 
-/* A PHONE: the same launcher, a size down. Martin and Divina stay (the owner, 2 Jan 2027: "put it back"); what keeps it
-   off the buttons, the forms and the footer is SiteAgent's `covering`. */
+/* A PHONE: THE LAUNCHER IS ONE ROUND ICON (mobile audit, 2 Jan 2027: the pair and the pill covered Apply, the form and
+   the footer's links; the owner, same day, after trying the pair again: "replace the avatar back to the icon").
+   The pair stay on bigger screens. */
+.sa .sa-badge-icon { display: none; }
 @media (max-width: 760px) {
-  .sa .sa-launch { padding-top: 62px; }
-  .sa .sa-duo, .sa .sa-duo img { width: 132px; }
-  .sa .sa-duo { bottom: 34px; }
-  .sa .sa-badge:not(.sa-badge-open) { height: 46px; min-width: 138px; padding: 0 16px; font-size: 14px; }
+  .sa .sa-launch { padding-top: 0; }
+  .sa .sa-duo, .sa .sa-badge-label { display: none; }
+  .sa .sa-badge-icon { display: flex; }
+  .sa .sa-badge { width: 52px; height: 52px; min-width: 0; padding: 0; }
 }
 
 /* A PHONE: THE OPEN CHAT IS THE WHOLE SCREEN (the owner, 3 Dec 2026: "on mobile the UI should take you full page").

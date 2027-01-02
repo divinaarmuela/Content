@@ -89,7 +89,7 @@ export default function SiteAgent() {
         return r.height > 0 && r.bottom > from && r.top < h
       })
       const phone = window.matchMedia('(max-width: 760px)').matches
-      setCovering(inBand('.h27 .wizard', h * 0.25) || (phone && inBand('.h27 .hero, .h27 .cta-strip, .h27 .selected .top .btn, .h27 .press-card button, .h27 .ps-app, .h27 footer, main form', h - 136)))
+      setCovering(inBand('.h27 .wizard', h * 0.25) || (phone && inBand('.h27 .hero, .h27 .cta-strip, .h27 .selected .top .btn, .h27 .press-card button, .h27 .ps-app, .h27 footer, main form', h - 96)))
     }
     const ask = () => { if (!frame) frame = requestAnimationFrame(look) }
     look()
@@ -345,13 +345,15 @@ export default function SiteAgent() {
         {!open && (
           <span className="sa-duo" aria-hidden onClick={() => { dismissNudge(); setOpen(true); if (hasChat) setView('chat') }}>
             <picture>
+              {/* not shown on a phone, so not downloaded there either (346 KB) */}
+              <source media="(max-width: 760px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
               <source media="(prefers-reduced-motion: reduce)" srcSet="/agent/founders-still.png" />
               <img src="/agent/founders.webp" alt="MD Media's founders, ready to chat" width={240} height={156} decoding="async" />
             </picture>
           </span>
         )}
         <button type="button" className={`sa-badge${open ? ' sa-badge-open' : ''}`} onClick={() => { dismissNudge(); if (!open && hasChat) setView('chat'); setOpen(v => !v) }} aria-expanded={open} aria-label={open ? 'Close the chat' : 'Chat with MD Media'}>
-          {open ? Icon.down : <span className="sa-badge-label">Ask MD Media</span>}
+          {open ? Icon.down : <><span className="sa-badge-icon">{Icon.chat}</span><span className="sa-badge-label">Ask MD Media</span></>}
         </button>
       </div>
     </div>
