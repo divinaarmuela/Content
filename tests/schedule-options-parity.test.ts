@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
+import { moreOptionsFor,
   CHANNEL_EXTRA_KEYS, optionsFromExtras, readChannelExtras, type ChannelExtras,
 } from '../app/lib/schedule-compose-core'
 import { buildPostBody, type Platform, type Target } from '../app/lib/publish-core'
@@ -432,4 +432,11 @@ describe('every posting option the window collects reaches the job', () => {
     const body = buildPostBody({ caption: 'hello', media: [], targets, scheduledFor: null })
     expect(body.platforms[0].platformSpecificData).toBeUndefined()
   })
+})
+
+/* an untouched tick box must show what the network will really do (the TikTok music fault, 29 Dec 2026) */
+it('the tick boxes start the way the network treats an untouched post', () => {
+  const on = moreOptionsFor(['instagram', 'tiktok', 'youtube', 'linkedin', 'facebook'])
+    .filter(o => o.control === 'toggle' && o.defaultOn).map(o => o.field).sort()
+  expect(on).toEqual(['allowComment', 'allowDuet', 'allowStitch', 'commentsEnabled', 'shareToFeed'])
 })

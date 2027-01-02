@@ -718,7 +718,7 @@ const OPTION_SPECS: OptionSpec[] = [
   },
   {
     key: 'shareToFeed', field: 'shareToFeed', control: 'toggle',
-    label: 'Also show the Reel in the feed', on: ['instagram'],
+    label: 'Also show the Reel in the feed', on: ['instagram'], defaultOn: true,
   },
   {
     key: 'location', field: 'locationId', control: 'location',
