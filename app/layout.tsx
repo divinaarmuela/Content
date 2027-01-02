@@ -47,7 +47,7 @@ import MediaFallback from './components/MediaFallback'
 import ResumeVideos from './components/ResumeVideos'
 
 // shipped with the app, not fetched from Google at build time (30 Sep 2026 — see components/lama/fonts.ts)
-const geist = localFont({ src: '../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2', weight: '100 900', variable: '--font-sans', display: 'swap' })
+const geist = localFont({ src: '../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2', weight: '100 900', variable: '--font-sans', display: 'swap', preload: false })
 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

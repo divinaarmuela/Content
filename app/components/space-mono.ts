@@ -8,4 +8,5 @@ export const spaceMono = localFont({
   ],
   variable: '--font-space-mono',
   display: 'swap',
+  preload: false, // thirteen font files queued ahead of the page's own styles on a slow phone (2 Jan 2027)
 })

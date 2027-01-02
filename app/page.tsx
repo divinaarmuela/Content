@@ -98,7 +98,7 @@ export default function HomePage() {
             <div className="proof">
               <div className="proof-photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/2027/clinic-treatment-still.jpg" alt="Melbourne Laser & Skin Clinic treatment still, photographed by MD Media" />
+                <img loading="lazy" src="/2027/clinic-treatment-still.jpg" alt="Melbourne Laser & Skin Clinic treatment still, photographed by MD Media" />
               </div>
               <div>
                 <div className="lbl">Featured Client Case Study</div>

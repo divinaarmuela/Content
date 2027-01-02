@@ -12,6 +12,7 @@ export const archivo = localFont({
   ],
   variable: '--font-archivo',
   display: 'swap',
+  preload: false, // thirteen font files queued ahead of the page's own styles on a slow phone (2 Jan 2027)
 })
 
 export const sometype = localFont({
@@ -21,6 +22,7 @@ export const sometype = localFont({
   ],
   variable: '--font-sometype',
   display: 'swap',
+  preload: false, // thirteen font files queued ahead of the page's own styles on a slow phone (2 Jan 2027)
 })
 
 /** the 2027 site's body face (the owner's handoff, 28 Dec 2026) — shipped, not fetched, like the two above */
@@ -33,4 +35,5 @@ export const interTight = localFont({
   ],
   variable: '--font-inter-tight',
   display: 'swap',
+  preload: false, // thirteen font files queued ahead of the page's own styles on a slow phone (2 Jan 2027)
 })

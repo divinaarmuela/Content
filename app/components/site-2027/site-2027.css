@@ -830,6 +830,5 @@ body:has(.h27 .nav.open){overflow:hidden}
   .h27 .sum-list,.h27 .wizard .sum-head{display:none}
   .h27 .principles.two div{padding-bottom:20px}
   .h27 .brands .facts{display:none}
-  .h27 .logo-cloud li:nth-child(n+13){display:none}
   .h27 .home-foot .foot-cta{display:none}
 }
